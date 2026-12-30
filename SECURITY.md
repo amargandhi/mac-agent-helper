@@ -8,7 +8,7 @@ Once GitHub Private Vulnerability Reporting is enabled on the published reposito
 
 When reporting privately, say what happens, how to repeat it, the app version and your macOS version. Never send a real key, token or chat.
 
-This is a small spare-time project. There is no reward and no promised time. Only the newest release gets fixes.
+Reports carry no reward or guaranteed response time, and only the latest release receives fixes.
 
 ## What matters most
 

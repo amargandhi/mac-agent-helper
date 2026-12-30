@@ -1,16 +1,16 @@
-# Helping with Mac Agent Helper
+# Contributing to Mac Agent Helper
 
-This is a small project made for fun, so answers may take a while. Fixes, clear bug reports and better words are all welcome.
+Fixes, clear bug reports and wording improvements are welcome.
 
 ## Before you start
 
-For anything bigger than a fix, open an issue first. That saves you writing something that does not fit.
+Open an issue first for anything larger than a small fix to confirm it fits the project.
 
-Changes written with an agent are fine. Read them yourself before you send them, and say what you checked.
+Changes written with an agent are welcome. Review them yourself before submitting and state what you verified.
 
 ## Build and test
 
-You need Apple silicon, macOS 26 and Xcode 26 or later. There is nothing else to install.
+Requirements: Apple silicon Mac, macOS 26 and Xcode 26 or later.
 
 ```zsh
 swift build -j 4
@@ -19,23 +19,23 @@ tools/test.sh --packaging-only
 tools/test.sh
 ```
 
-Tests use temporary folders and made-up data. Keep it that way. A test must never touch a real home folder, drive, account, setting or background job.
+Keep all tests isolated to temporary directories with synthetic data. Never touch a real home folder, drive, account, setting or background job.
 
-[AGENTS.md](AGENTS.md) has the map of the code. [docs/CONTRACT.md](docs/CONTRACT.md) has the commands, their answers and the rules behind them.
+See [AGENTS.md](AGENTS.md) for the codebase map and [docs/CONTRACT.md](docs/CONTRACT.md) for CLI commands, outputs and rules.
 
-## What a change should keep
+## Project rules
 
 - Never read, copy, print or log passwords, tokens or keys.
-- Of the Claude desktop app's data only the chat IDs are read. Nothing more.
-- Never overwrite or delete somebody's file. Set it aside, and read a copy back before it counts.
-- Unknown is unknown. Never show it as zero, idle or fine.
-- Say what failed and how to put it right.
+- From the Claude desktop app, read only chat numbers and their folder names to match accounts, plus past limit readings only when the user imports old limits (the same applies to CodexBar).
+- Never overwrite or delete a user's file; set it aside and read a copy back before counting it.
+- Keep unknown values as unknown; never show them as zero, idle or healthy.
+- State clearly what failed and how to put it right.
 - Use plain UK English in short sentences.
-- Use neutral symbols. Do not add anybody's logo.
-- Do not add a dependency without asking first.
+- Use neutral symbols; do not add third-party logos.
+- Ask before adding any new dependency.
 
-## Sending it
+## Submitting changes
 
-Make one pull request for one thing. Say what changed, why, and which tests you ran. Leave your own names, paths, addresses and chat text out of code, tests and pictures.
+Keep each pull request focused on one change. Explain what changed, why and which tests you ran. Leave personal names, paths, addresses and chat text out of code, tests and screenshots.
 
-By sending a change you agree that it is published under the [MIT licence](LICENSE).
+By submitting a contribution, you agree that it is published under the [MIT licence](LICENSE).

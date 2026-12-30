@@ -1,6 +1,51 @@
 # Contract
 
-Shared types: `Sources/HelperCore`. Only the integrator edits HelperCore, Package.swift and this file. If something is missing there, work round it inside your own target and say so in your report.
+Shared types: `Sources/HelperCore`.
+
+<details>
+<summary>Contract</summary>
+
+- [Shape](#shape)
+- [Background work](#background-work)
+- [Reading without waste](#reading-without-waste)
+- [When a Mac goes away](#when-a-mac-goes-away)
+- [The iCloud mailbox](#the-icloud-mailbox)
+- [When something breaks](#when-something-breaks)
+- [The fastest way to a Mac](#the-fastest-way-to-a-mac)
+- [Tailscale, the second way to a Mac](#tailscale-the-second-way-to-a-mac)
+- [Here until](#here-until)
+- [What a Mac and a drive are](#what-a-mac-and-a-drive-are)
+- [Verbs (Request.verb, args)](#verbs-requestverb-args)
+- [Requests for the owner](#requests-for-the-owner)
+- [Notices](#notices)
+- [Provider status](#provider-status)
+- [Exit codes and errors](#exit-codes-and-errors)
+- [Sample series (table `sample`)](#sample-series-table-sample)
+- [Catalogue](#catalogue)
+- [New model](#new-model)
+- [Agent history: copies of chats and what goes with them](#agent-history-copies-of-chats-and-what-goes-with-them)
+- [Carrying saved chats home](#carrying-saved-chats-home)
+- [Linking Macs](#linking-macs)
+- [Chats shared between Macs](#chats-shared-between-macs)
+- [Set-up: one set of fields for the app and for agents](#set-up-one-set-of-fields-for-the-app-and-for-agents)
+- [Keep awake: sessions, rules and limits](#keep-awake-sessions-rules-and-limits)
+- [Several Macs at once: Keep awake and the VPN](#several-macs-at-once-keep-awake-and-the-vpn)
+- [VPN: chosen agent traffic through the owner's VPN](#vpn-chosen-agent-traffic-through-the-owners-vpn)
+- [What works here: `can`, `guide`, `blocked`](#what-works-here-can-guide-blocked)
+- [GitHub: which Mac can do what](#github-which-mac-can-do-what)
+- [Open an account](#open-an-account)
+- [Installing](#installing)
+- [Updating](#updating)
+- [Ready for agents](#ready-for-agents)
+- [Sentences in other languages](#sentences-in-other-languages)
+- [Rules for everything](#rules-for-everything)
+- [Tokens and what they would cost](#tokens-and-what-they-would-cost)
+- [Projects and names](#projects-and-names)
+- [Use outside these Macs: `usage-split`](#use-outside-these-macs-usage-split)
+- [Runs joined with everything known of them](#runs-joined-with-everything-known-of-them)
+- [Looking back: before, review, export, fleet](#looking-back-before-review-export-fleet)
+
+</details>
 
 ## Shape
 - `agent-helperd`: the background helper. Owns everything. LaunchAgent, KeepAlive. Listens on `Paths.socket`. Writes `Paths.facts` on the first beat after something changed, and at least once a minute.

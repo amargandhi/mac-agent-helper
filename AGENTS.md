@@ -24,7 +24,8 @@ Use Swift Testing, temporary homes and `AGENTHELPER_HOME`. Keep real homes, driv
 - Send one request and one answer per socket connection. Check freshness and health separately. Unknown is never zero, idle or healthy.
 - Return the agreed exit code. Say what failed and how to fix it. Never swallow an error. Use plain UK English.
 - Quote outside text after `Text.safe`. Keep it out of next steps, hooks and notification titles.
-- Never inspect, copy or log passwords, tokens, keys, auth files, secrets, settings env or mcpServers values. Of the Claude desktop app's data only the chat IDs are read.
+- Never inspect, copy or log passwords, tokens, keys, auth files, secrets, settings env or mcpServers values.
+- From the Claude desktop app, only the chat numbers in its chat files and the names of the folders they are in, to tell which account a chat belongs to. If you import old limits, also the past limit readings kept by that app and by CodexBar.
 - Never overwrite or delete a person's files. Set originals aside and read copies back. Leave actions that only a person may take to a person.
 - SSH uses BatchMode, a connection timeout and normal host key checks. Forward only once.
 - Never sign with somebody's certificate, install, publish or release unless they ask for exactly that. Releases are made by the maintainer, outside this repository.
