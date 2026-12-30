@@ -1,0 +1,49 @@
+/* The small things that belong to no section: what is selected, focused, underlined and printed, old and small browsers, no JavaScript. Loaded last. */
+
+/* Older web views do not know svh. Without this the air above a section would be gone. */
+@supports not (height: 1svh) { :root { --top: clamp(72px, 9vh, 104px); --foot: clamp(56px, 9vh, 110px); --gap-s: clamp(12px, 1.8vh, 20px); --gap: clamp(20px, 3.2vh, 36px); --gap-l: clamp(36px, 6vh, 72px); --h1: clamp(43px, min(7.6vw, 13vh), 124px); --h2: clamp(40px, min(6.4vw, 11.5vh), 104px) } }
+
+/* Selected text takes the page's own colours. */
+::selection { background: #ffc933; color: #1d1500 }
+[data-ground=blue] ::selection, [data-ground=night] ::selection { background: #fff; color: #0a3f94 } [data-ground=sun] ::selection { background: #1d1500; color: #ffc933 }
+
+/* Links inside a sentence are underlined, buttons are not. */
+:is(p, li, dd):not(.actions) > a:not(.pill) { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: .18em; text-decoration-skip-ink: auto } @media (hover: hover) { :is(p, li, dd):not(.actions) > a:not(.pill):hover { text-decoration-thickness: 2px } }
+[aria-disabled=true] { cursor: default } summary { -webkit-tap-highlight-color: transparent } input { caret-color: var(--fg); accent-color: var(--link) } svg a { -webkit-touch-callout: none }
+
+/* Loaded at a place in the page: the section's top is the window's top, and its own air keeps the words clear of the bar. */
+main:focus, main:focus-visible { outline: none }
+
+/* The three answers stand below each other until their script is there. Only one is seen, so nothing below may move when it starts. */
+html.js #ask .replies:not(.live) .reply:not(:first-child) { display: none } html.js #ask .replies:not(.live) p { visibility: hidden }
+
+/* Opened from the Home Screen, or in a web view under the clock and the camera: the first words start below them. On its side a phone has less width, so the text keeps to its own half. */
+@media (orientation: portrait) { #panel { padding-top: calc(var(--mb) + env(safe-area-inset-top, 0px)) } }
+
+/* Without JavaScript the toys are not there. The words are, and the room for the toys goes. */
+html:not(.js) main :is(.find-year, canvas, .over, [role=slider], .chips, .asks, .sky, .seg, .round, .scene, .desk > .over, .find-field, .find-months, form, .hint strong,) { display: none !important }
+html:not(.js) main :is(.told [hidden], .reply) { display: block !important; position: static } html:not(.js) :is(#ask, #extras) { padding-bottom: var(--top) !important } html:not(.js) #ask .never { position: static; margin: var(--gap-l) var(--side) 0 } html:not(.js) :is(#ask .desk, #extras .wrap) { min-height: 0 !important; height: auto }
+html:not(.js) main > section { height: auto !important; min-height: 0 !important; max-height: none !important; padding-bottom: var(--top); overflow: visible }
+html:not(.js) #ask h2 { font-size: var(--h2); font-weight: 700; line-height: 1.08; letter-spacing: var(--tight) } html:not(.js) #ask .reply { margin-top: var(--gap-l) } html:not(.js) #ask .reply :is(.ans, .why) { margin-top: 12px } html:not(.js) #ask .ans { font-size: var(--h2) } html:not(.js) #find { padding-bottom: var(--top) !important }
+
+html:not(.js) #cause .scene { display: grid !important; min-height: 400px } html:not(.js) :is(#panel-signs, #panel-try, #cause .cause-chats .small, .record-hint, #record-macs, #cause .cause-chats button + button) { display: none !important } html:not(.js) #carry .carry-two { margin-top: var(--gap-l) } html:not(.js) #usage .usage-right { display: none }
+
+/* He comes out of the bar for a moment (details.js). */
+.out { position: absolute; left: 0; width: 100%; height: 100vh; z-index: 11; overflow: visible; pointer-events: none; --mah: #111113; --eye: #fff } .out[hidden] { display: none } .mark svg.gone { visibility: hidden }
+
+/* The address is only on paper. */
+.end .end-at { display: none }
+
+/* On paper: the words and the figures in one column, no toys. What is folded is opened (details.js). */
+@media print {
+  @page { margin: 18mm 16mm }
+  html, body { background: #fff; color: #000; overflow: visible } .skip, .mast nav, .out, .ground { display: none !important } .mast { position: static; translate: none !important; padding: 0 0 8pt; color: #000 } .mast::before { display: none } .mast .mah-ink { fill: #000 } .mast .mah-eye { fill: #fff } .mast svg { display: block }
+  main > section { padding: 13pt 0 !important; border-top: .5pt solid #bbb; break-inside: auto } main > section :is(li, p, details p, h2, h3) { break-inside: avoid } main > section, main > section :not(img) { position: static !important; display: block !important; opacity: 1 !important; visibility: visible !important; width: auto !important; height: auto !important; min-height: 0 !important; max-height: none !important; max-width: 40em; padding: 0 !important; margin: 0 !important; inset: auto !important; float: none !important; overflow: visible !important; color: #000 !important; background: none !important; border-width: 0; transform: none !important; clip-path: none !important; text-align: left !important; font-size: 11pt; line-height: 1.4; letter-spacing: -.01em }
+  main > section { max-width: none; border-top-width: .5pt; padding: 12pt 0 !important } main > section blockquote { font-size: 14pt !important; font-weight: 650 } main > section img { width: 13pt !important; height: 13pt !important } main > section :is(b, span, i, code, br, a) { display: inline !important } main > section br { display: inline }
+  main > section :not(img)::before, main > section :not(img)::after { content: none !important } main > section h1 { font-size: 30pt !important; line-height: 1 } main > section h2 { font-size: 21pt !important; line-height: 1.05 } main > section :is(h3, .ans, .big, b) { font-size: 13pt !important; font-weight: 650; line-height: 1.25 } main > section :is(h1, h2, .none) :is(b, span, i, .none) { font-size: inherit !important; line-height: inherit } main > section :is(li, .tank, [data-tank]) b, main > section b + span { margin-right: .5em !important } main > section :is(p, li, h3, details) { margin-top: 5pt !important } main > section summary { font-weight: 650; list-style: none } main > section img { display: inline-block; width: 13pt; height: 13pt; margin: 0 5pt -2.5pt 0 } p { orphans: 3; widows: 3 } h1, h2, h3, summary { break-after: avoid }
+  main > section :is(script, style, template, .scale, .scale *, canvas, svg, svg *, button, button *, input, form, form *, .over, .chips, .chips *, .seg, .seg *, .round, .live, .strip, .sr, .hint strong, .actions, .actions *, .read, .film, .scene, .find-field, .find-field *, .find-months, .find-months *, #get-scene, #get-scene *, [role=slider], [role=slider] *) { display: none !important }
+  main > section :is(li, li p) > :is(p, b, i, span, strong, img), main > section li p { display: inline !important; margin-right: .45em !important } main > section li { display: block !important; margin-top: 4pt !important } main > section li img { display: inline-block !important }
+  main > #extras .told [hidden] { display: block !important }
+  .paper-off { display: none !important } .end .end-at { display: block; margin-top: 4pt } .end p { text-align: left; margin: 0; max-width: 60em }
+  .end { padding: 10pt 0 0; font-size: 9pt; border-top: .5pt solid #bbb } .end .wrap { margin: 0 }
+}

@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="en-GB" id="top">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mac Agent Helper</title>
+  <meta name="description" content="Mac Agent Helper is a menu bar app for coding agent limits and pace across accounts, with one record of past chats you and any agent can query.">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f0f11" media="(prefers-color-scheme: dark)">
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="max-image-preview:large">
+  <link rel="canonical" href="https://amargandhi.github.io/mac-agent-helper/">
+  <link rel="icon" href="favicon.ico" sizes="32x32">
+  <link rel="icon" href="media/icon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="media/touch.png" sizes="180x180">
+  <link rel="mask-icon" href="media/mask.svg" color="#0a60dc">
+  <link rel="manifest" href="site.webmanifest">
+  <meta name="application-name" content="Mac Agent Helper">
+  <meta name="apple-mobile-web-app-title" content="Agent Helper">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Mac Agent Helper">
+  <meta property="og:locale" content="en_GB">
+  <meta property="og:url" content="https://amargandhi.github.io/mac-agent-helper/">
+  <meta property="og:title" content="Mac Agent Helper">
+  <meta property="og:description" content="Mac Agent Helper is a menu bar app for coding agent limits and pace across accounts, with one record of past chats you and any agent can query.">
+  <meta property="og:image" content="https://amargandhi.github.io/mac-agent-helper/media/social.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="The headline 'Know what each limit has left, and what used it.' sits beside the menu bar panel. It shows three accounts, one open with its forecast extending as dots. The helper, a black lid with two eyes, stands on the panel.">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Mac Agent Helper">
+  <meta name="twitter:description" content="Mac Agent Helper is a menu bar app for coding agent limits and pace across accounts, with one record of past chats you and any agent can query.">
+  <meta name="twitter:image" content="https://amargandhi.github.io/mac-agent-helper/media/social.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Mac Agent Helper",
+    "description": "Mac Agent Helper is a menu bar app for coding agent limits and pace across accounts, with one record of past chats you and any agent can query.",
+    "url": "https://amargandhi.github.io/mac-agent-helper/",
+    "image": "https://amargandhi.github.io/mac-agent-helper/media/icon-512.png",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "macOS 26 or later",
+    "processorRequirements": "Apple silicon",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP" },
+    "downloadUrl": "https://github.com/amargandhi/mac-agent-helper/releases/latest/download/Mac-Agent-Helper.dmg",
+    "inLanguage": ["en-GB", "zh-Hans", "ja"]
+  }
+  </script>
+  <link rel="stylesheet" href="base.css">
+  <link rel="stylesheet" href="s/all.css">
+  <link rel="stylesheet" href="details.css">
+  <link rel="stylesheet" href="s/wide.css" media="(min-width: 1513px)">
+  <link rel="modulepreload" href="kit/mah.js">
+  <link rel="modulepreload" href="s/panel-view.js">
+  <link rel="modulepreload" href="s/panel.js">
+  <script>document.documentElement.classList.add('js')</script>
+  <script src="settings.js"></script>
+  <script type="module" src="page.js"></script>
+  <script type="module" src="details.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">Skip to content</a>
+<header class="mast" data-ground="paper">
+  <a class="mark" href="#top"><svg viewBox="0 0 216 216" aria-hidden="true"><g transform="translate(0 30) scale(12)"><path class="mah-ink" d="M13.85 2.75C14.73 3.07 15.43 3.77 15.75 4.65C16 5.45 16 6.2 16 7.7L16 8.98C16 10 16 10.5 15.83 11.05C15.61 11.64 15.14 12.11 14.55 12.33C14 12.5 13.5 12.5 12.48 12.5L5.52 12.5C4.5 12.5 4 12.5 3.45 12.33C2.86 12.11 2.39 11.64 2.17 11.05C2 10.5 2 10 2 8.98L2 7.7C2 6.2 2 5.45 2.25 4.65C2.57 3.77 3.27 3.07 4.15 2.75C4.95 2.5 5.7 2.5 7.2 2.5L10.8 2.5C12.3 2.5 13.05 2.5 13.85 2.75Z"/><rect class="mah-ink" x="1" y="14" width="16" height="1.5" rx=".75"/><rect class="mah-eye" x="5.5" y="6" width="1.5" height="3" rx=".75"/><rect class="mah-eye" x="11" y="6" width="1.5" height="3" rx=".75"/></g></svg>Mac Agent Helper</a>
+  <nav aria-label="Page"><a href="#watch">Watch</a><a href="#pace">Limits</a><a href="#record">History</a><a href="#usage">Usage</a><a href="#ask">Agents</a><a class="get" href="#get"><span data-soon>Coming soon</span><span data-ready hidden>Get it</span></a></nav>
+</header>
+<main id="main">
+<section id="panel" data-ground="day" data-mast="strip" aria-labelledby="panel-title">
+  <div id="panel-strip" aria-hidden="true"></div>
+  <div id="panel-signs"><button id="panel-icon" type="button" aria-label="Mac Agent Helper, 62%" aria-expanded="true" aria-controls="panel-box"><svg viewBox="0 0 192 192" aria-hidden="true"><g transform="translate(-12 -20) scale(12)"><path class="mah-ink" d="M13.85 2.75C14.73 3.07 15.43 3.77 15.75 4.65C16 5.45 16 6.2 16 7.7L16 8.98C16 10 16 10.5 15.83 11.05C15.61 11.64 15.14 12.11 14.55 12.33C14 12.5 13.5 12.5 12.48 12.5L5.52 12.5C4.5 12.5 4 12.5 3.45 12.33C2.86 12.11 2.39 11.64 2.17 11.05C2 10.5 2 10 2 8.98L2 7.7C2 6.2 2 5.45 2.25 4.65C2.57 3.77 3.27 3.07 4.15 2.75C4.95 2.5 5.7 2.5 7.2 2.5L10.8 2.5C12.3 2.5 13.05 2.5 13.85 2.75Z"/><rect class="mah-ink" x="1" y="14" width="16" height="1.5" rx=".75"/><rect class="mah-eye" x="5.5" y="6" width="1.5" height="3" rx=".75"/><rect class="mah-eye" x="11" y="6" width="1.5" height="3" rx=".75"/></g></svg><b>62%</b></button><svg viewBox="0 0 26 19" aria-hidden="true"><path d="M2 6.6a16 16 0 0 1 22 0M6 11a10.300 10.300 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/><circle cx="13" cy="15.600" r="2.300" fill="currentColor"/></svg><svg class="far" viewBox="0 0 34 19" aria-hidden="true"><rect x="1" y="3" width="28" height="14" rx="4.400" fill="none" stroke="currentColor" stroke-width="1.600"/><rect x="3.600" y="5.600" width="17" height="8.800" rx="2" fill="currentColor"/><rect x="31" y="7.500" width="2" height="5" rx="1" fill="currentColor"/></svg><span class="far" aria-hidden="true"><span class="day">Mon 28 Dec </span>09:41</span></div>
+  <div class="wrap panel-lay">
+    <div class="panel-say"><h1 id="panel-title">Know what each limit has left, and what used it.</h1></div>
+    <div class="panel-hang"><div id="panel-box" role="group" aria-label="Mac Agent Helper"><!--still--><div class="pn-head pn-first"><div class="pn-seg" role="group" aria-label="Show by" data-view="account"><button type="button" data-view="account" aria-pressed="true">By account</button><button type="button" data-view="mac" aria-pressed="false">By Mac</button></div><button type="button" class="pn-title" data-menu="column" aria-haspopup="menu" aria-expanded="false">Week used<svg class="pn-i " style="--s:11" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.6 6L8 2.6L11.4 6M4.6 10L8 13.400L11.4 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<div class="pn-graph "><p class="pn-top"><button type="button" class="pn-title" data-menu="graph" aria-haspopup="menu" aria-expanded="false"><span class="sr">Graph options, </span>Week used<svg class="pn-i " style="--s:11" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.6 6L8 2.6L11.4 6M4.6 10L8 13.400L11.4 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="pn-plus"><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.6V13.400M2.6 8H13.400" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="pn-end"></span></p><p class="pn-lined">Lined up by reset</p><p class="pn-key grid"><span><i style="--c:var(--pn-claude)"></i>Work <em>62%</em></span><span><i style="--c:var(--pn-codex)"></i>Codex <em>49%</em></span><span><i style="--c:var(--pn-rust)"></i>Personal <em>41%</em></span></p>
+<svg class="pn-stack" viewBox="0 0 348 82" aria-hidden="true"><path class="pn-rule" d="M44 6H332M44 40H332"/><path class="pn-rule" d="M44 74H332"/><text x="38" y="10">100%</text><text x="38" y="44">50%</text><text x="38" y="78">0%</text><path class="pn-pace" d="M44 74L332 6"/><g style="--c:var(--pn-claude)" class="pn-run" data-for="work"><path class="pn-went thin" d="M44 74C50.26 72.45 56.53 71.32 62.79 69.36C69.05 67.4 75.32 62.93 81.58 61.35C87.84 59.77 94.1 59.03 100.37 57.98C106.63 56.93 112.89 56.57 119.16 55.03C125.42 53.49 131.68 46.89 137.95 44.49C144.21 42.08 150.47 39.69 156.74 39.01C163 38.32 169.26 38.44 175.52 37.74C181.79 37.05 188.05 33.81 194.31 31.84"/><circle class="pn-full" cx="194.31" cy="31.84" r="3.600"/></g><g style="--c:var(--pn-codex)" class="pn-run" data-for="codex"><path class="pn-went thin" d="M44 74C50.74 72.22 57.48 70.12 64.22 68.67C70.96 67.22 77.69 66.66 84.43 65C91.17 63.35 97.91 58.25 104.65 57.34C111.39 56.43 118.13 56.59 124.87 55.67C131.6 54.76 138.34 49.76 145.08 48.01C151.82 46.26 158.56 45.22 165.3 44.01C172.04 42.8 178.78 41.79 185.51 40.68"/><circle class="pn-full" cx="185.51" cy="40.68" r="3.600"/></g><g style="--c:var(--pn-rust)" class="pn-run" data-for="own"><path class="pn-went thin" d="M44 74C50.95 73.35 57.91 72.89 64.86 72.05C71.81 71.2 78.77 69.27 85.72 68.42C92.67 67.58 99.63 66.76 106.58 66.47C113.53 66.18 120.49 66.25 127.44 65.91C134.39 65.58 141.35 62.71 148.3 61.18C155.25 59.64 162.21 57.71 169.16 56.71C176.11 55.72 183.07 54.78 190.02 54.48C196.97 54.19 203.93 54.25 210.88 53.93C217.83 53.61 224.79 51.86 231.74 50.58C238.69 49.31 245.65 47.61 252.6 46.12"/><circle class="pn-full" cx="252.6" cy="46.12" r="3.600"/></g></svg>
+<p class="pn-axis"><span>Week starts</span><span>Resets</span></p><p class="pn-pages" aria-hidden="true"><i></i><i class="on"></i><i></i><i></i><i></i><i></i></p></div><ul class="pn-list account"><li class="pn-row" data-id="own" style="--c:var(--pn-rust)"><button type="button" class="pn-press" aria-expanded="false"><span class="sr">Claude, </span><img class="pn-app" style="--s:22" src="media/claude.webp" width="22" height="22" alt=""><b class="pn-name">Personal</b><span class="pn-fig">41%</span><i class="pn-bar" style="--v:41%;--t:72.43%"><u></u></i><span class="pn-second">Claude Pro<span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3.4" width="10" height="7.6" rx="1.2" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.1"/><path d="M1 12.700H15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Air</span><span class="pn-reset"><svg class="pn-i " style="--s:10" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.7 5A5.6 5.6 0 1 0 13.6 8M13 1.9V5.2H9.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">Resets </span>Wed 08:00</span></span><span class="pn-go"><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></li><li class="pn-row" data-id="work" style="--c:var(--pn-claude)"><button type="button" class="pn-press" aria-expanded="false"><span class="sr">Claude, </span><img class="pn-app" style="--s:22" src="media/claude.webp" width="22" height="22" alt=""><b class="pn-name">Work</b><span class="pn-fig">62%</span><i class="pn-bar" style="--v:62%;--t:52.19%"><u></u></i><span class="pn-second">Claude Max<span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3.4" width="10" height="7.6" rx="1.2" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.1"/><path d="M1 12.700H15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Pro</span><span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x=".8" y="5.4" width="14.4" height="5.4" rx="1.8" fill="currentColor"/><path d="M3.600 8.1H3.7M6 8.1H6.1M12 8.1H12.1" stroke="var(--pn-bg)" stroke-width="1.2" stroke-linecap="round"/></svg>mini</span><span class="pn-reset"><svg class="pn-i " style="--s:10" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.7 5A5.6 5.6 0 1 0 13.6 8M13 1.9V5.2H9.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">Resets </span>Thu 18:00</span></span><span class="pn-go"><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></li><li class="pn-row" data-id="codex" style="--c:var(--pn-codex)"><button type="button" class="pn-press" aria-expanded="false"><span class="sr">Codex, </span><img class="pn-app" style="--s:22" src="media/codex.webp" width="22" height="22" alt=""><b class="pn-name">Codex</b><span class="pn-fig">49%</span><i class="pn-bar" style="--v:49%;--t:49.14%"><u></u></i><span class="pn-second">Codex Plus<span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3.4" width="10" height="7.6" rx="1.2" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.1"/><path d="M1 12.700H15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Pro</span><span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x=".8" y="5.4" width="14.4" height="5.4" rx="1.8" fill="currentColor"/><path d="M3.600 8.1H3.7M6 8.1H6.1M12 8.1H12.1" stroke="var(--pn-bg)" stroke-width="1.2" stroke-linecap="round"/></svg>mini</span><span class="pn-reset"><svg class="pn-i " style="--s:10" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.7 5A5.6 5.6 0 1 0 13.6 8M13 1.9V5.2H9.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">Resets </span>Thu 23:08</span></span><span class="pn-go"><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></li><li class="pn-row bare" data-id="antigravity"><i class="pn-a" style="--s:22" aria-hidden="true">A</i><b class="pn-name">Antigravity</b><span class="pn-second"><span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3.4" width="10" height="7.6" rx="1.2" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.1"/><path d="M1 12.700H15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Pro</span><span class="pn-link">View limit in Antigravity<svg class="pn-i " style="--s:10" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M5.6 4H12V10.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span class="pn-go"><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li></ul>
+<div class="pn-more"><p class="pn-cap"><span>Agents</span><span>4 working · 1 quiet</span></p><ul class="pn-agents"><li><img class="pn-app" style="--s:18" src="media/claude.webp" width="18" height="18" alt=""><span>Recipes</span><em>Pro · Quiet for 22 min</em></li><li><img class="pn-app" style="--s:18" src="media/claude.webp" width="18" height="18" alt=""><span>Weather</span><em>Pro · 24 min</em></li><li><img class="pn-app" style="--s:18" src="media/codex.webp" width="18" height="18" alt=""><span>Website</span><em>Pro · 1 hr 12 min</em></li></ul><a class="pn-all" href="#ask">Show all 5 agents</a><p class="pn-cap"><span>Macs</span><span>Ready for agents</span></p><ul class="pn-macs"><li><svg class="pn-photo" viewBox="0 0 32 24" aria-hidden="true"><rect x="4" y="3" width="24" height="16.500" rx="1.6" fill="#2b2c31"/><rect x="5" y="4" width="22" height="14.6" rx=".7" fill="#5796dc"/><path d="M5 18.600V12Q16 8 27 4.8V18.600Z" fill="#3f7cc8"/><path d="M14 4H18V4.500Q18 5 17.500 5H14.500Q14 5 14 4.500Z" fill="#2b2c31"/><path d="M1.500 19.500H30.500L29.8 21Q29.500 21.600 28.800 21.600H3.200Q2.500 21.600 2.200 21Z" fill="#a9abb0"/></svg><span><b>Pro</b> <em>This Mac</em><small>Heavy swap</small></span><span class="pn-load">Limited<svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="var(--pn-ink)" stroke-width="1.6"/><path d="M8 1.800A6.200 6.200 0 0 0 8 14.200Z" fill="var(--pn-ink)"/></svg></span></li><li><svg class="pn-photo" viewBox="0 0 32 24" aria-hidden="true"><path d="M5.500 5.500Q6 4 7.600 4H24.400Q26 4 26.500 5.500L28 10H4Z" fill="#d9dadc"/><path d="M13.500 5H18.500L17.800 6.200H14.200Z" fill="#45464b"/><rect x="2.500" y="8" width="27" height="11.500" rx="3.200" fill="#c4c6ca"/><path d="M8.300 12.600V14.800M12 12.600V14.800" stroke="#55565c" stroke-width="1.300" stroke-linecap="round"/><circle cx="24.600" cy="13.700" r=".9" fill="#55565c"/></svg><span><b>mini</b></span><span class="pn-load">Ready<svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.8 8.3L7 10.6L11.2 5.6" fill="none" stroke="var(--pn-bg)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li><li><svg class="pn-photo" viewBox="0 0 32 24" aria-hidden="true"><rect x="4" y="3" width="24" height="16.500" rx="1.6" fill="#2b2c31"/><rect x="5" y="4" width="22" height="14.6" rx=".7" fill="#5796dc"/><path d="M5 18.600V12Q16 8 27 4.8V18.600Z" fill="#3f7cc8"/><path d="M14 4H18V4.500Q18 5 17.500 5H14.500Q14 5 14 4.500Z" fill="#2b2c31"/><path d="M1.500 19.500H30.500L29.8 21Q29.500 21.600 28.800 21.600H3.200Q2.500 21.600 2.200 21Z" fill="#a9abb0"/></svg><span><b>Air</b></span><span class="pn-load">Ready<svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.8 8.3L7 10.6L11.2 5.6" fill="none" stroke="var(--pn-bg)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li></ul></div><a class="pn-today" href="#record"><b>18 chats today · 4 working</b><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+<div class="pn-foot"><p><a class="pn-open" href="#usage">Open window</a><span><button type="button" class="pn-fresh" aria-label="Refresh usage"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.7 5A5.6 5.6 0 1 0 13.6 8M13 1.9V5.2H9.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><svg class="pn-i " style="--s:16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.02 6.65L14.82 6.92L14.82 9.08L13.02 9.35L12.5 10.6L13.58 12.06L12.06 13.58L10.6 12.5L9.35 13.02L9.08 14.82L6.92 14.82L6.65 13.02L5.4 12.5L3.94 13.58L2.42 12.06L3.5 10.6L2.98 9.35L1.18 9.08L1.18 6.92L2.98 6.65L3.5 5.4L2.42 3.94L3.94 2.42L5.4 3.5L6.65 2.98L6.92 1.18L9.08 1.18L9.35 2.98L10.6 3.5L12.06 2.42L13.58 3.94L12.5 5.4Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="8" r="2.1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="13" cy="8" r="1.3" fill="currentColor"/></svg></span><button type="button" class="pn-quit">Quit</button></p></div><!--/still--></div><p id="panel-try">This is a working copy with sample data. Try a row, menu or graph.</p></div>
+    <div class="panel-more"><p class="lead">Limits, resets and pace for every Claude and Codex account on all your Macs, in one menu bar app. Behind it, past Claude Code, Codex and Antigravity chats become data you and your agents can query.</p>
+      <p class="actions"><a class="pill main" href="#watch">See how it works</a><b class="pill" data-soon>Coming soon</b><a class="pill" data-get="download" href="https://github.com/amargandhi/mac-agent-helper/releases/latest/download/Mac-Agent-Helper.dmg" data-ready hidden>Download</a></p>
+      <p class="small">Free and open source, for macOS 26 or later on Apple silicon</p>
+      <div class="panel-menu"><h2>Every account and Mac in one menu</h2><p>Each account appears once, with what is used, an even-pace mark, the reset time and the Macs it is signed in on. Switch between By account and By Mac. By Mac also shows how busy each Mac is and what is working there.</p></div></div>
+  </div>
+  <svg class="over" id="panel-him" aria-hidden="true"></svg>
+</section>
+
+<section id="watch" data-ground="black" aria-labelledby="watch-title">
+  <div class="wrap watch-top">
+    <h2 id="watch-title">Live monitoring</h2>
+    <p class="lead">Each Mac on one timeline: which agents are working, their tokens per second, and the processor, graphics and memory beside them. Watch runs only while you have it open.</p>
+  </div>
+  <div class="watch-slide" tabindex="0" role="group" aria-label="Live monitoring">
+    <div class="watch-win" data-now="live">
+      <picture data-s="rest"><source srcset="media/watch-rest-dark.webp" media="(prefers-color-scheme: dark)"><img src="media/watch-rest-light.webp" width="2360" height="1520" alt="" decoding="async"></picture>
+      <picture data-s="live"><source srcset="media/watch-live-dark.webp" media="(prefers-color-scheme: dark)"><img src="media/watch-live-light.webp" width="2360" height="1520" loading="lazy" decoding="async" alt="The app’s Watch page with sample data. MacBook Pro, Mac mini and MacBook Air each have a row with tokens per second, processor, graphics and memory, and the chats their agents are working on. Below are one chat’s tokens and the limits of the accounts."></picture>
+      <picture data-s="picked" hidden><source srcset="media/watch-picked-dark.webp" media="(prefers-color-scheme: dark)"><img src="media/watch-picked-light.webp" width="2360" height="1520" loading="lazy" decoding="async" alt=""></picture>
+      <picture data-s="stopped" hidden><source srcset="media/watch-stopped-dark.webp" media="(prefers-color-scheme: dark)"><img src="media/watch-stopped-light.webp" width="2360" height="1520" loading="lazy" decoding="async" alt=""></picture>
+      <svg id="watch-film" viewBox="0 0 2360 1520" aria-hidden="true"></svg>
+      <button type="button" class="watch-do" data-do="start" hidden>Start live monitoring</button><button type="button" class="watch-do" data-do="stop" hidden>Stop</button><button type="button" class="watch-do" data-do="again" hidden>Start live monitoring</button><button type="button" class="watch-do" data-do="replay" hidden>Replay opening</button><button type="button" class="watch-do" data-do="pick" aria-pressed="false" hidden>Compare two forecast models</button>
+    </div>
+  </div>
+  <div class="wrap"><p class="small watch-hint">The app itself, with sample data. Stop it, start it again or select “Compare two forecast models”.</p></div>
+</section>
+
+<section id="pace" data-ground="pool" data-splash aria-labelledby="pace-title">
+  <div class="wrap pace-top">
+    <h2 id="pace-title">Use every limit on every account</h2>
+    <div class="pace-say"><p class="lead">See where each account will finish at reset, based on your recent and usual pace across every Mac. It points to the account with the most left, so it is easy to use everything you pay for. You can also get a reminder before a reset leaves allowance unused.</p></div>
+  </div>
+  <div id="pace-stage">
+    <canvas aria-hidden="true"></canvas>
+    <div class="pace-now"><div class="pace-all" role="group" aria-label="Account"><button type="button" data-id="own" aria-pressed="true" style="--u0:41%;--u1:57%"><img src="media/claude.webp" width="22" height="22" alt=""><b>Personal</b><span class="pace-says">About 43% unused by Wed 08:00</span><i class="pace-bar" aria-hidden="true"></i></button><button type="button" data-id="work" aria-pressed="false" style="--u0:62%;--u1:100%"><img src="media/claude.webp" width="22" height="22" alt=""><b>Work</b><span class="pace-says">Runs out around Wed 15:25</span><i class="pace-bar" aria-hidden="true"></i></button><button type="button" data-id="codex" aria-pressed="false" style="--u0:49%;--u1:100%"><img src="media/codex.webp" width="22" height="22" alt=""><b>Codex</b><span class="pace-says">On track</span><i class="pace-bar" aria-hidden="true"></i></button></div>
+      <p class="pace-next"><span class="small">Where to work next</span> <b>Personal has the most left to use</b></p>
+      <p id="pace-answer" class="sr">About 43% unused by Wed 08:00</p>
+      <p class="small hint">Drag a dot up or tap the helper to try more work.</p>
+      <div class="pace-past"><p class="small">Past weeks</p><svg id="pace-weeks" viewBox="0 0 168 56" aria-hidden="true"></svg><p class="small" id="pace-lost">31% unused per week on average</p></div></div>
+    <svg class="over" id="pace-him" aria-hidden="true"></svg>
+    <div id="pace-dot" role="slider" tabindex="0" aria-label="Share of limit used at reset" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="160" aria-valuenow="57" aria-valuetext="About 43% unused by Wed 08:00"></div>
+  </div>
+</section>
+
+<section id="record" data-ground="paper" aria-labelledby="record-title">
+  <div class="wrap record-top">
+    <div><h2 id="record-title">Three tools, all your Macs, one record</h2></div>
+    <div id="record-macs" aria-hidden="true"><svg></svg></div>
+  </div>
+  <div class="wrap"><div class="record-say"><p class="lead">It reads Claude Code, Codex and Antigravity chats in their folders and formats, joining each with model, effort, tokens, tool calls, account, project, Mac and how it ended. Figures across Macs come together. Chat text stays on its Mac unless you turn on saving to one drive for all Macs. No tagging, no change to how you work.</p></div>
+    <table id="record-list"><caption class="sr">Sample chats from three tools on three Macs</caption><thead><tr><th scope="col"><button type="button">Chat<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">Model<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">Effort<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col" class=n><button type="button">Tokens<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col" class=n><button type="button">Tool calls<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">Account<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">Project<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">Mac<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">Result<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th></tr></thead><tbody>
+      <tr data-mac="Pro" style="--c:var(--weather)"><th scope="row"><img src="media/claude.webp" width="24" height="24" alt="Claude"><span>Fix the wind arrows</span></th><td class="m">Opus 5.5</td><td class="e">High</td><td class="n t">8.2M</td><td class="n c">64</td><td class="a">Work</td><td class="p"><i class="dot"></i>Weather</td><td class="h">Pro</td><td class="r">Finished</td></tr>
+      <tr data-mac="Pro" style="--c:var(--website)"><th scope="row"><img src="media/codex.webp" width="24" height="24" alt="Codex"><span>Check every link</span></th><td class="m">GPT-6.3 Astra</td><td class="e">Medium</td><td class="n t">3.4M</td><td class="n c">41</td><td class="a">Codex</td><td class="p"><i class="dot"></i>Website</td><td class="h">Pro</td><td class="r">Reported done</td></tr>
+      <tr data-mac="Pro" style="--c:var(--recipes)"><th scope="row"><img src="media/antigravity.webp" width="24" height="24" alt="Antigravity"><span>Search by ingredient</span></th><td class="m">Gemini 3.5 Pro</td><td class="e"></td><td class="n t">2.1M</td><td class="n c">22</td><td class="a">Antigravity</td><td class="p"><i class="dot"></i>Recipes</td><td class="h">Pro</td><td class="r">Finished</td></tr>
+      <tr data-mac="mini" style="--c:var(--recipes)"><th scope="row"><img src="media/claude.webp" width="24" height="24" alt="Claude"><span>Make long lists scroll smoothly</span></th><td class="m">Opus 5.5</td><td class="e">High</td><td class="n t">14.6M</td><td class="n c">71</td><td class="a">Work</td><td class="p"><i class="dot"></i>Recipes</td><td class="h">mini</td><td class="r bad">Going in circles</td></tr>
+      <tr data-mac="mini" style="--c:var(--renders)"><th scope="row"><img src="media/codex.webp" width="24" height="24" alt="Codex"><span>Render the short films</span></th><td class="m">GPT-6.3 Astra</td><td class="e">Low</td><td class="n t">1.2M</td><td class="n c">18</td><td class="a">Codex</td><td class="p"><i class="dot"></i>Renders</td><td class="h">mini</td><td class="r">Finished</td></tr>
+      <tr data-mac="mini" style="--c:var(--renders)"><th scope="row"><img src="media/codex.webp" width="24" height="24" alt="Codex"><span>Look for slow tests</span></th><td class="m">GPT-6.3 Astra</td><td class="e">High</td><td class="n t">9.7M</td><td class="n c">88</td><td class="a">Codex</td><td class="p"><i class="dot"></i>Renders</td><td class="h">mini</td><td class="r bad">Stopped by error</td></tr>
+      <tr data-mac="Air" style="--c:var(--recipes)"><th scope="row"><img src="media/claude.webp" width="24" height="24" alt="Claude"><span>Halve a recipe</span></th><td class="m">Sonnet 5</td><td class="e">Medium</td><td class="n t">0.9M</td><td class="n c">12</td><td class="a">Personal</td><td class="p"><i class="dot"></i>Recipes</td><td class="h">Air</td><td class="r">Reported done</td></tr>
+      <tr data-mac="Air" style="--c:var(--website)"><th scope="row"><img src="media/claude.webp" width="24" height="24" alt="Claude"><span>Rewrite the front page in plainer words</span></th><td class="m">Opus 5.5</td><td class="e">Medium</td><td class="n t">6.3M</td><td class="n c">39</td><td class="a">Personal</td><td class="p"><i class="dot"></i>Website</td><td class="h">Air</td><td class="r bad">Allowance all used</td></tr>
+    </tbody></table>
+    <p class="small record-hint">Each row is one chat. Select a heading to sort.</p></div>
+  <svg class="over" id="record-him" aria-hidden="true"></svg>
+</section>
+
+<section id="find" data-ground="black" aria-labelledby="find-title">
+  <div class="wrap find-top">
+    <div class="find-ask">
+      <h2 id="find-title"><b>What stopped, failed</b> <span>or went in circles</span></h2>
+      <p class="lead find-lead">See chats that stopped at a limit, ended in an error or went in circles, and the tokens they took. It flags loops on two or more signs, such as many failed tool calls or far more prompts than usual. Every figure opens the chats behind it.</p>
+      <form class="find-search" role="search">
+        <label class="find-box"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.7"/><path d="m12.9 12.9 4.3 4.3"/></svg><input type="search" name="q" aria-label="Search a year of sample chats" placeholder="Search a year of sample chats" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="40"><output class="num"></output><button type="reset" aria-label="Clear" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6.6 6.6 6.8 6.8m0-6.8-6.8 6.8"/></svg></button></label>
+        <div class="chips row" role="group" aria-label="Try"><button type="button" aria-pressed="true">What stopped agents</button><button type="button" aria-pressed="false">signing certificate</button><button type="button" aria-pressed="false">wind arrows</button></div>
+      </form>
+    </div>
+    <div class="find-answer">
+      <div class="find-said" aria-live="polite"><p class="find-why">22 of 71 tool calls failed · 9 prompts from you</p><blockquote>I stopped changing the list and measured first. The images were slow, not the list.</blockquote></div>
+      <p class="lead find-any"><strong hidden>Found on <span>Pro</span>.</strong> You can ask from any of your Macs, and so can your agents.</p>
+    </div>
+  </div>
+  <div class="find-field" role="slider" tabindex="0" aria-label="A year of chats" aria-valuemin="0" aria-valuemax="361" aria-valuenow="361">
+    <svg class="over" aria-hidden="true"></svg><canvas></canvas><p class="find-tip" hidden></p>
+  </div>
+  <div class="find-year" aria-hidden="true"><canvas></canvas><i></i><p></p></div>
+  <script type="application/json" id="find-words">{
+    "month": ["What did we do", "in #?"], "about": ["What did we do", "about “#”?"], "agent": ["What did", "# do?"], "project": ["What did we do", "in #?"], "mac": ["What did we do", "on #?"], "latest": "The latest", "stops": ["What stopped, failed", "or went in circles"],
+    "lead": "You or any agent can query every added Mac. Each searches its own chats of the three tools: prompts and final answers, not tool output. Only short excerpts around each match come back, with chat, day and Mac.",
+    "whys": {
+      "Going in circles": { "title": "Make long lists scroll smoothly", "why": "22 of 71 tool calls failed · 9 prompts from you", "line": "I stopped changing the list and measured first. The images were slow, not the list." },
+      "Waiting for you": { "title": "Make the pictures smaller", "why": "It asked: may I replace the old pictures?", "line": "One yes, two days later. Done in four minutes." },
+      "Stopped by error": { "title": "Speed up the export", "why": "The drive was full.", "line": "60 GB freed, and it ran to the end." },
+      "Allowance all used": { "title": "Rewrite the front page in plainer words", "why": "Reached a limit", "line": "5-hour limit went from 71% to 100% during this chat." }
+    },
+    "asks": {
+      "signing certificate": { "head": ["How did we", "fix signing?"] },
+      "wind arrows": { "head": ["How did we fix", "the wind arrows?"] }
+    },
+    "tokens": "tokens", "one": "1 chat", "many": "# chats", "none": "No chats found", "off": "A day off",
+    "signing": ["The signing certificate was read again for each file. Once is enough.", "Nobody unlocks the Mac at night, so the signing certificate could not be read.", "Unlock the keychain once after a restart so the signing certificate can be read.", "The build stops at signing. There is no signing certificate over SSH, so I skipped that step."],
+    "lines": {
+      "Rebuild the main window": "The list, the map and the graph are in one window now.",
+      "Show rain for the next hour": "Rain sits behind the temperature now, so both are easy to read.",
+      "Make the map load faster": "The map took two seconds. Now it loads after the first picture.",
+      "Fix the wind arrows": "Maps show where wind comes from, not where it goes, so I turned the wind arrows round.",
+      "Add the week view": "With shorter day names, all seven days fit on one screen.",
+      "Draw the forecast page again": "Tried blue first, but it looked like the sea. Rain is violet at night now.",
+      "Make long lists scroll smoothly": "The pictures are shrunk first. Now 900 recipes scroll without a hitch.",
+      "Add a recipe from a photo": "Two columns were being read as one. Splitting the photo in half first fixed it.",
+      "Sort the shopping list by shop": "Tried one long list first. Five lines and a button work much better.",
+      "Fix the colour match on imported photos": "Photos carry their own colours. Reading those first makes bread look like bread.",
+      "Halve a recipe": "Rounded to the nearest 5 g. Bakers asked for that instead of decimals.",
+      "Search by ingredient": "Left out salt, oil and water. Everyone already has those.",
+      "Rewrite the front page in plainer words": "Shorter now. The old wording is still in this chat if you want it back.",
+      "Try the new header on small screens": "The menu was opening behind the picture. One line fixed it.",
+      "Make the pictures smaller": "The page dropped from 4 MB to 600 KB, and nobody could tell the pictures apart.",
+      "Check every link": "Eleven links went nowhere. They all point to the new pages now.",
+      "Write the first post": "It opens with the picture now, and the story follows.",
+      "Fix the dark colours": "The grey was too dark to read at night, so I made it two shades lighter.",
+      "Render the short films": "Checked first: 212 GB free on mini. Finished in 14 minutes.",
+      "Make the renders start by themselves": "They start at 23:00 and finish by six, leaving the Pro free.",
+      "Look for slow tests": "Three tests were waiting on the network. They use a saved reply now.",
+      "Speed up the export": "The drive was full. The export needs 60 GB free before it starts.",
+      "Name the files by date": "Year first, then month, then day. Now they sort themselves.",
+      "Add the captions": "They stay inside the middle 80%, so phones do not cut them off."
+    }
+  }</script>
+</section>
+
+<section id="cause" data-ground="coral" data-splash aria-labelledby="cause-title">
+  <div class="wrap cause-top">
+    <h2 id="cause-title">Was it the model, the limit or the Mac?</h2>
+    <p class="lead">Beside each chat stand the Mac’s readings while it ran: processor, memory pressure, heat, agents running at once and the account’s limit. A slow Mac need not be mistaken for a weak model. It shows them side by side without claiming a cause.</p>
+  </div>
+  <div class="wrap cause-chats"><p class="small">All three ended badly. Choose one to inspect.</p>
+    <div role="group" aria-label="Chats"><button type="button" aria-pressed="true" style="--c:var(--renders)"><img src="media/codex.webp" width="26" height="26" alt="Codex"><b>Look for slow tests</b><span>Stopped by error</span></button><button type="button" aria-pressed="false" style="--c:var(--website)"><img src="media/claude.webp" width="26" height="26" alt="Claude"><b>Rewrite the front page in plainer words</b><span>Allowance all used</span></button><button type="button" aria-pressed="false" style="--c:var(--recipes)"><img src="media/claude.webp" width="26" height="26" alt="Claude"><b>Make long lists scroll smoothly</b><span>Going in circles</span></button></div></div>
+  <div class="scene" id="cause-stage" aria-live="polite">
+    <div class="cause-part one" style="--n:1"><ul><li style="--v:8"><b>3 of 88</b><i></i><span>Failed tool calls</span></li></ul><p><em>Model</em> <strong data-k="model">GPT-6.3 Astra</strong></p></div>
+    <div class="cause-part two" style="--n:1"><ul><li style="--v:31"><b>22% → 31%</b><i></i><span>5-hour limit</span></li></ul><p><em>Account</em> <strong data-k="account">Codex</strong></p></div>
+    <div class="cause-part mac" style="--n:4"><ul><li style="--v:100"><b>100%</b><i></i><span>Processor, highest</span></li><li style="--v:94"><b>94%</b><i></i><span>Memory pressure, highest</span></li><li style="--v:78"><b>Hot</b><i></i><span>Heat, highest</span></li><li style="--v:83"><b>5</b><i></i><span>Agents at once</span></li></ul><p><em>Mac</em> <strong data-k="mac">mini</strong> <small>The whole Mac during this chat, including other work.</small></p></div>
+  </div>
+  <svg class="over" id="cause-him" aria-hidden="true"></svg>
+</section>
+
+<section id="changed" data-ground="sun" data-splash="mine" aria-labelledby="changed-title">
+  <div class="wrap changed-say"><h2 id="changed-title">Check a new model against your own work.</h2><p class="lead">It compares chats in the same projects before and after your first use of a model: tokens, time worked, failed tool calls and retries. When there are too few to tell, it says so. The jobs were not the same, and it notes what else changed, such as effort.</p></div>
+  <div class="wrap changed-words"><p class="changed-answer" role="status" data-say="A typical chat used #% fewer tokens." data-few="Too few to tell: the new model has 4 chats; 10 each are needed.">A typical chat used 24% fewer tokens.</p><p class="small changed-year">These were not the same jobs.</p><div class="seg changed-many" role="group" aria-label="Opus 5.5"><button type="button" aria-pressed="true">221 chats</button><button type="button" aria-pressed="false">4 chats</button></div></div>
+  <div class="scale">
+    <canvas id="changed-piles" aria-hidden="true"></canvas>
+    <p class="read" data-side="before" aria-hidden="true"><b></b><span>tokens per chat<br> before</span></p><p class="read" data-side="after" aria-hidden="true"><b></b><span>tokens per chat<br> with Opus 5.5</span></p>
+    <p class="sr" id="changed-told"></p>
+  </div>
+  <div class="changed-review">
+    <div class="changed-ask"><h3>Ask an agent to look back.</h3><p class="lead">It looks at a month of work and suggests what to try.</p></div>
+    <div class="finding">
+      <p class="small">By Claude, 17:22</p>
+      <h4>5 small jobs<br>used <b>39M</b> tokens.</h4>
+      <p>To try: use a smaller model for those.</p>
+      <div class="chips" role="group" aria-label="Your answer"><button type="button" data-say="agreed" aria-pressed="false">Agreed</button><button type="button" data-say="not" aria-pressed="false">Not useful</button></div>
+    </div>
+    <ol class="proof" aria-label="The chats it means">
+      <li style="--v:12.1;--c:var(--renders);--on:#fff"><i></i><p><b>Name the files by date</b> <em>12.1M</em> <span>Opus 5.5, high effort</span></p></li>
+      <li style="--v:13.5;--c:var(--website);--on:var(--on-website)"><i></i><p><b>Check every link</b> <em>13.5M</em> <span>Opus 5.5, high effort</span></p></li>
+      <li style="--v:3.2;--c:var(--renders);--on:#fff"><i></i><p><b>Name the files by date</b> <em>3.2M</em></p></li>
+      <li style="--v:7.2;--c:var(--website);--on:var(--on-website)"><i></i><p><b>Check every link</b> <em>7.2M</em> <span>Opus 5.5, high effort</span></p></li>
+      <li style="--v:3.1;--c:var(--website);--on:var(--on-website)"><i></i><p><b>Rewrite the front page in plainer words</b> <em>3.1M</em></p></li>
+    </ol>
+  </div>
+  <svg class="over" id="changed-him" aria-hidden="true"></svg>
+</section>
+
+<section id="usage" data-ground="paper" aria-labelledby="usage-title">
+  <div class="wrap usage-head">
+    <div><h2 id="usage-title">Where the tokens went.</h2><p class="lead">See what each project took, and what a new model changed.</p></div>
+    <div class="seg usage-span" role="group" aria-label="How long">
+      <button type="button" data-span="week" aria-pressed="false">7 days</button><button type="button" data-span="year" aria-pressed="true">12 months</button>
+    </div>
+  </div>
+  <div class="usage-page">
+      <div class="usage-left">
+        <div class="usage-figure"><p class="big" id="usage-sum">9.7B</p><p id="usage-when">1,427 chats · Jan – Dec</p></div>
+        <div class="seg usage-cuts" role="group" aria-label="Show by">
+          <button type="button" data-cut="project" aria-pressed="true">Project</button><button type="button" data-cut="model" aria-pressed="false">Model</button><button type="button" data-cut="effort" aria-pressed="false">Effort</button><button type="button" data-cut="provider" aria-pressed="false">Provider</button><button type="button" data-cut="account" aria-pressed="false">Account</button><button type="button" data-cut="mac" aria-pressed="false">Mac</button>
+        </div>
+        <ul id="usage-rows">
+          <li class="plain"><i class="dot" style="--c:var(--recipes)"></i><strong>Recipes</strong><b>2.9B</b></li>
+          <li class="plain"><i class="dot" style="--c:var(--website)"></i><strong>Website</strong><b>2.4B</b></li>
+          <li class="plain"><i class="dot" style="--c:var(--weather)"></i><strong>Weather</strong><b>2.4B</b></li>
+          <li class="plain"><i class="dot" style="--c:var(--renders)"></i><strong>Renders</strong><b>2.1B</b></li>
+        </ul>
+      </div>
+      <div class="usage-right">
+        <div class="usage-shapes">
+          <div class="seg quiet" role="group" aria-label="Kind of graph">
+            <button type="button" data-shape="bars" aria-pressed="true" aria-label="Bars"><svg viewBox="0 0 22 18" aria-hidden="true"><path d="M4 15V9M11 15V3M18 15V7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button><button type="button" data-shape="line" aria-pressed="false" aria-label="Lines"><svg viewBox="0 0 22 18" aria-hidden="true"><path d="M2 12c3 0 3-8 6-8s3 10 6 10 3-7 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" data-shape="sum" aria-pressed="false" aria-label="Adding up"><svg viewBox="0 0 22 18" aria-hidden="true"><path d="M2 15c5 0 6-4 9-5s4-6 9-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          </div>
+          <button type="button" id="usage-replay" class="round" aria-label="Replay"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 9.2A8.6 8.6 0 1 1 3.4 13M4 4.6v4.8h4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.2 8.8v6.4l5-3.2z" fill="currentColor"/></svg></button>
+        </div>
+        <svg id="usage-graph" role="slider" tabindex="0" aria-label="Tokens over time" aria-valuemin="0" aria-valuemax="12" aria-valuenow="12"></svg>
+      </div>
+  </div>
+  <script type="application/json" id="usage-words">{"chats":"chats","price":"API price estimate","first":"First use of Opus 5.5","efforts":["High","Medium","Low"],"macs":["Pro","mini","Air"]}</script>
+</section>
+
+<section id="replay" data-ground="black" aria-labelledby="replay-title">
+  <div class="wrap replay-top">
+    <h2 id="replay-title">Replay a chat or a week</h2>
+    <div><p class="lead">One click saves a chat or usage graph as a looping animation or still, or opens the Share sheet. Watch a limit climb to its reset, or see tokens, sub-agents and estimated price add up from recorded readings.</p>
+      <button type="button" class="replay-again">Play again</button></div>
+  </div>
+  <ul class="replay-cards" aria-hidden="true">
+    <li><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/replay-limit.png"><img src="media/replay-limit.gif" width="960" height="540" alt="" loading="lazy" decoding="async"></picture></li>
+    <li><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/replay-flow.png"><img src="media/replay-flow.gif" width="960" height="540" alt="" loading="lazy" decoding="async"></picture></li>
+    <li><picture><source media="(prefers-reduced-motion: reduce)" srcset="media/replay-tokens.png"><img src="media/replay-tokens.gif" width="960" height="540" alt="" loading="lazy" decoding="async"></picture></li>
+  </ul>
+  <div class="wrap replay-small"><p class="small">Never shows your conversation, or any chat, project, account, person or Mac name.</p><p class="small">Any agent can make one with <code>MacAgentHelper replay</code> and show it in its reply.</p></div>
+</section>
+
+<section id="activity" data-ground="paper" aria-labelledby="activity-title">
+  <div class="wrap activity-top">
+    <div><h2 id="activity-title">Year of activity</h2><p class="lead" id="activity-note">What these tokens would cost at API prices. Your plan is billed separately.</p></div>
+    <div class="seg activity-by" role="group" aria-label="Year of activity"><button type="button" data-by="tokens" aria-pressed="false">Tokens</button><button type="button" data-by="cost" aria-pressed="true">API price estimate</button><button type="button" data-by="chats" aria-pressed="false">Chats</button></div>
+  </div>
+  <div class="wrap activity-sums"><p class="big" id="activity-sum">$6,199</p><ul id="activity-facts"><li>API price estimate</li></ul></div>
+  <div class="activity-slide"><div class="activity-stage"><svg id="activity-grid" role="slider" tabindex="0" aria-label="Year of activity" aria-valuemin="0" aria-valuemax="361" aria-valuenow="361"></svg><p class="activity-tip" aria-hidden="true"></p></div></div>
+  <div class="wrap activity-key"><p class="small" aria-hidden="true">Less<i></i><i></i><i></i><i></i><i></i>More</p></div>
+</section>
+
+<section id="ask" data-ground="mint" data-splash="mine" aria-labelledby="ask-title">
+  <div class="wrap">
+    <h2 id="ask-title">Built for any agent to query</h2>
+    <p class="lead">One command answers any agent on a Mac with the app. It asks added Macs if this was done before and how it ended. Their newest readings show which account has the most left and which Mac has room. Text or JSON output; figures export as JSON Lines or SQLite.</p>
+    <div class="asks chips row" role="group" aria-labelledby="ask-title"><button type="button" aria-pressed="true">Which Mac has room?</button><button type="button" aria-pressed="false">Was this done before?</button><button type="button" aria-pressed="false">Which account has the most left?</button></div>
+  </div>
+  <div class="desk"></div>
+  <div class="replies">
+    <div class="reply"><p class="cmd"><img src="media/antigravity.webp" width="26" height="26" alt="Antigravity"><code>MacAgentHelper fit --disk 60GB</code></p><p class="ans">mini has room for 60 GB.</p><p class="why"><span data-mac="pro">Pro has only 20 GB free.</span> <span data-mac="air">Air is away.</span></p></div>
+    <div class="reply"><p class="cmd"><img src="media/claude.webp" width="26" height="26" alt="Claude"><code>MacAgentHelper history before 'signing certificate'</code></p><p class="ans">Yes, on 14 April.</p><p class="why">Unlock the keychain once after a restart, then it can be read.</p></div>
+    <div class="reply"><p class="cmd"><img src="media/codex.webp" width="26" height="26" alt="Codex"><code>MacAgentHelper show limits</code></p><p class="ans">Personal has 59% left.</p><p class="why">It resets on Wednesday. At this pace, about 43% would go unused.</p></div>
+  </div>
+  <p class="sr" id="ask-said" aria-live="polite"></p>
+  <svg class="over" id="ask-stage" aria-hidden="true" data-names="Air / mini / Pro"></svg>
+</section>
+
+<section id="carry" data-ground="paper" aria-labelledby="carry-title">
+  <div class="wrap">
+    <div class="carry-one"><h2 id="carry-title">Information, not orders</h2><p class="lead">The app never starts, directs or stops an agent. Keep using Claude Code, Codex, T3 Code or your own scripts. It supplies the facts they need to use your accounts and Macs fully.</p></div>
+    <div class="carry-stage" aria-hidden="true"><svg class="over" id="carry-scene"></svg></div>
+    <div class="carry-two"><h2>On your Macs, over your SSH</h2>
+      <div><p>No account with us, no server of ours, no tracking. Your Macs talk over your own SSH. When an agent queries your history, its provider receives the excerpts it reads, like anything else it reads. Copies of whole chats are saved only if you turn that on, in a folder you choose, such as one drive for all Macs.</p>
+      <p>To check limits, it asks the <code>claude</code>, <code>codex</code> and <code>agy</code> commands you already have. It sends no prompt and never reads passwords or keys.</p></div></div>
+  </div>
+</section>
+
+<section id="idle" data-ground="paper" aria-labelledby="idle-title">
+  <div class="wrap idle-lay">
+    <div class="idle-say"><h2 id="idle-title">Background activity</h2>
+      <p class="lead">The helper keeps checking while the menu is closed. Checks run less often on battery or when your Mac gets hot.</p>
+      <p class="lead">With the window closed, the app and its helper together used about one second of processor time in eight minutes.</p></div>
+    <figure class="idle-show"><div class="idle-stage"><svg id="idle-him" class="over" aria-hidden="true"></svg><ul><li style="--v:17.7"><b>18 MB</b><i></i><span>Before its window is opened</span></li><li style="--v:66.8"><b>67 MB</b><i></i><span>While Watch runs</span></li><li style="--v:46.3"><b>46 MB</b><i></i><span>13 minutes after its window closed</span></li></ul></div>
+      <figcaption class="small">Memory of the app and helper together. One run on a MacBook Air, 29 December 2026.</figcaption></figure>
+    <p class="small idle-but">These figures come from an earlier test build, not the final app. Reading a lot of history takes far more: on another Mac in use, with the window open, two checks of one minute showed 108 and 118 MB, and 47% and 24% of one processor core.</p>
+  </div>
+</section>
+
+<section id="extras" data-ground="night" data-splash="mine" aria-labelledby="extras-title">
+  <div class="scene"><svg class="over" id="extras-scene" aria-hidden="true"></svg></div>
+  <div class="film" data-once data-piece="awake" hidden></div>
+  <div class="film" data-once data-piece="speed" hidden></div>
+  <div class="film" data-once data-piece="vpn" hidden></div>
+  <div class="wrap">
+    <h2 id="extras-title">Also inside.</h2>
+    <div class="sky" role="group" aria-labelledby="extras-title">
+      <button type="button" data-x="awake" aria-pressed="true"><svg viewBox="0 0 120 84" aria-hidden="true"><path class="tie" d="M34 32L42 68H74L82 32ZM81 38L98 42L94 56L77 58"/><path class="lit" pathLength="1" d="M34 32L42 68H74L82 32ZM81 38L98 42L94 56L77 58"/><circle cx="34" cy="32" r="4.6" style="--i:0"/><circle cx="42" cy="68" r="3.6" style="--i:1"/><circle cx="74" cy="68" r="3.6" style="--i:2"/><circle cx="82" cy="32" r="4.6" style="--i:3"/><circle cx="98" cy="42" r="3.2" style="--i:4"/><circle cx="94" cy="56" r="3.2" style="--i:5"/><circle cx="49" cy="17" r="2.6" style="--i:6"/><circle cx="58" cy="7" r="3.4" style="--i:7"/><circle cx="68" cy="18" r="2.4" style="--i:8"/></svg><span>Keep awake</span></button>
+      <button type="button" data-x="speed" aria-pressed="false"><svg viewBox="0 0 120 84" aria-hidden="true"><path class="tie" d="M20 66L27 41L47 26L73 26L93 41L100 66M60 66L81 44"/><path class="lit" pathLength="1" d="M20 66L27 41L47 26L73 26L93 41L100 66M60 66L81 44"/><circle cx="20" cy="66" r="4.4" style="--i:0"/><circle cx="27" cy="41" r="3" style="--i:1"/><circle cx="47" cy="26" r="3.6" style="--i:2"/><circle cx="73" cy="26" r="3" style="--i:3"/><circle cx="93" cy="41" r="3.6" style="--i:4"/><circle cx="100" cy="66" r="4.4" style="--i:5"/><circle cx="60" cy="66" r="5" style="--i:6"/><circle cx="81" cy="44" r="3" style="--i:7"/></svg><span>Speed tests</span></button>
+      <button type="button" data-x="vpn" aria-pressed="false"><svg viewBox="0 0 120 84" aria-hidden="true"><path class="tie" d="M60 8L89 19L86 49L60 76L34 49L31 19ZM47 41L57 51L74 31"/><path class="lit" pathLength="1" d="M60 8L89 19L86 49L60 76L34 49L31 19ZM47 41L57 51L74 31"/><circle cx="60" cy="8" r="4.6" style="--i:0"/><circle cx="89" cy="19" r="3.4" style="--i:1"/><circle cx="86" cy="49" r="3" style="--i:2"/><circle cx="60" cy="76" r="4.6" style="--i:3"/><circle cx="34" cy="49" r="3" style="--i:4"/><circle cx="31" cy="19" r="3.4" style="--i:5"/><circle cx="47" cy="41" r="2.8" style="--i:6"/><circle cx="57" cy="51" r="3.4" style="--i:7"/><circle cx="74" cy="31" r="2.8" style="--i:8"/></svg><span>VPN</span></button>
+    </div>
+    <div class="told" aria-live="polite"><p class="lead" data-x="awake">Keep a Mac awake while agents work.</p><p class="lead" data-x="speed" hidden>See how fast your internet is, down and up.</p><p class="lead" data-x="vpn" hidden>Let chosen apps and sites appear in another country.</p><p class="small" data-x="vpn" hidden>Bring your own VPN. The rest stays direct, and one Mac can share it with the others.</p></div>
+  </div>
+</section>
+
+<section id="get" data-ground="day" aria-labelledby="get-title">
+  <div id="get-scene">
+    <svg id="get-bar" class="over" aria-hidden="true" data-menus="Finder / File / Edit / View / Go / Window / Help"></svg>
+    <button id="get-icon" type="button" aria-label="Mac Agent Helper" aria-expanded="true" aria-controls="get-panel"></button>
+    <div id="get-panel" role="group" aria-labelledby="get-today">
+      <p class="get-head"><span class="get-seg" aria-hidden="true"><b>By account</b><span>By Mac</span></span><span id="get-week" data-days="Resets in # days">Week used</span></p>
+      <ul>
+        <li data-days="2" style="--v:41%;--c:var(--get-rust)"><img src="media/claude.webp" width="24" height="24" alt=""><span>Personal</span><i></i><b>41%</b></li>
+        <li data-days="4" style="--v:62%;--c:var(--get-claude)"><img src="media/claude.webp" width="24" height="24" alt=""><span>Work</span><i></i><b>62%</b></li>
+        <li data-days="6" style="--v:49%;--c:var(--codex)"><img src="media/codex.webp" width="24" height="24" alt=""><span>Codex</span><i></i><b>49%</b></li>
+      </ul>
+      <p id="get-today"><b>18 chats today</b> · 4 working</p>
+    </div>
+  </div>
+  <div class="wrap">
+    <h2 id="get-title">Mac Agent Helper</h2>
+    <p class="lead">Free and open source, for Apple silicon and macOS 26 or later.</p>
+    <p class="actions" data-ready hidden><a class="pill main" data-get="download" href="https://github.com/amargandhi/mac-agent-helper/releases/latest/download/Mac-Agent-Helper.dmg">Download</a><a class="pill" data-get="repository" href="https://github.com/amargandhi/mac-agent-helper">View on GitHub</a></p>
+    <p class="actions get-soon" data-soon hidden><b class="pill">Coming soon</b></p>
+    <details id="get-stays"><summary><span>No account, no server of ours, no tracking. <u>What it reads, and where it stays.</u></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="get-about">
+        <div class="get-short">
+          <p>No crash reports are sent either.</p>
+          <p>An agent that searches your history sees short pieces of old chats. That agent’s maker receives them like anything else it reads.</p>
+          <p>Saving chats, the VPN and iCloud status are off until you switch them on. Whole chats are not copied between Macs yet.</p>
+        </div>
+        <div class="get-more">
+          <details><summary><span>What it reads on your Mac</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+            <ul>
+              <li>Chats and use records of Claude Code, Codex, Antigravity and other coding tools in their own folders.</li>
+              <li>From the Claude desktop app, only chat numbers and folder names. They tell which account a chat belongs to. If you import old limits, also the past limit readings kept by that app and by CodexBar.</li>
+              <li>Account name, plan and limits. It asks the <code>claude</code>, <code>codex</code> and <code>agy</code> commands you already have, and sends no prompt.</li>
+              <li>Running agents, processor, memory, drives, displays, network and power.</li>
+              <li>To look for old settings: the instructions, skills and settings files of your agents.</li>
+            </ul>
+            <p>It never reads passwords, tokens or keys of your accounts.</p>
+            <p>macOS may ask for the local network and folders or drives you choose. Say no to anything you do not need.</p>
+</div></details>
+          <details><summary><span>What it keeps on your Mac</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+            <p>Settings, readings, reviews and a search index of the words in your chats stay in <code>~/Library/Application Support/AgentHelper</code>. What an agent says you asked for is kept there too, with no end date.</p>
+            <p>Chats are saved only if you switch this on: on this Mac, in a folder you choose, or both. While a chosen drive is offline, copies wait on this Mac. If you use a cloud folder, its provider has them. The app warns you.</p>
+            <p>You choose how much is saved. All keeps files as they are, including attached files, pasted text and any passwords in them. Core and Light leave out logins and keys they recognise, but can miss some. Pictures are saved at every level unless you exclude them.</p>
+            <p>A VPN file’s key and the key for iCloud status are kept in your Keychain.</p>
+</div></details>
+          <details><summary><span>What goes to your other Macs</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+            <p>Only to Macs you added, over your own SSH.</p>
+            <ul>
+              <li>When you or an agent asks whether something was done before, the search words go to all added Macs. A search of one named Mac goes to that Mac. Chat titles and short excerpts come back. Neither side keeps them.</li>
+              <li>Chat titles, when you view another Mac’s chats in the app.</li>
+              <li>Readings, limits and token counts, names of accounts, projects and drives, names you gave to chats, and what agents report or ask you.</li>
+              <li>Saved chats, only if you switch on sending through another Mac. They can wait on both Macs until the drive is connected again.</li>
+              <li>Only with iCloud status on: its key, and a code that shows whether both Macs use the same Apple Account.</li>
+            </ul>
+</div></details>
+          <details><summary><span>What leaves your Macs</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+            <p>This is the complete list.</p>
+            <ul>
+              <li>Local network lookups for Macs that allow SSH, and attempts to reach those named in your SSH settings, when looking for Macs to add or ones you added.</li>
+              <li>Two public price lists, from the LiteLLM project on <code>raw.githubusercontent.com</code> and from <code>models.dev</code>, sending nothing about you. This can be switched off.</li>
+              <li>A check on GitHub for a new version of the app, and its download when you update, sending nothing about you. You can switch the check off.</li>
+              <li><code>claude</code>, <code>codex</code> and <code>agy</code> talk to their makers as they always do.</li>
+              <li>Only when the VPN is on or you test it: the VPN server you chose, and brief requests to <code>cloudflare.com</code>, the makers’ own sites and, during a test, the websites you chose, to check the IP address and country.</li>
+              <li>Only when you ask: an internet speed test with macOS’s own tool, which uses Apple’s servers, and a connection test to <code>github.com</code> with <code>MacAgentHelper can</code>.</li>
+              <li>Only when switched on: iCloud status, a small sealed note about each Mac in your iCloud Drive, encrypted before it leaves.</li>
+              <li>If you use GitHub’s own <code>gh</code> command: once a day, and on request from you or an agent, it asks GitHub what your account can do in repositories your chats worked in or that were asked about. It sends their names using its own sign-in, which the app never reads. When you check what came of your chats, it also looks up their pull requests.</li>
+            </ul>
+            <p>Web servers see your internet address, as they do for any page you open.</p>
+</div></details>
+          <details><summary><span>What agents may do</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+            <p>You choose in Settings what agents may do. This is a rule the helper keeps, not a wall: a program that runs as you can still read and change your files itself.</p>
+</div></details>
+          <details><summary><span>How to remove it</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+            <p>On each Mac, in this order.</p>
+            <ul>
+              <li>In the main window under History, History Settings, clear saved chats you no longer want. Delete them from Recently deleted too: they stay there for 30 days, or for good if you remove the app.</li>
+              <li>Switch off iCloud status under Connections, which deletes this Mac’s note. In Settings, Agents, remove what was added for your agents.</li>
+              <li>In Settings, General, choose Remove and move settings to the Bin. Readings and the search index go too.</li>
+            </ul>
+            <p>Your chats, saved chats and copies waiting for a drive stay. Some may be in <code>~/Library/Application Support/AgentHelper</code>: check before you delete that folder. The keys stay in Keychain Access, as Mac Agent Helper VPN and Mac Agent Helper Mailbox.</p>
+</div></details>
+        </div>
+      </div>
+    </details>
+  </div>
+  <svg id="get-hills" aria-hidden="true"></svg>
+</section>
+</main>
+<footer class="end"><div class="wrap"><p>Not made, checked or endorsed by Anthropic, OpenAI, Google or Apple. Claude, Codex, Antigravity, Mac and other names belong to their owners and are used only to say what the app works with. All chats, accounts and numbers here are examples.</p><p class="end-at">amargandhi.github.io/mac-agent-helper</p></div></footer>
+</body>
+</html>

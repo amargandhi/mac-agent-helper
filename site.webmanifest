@@ -1,0 +1,23 @@
+{
+  "id": "./",
+  "name": "Mac Agent Helper",
+  "short_name": "Agent Helper",
+  "description": "Mac Agent Helper is a menu bar app for coding agent limits and pace across accounts, with one record of past chats you and any agent can query.",
+  "lang": "en-GB",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": [
+    "developer",
+    "productivity",
+    "utilities"
+  ],
+  "icons": [
+    {"src": "media/icon-192.png", "sizes": "192x192", "type": "image/png"},
+    {"src": "media/icon-512.png", "sizes": "512x512", "type": "image/png"},
+    {"src": "media/icon-mask-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"},
+    {"src": "media/mask.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "monochrome"}
+  ]
+}

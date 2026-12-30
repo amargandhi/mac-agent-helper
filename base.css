@@ -1,0 +1,98 @@
+/* The shared look. Sections never change this file: they style only what is inside their own #id, in s/<name>.css.
+   No light-dark() here, so that older web views inside other apps get the same colours. */
+:root {
+  color-scheme: light dark;
+  --paper: #fff; --ink: #111113; --soft: #5b5b62; --hair: #e4e4e9; --press: #ececf0; --press-on: #fff; --link: #0a60dc; --on-link: #fff;
+  --day-ground: #0a66c8; --blue-ground: #0a60dc; --blue-deep: #0850bb; --black-ground: #0b0b0d; --sun-ground: #ffc933; --sun-ink: #1d1500; --night-ground: #101c46;
+  /* a project is a bright colour, the same one everywhere on the page */
+  --weather: #41b94d; --recipes: #1fb4d8; --website: #ffb511; --renders: #fb5d7f;
+  /* a provider is a deep colour, as in the app */
+  --claude: #d2623e; --codex: #4b42e0; --antigravity: #3a95dc; --peach: #f2a07e; --rust: #8e2f1e;
+  --on-claude: #fff; --on-codex: #fff; --on-antigravity: #03263f; --on-peach: #3b1204;
+  --on-weather: #06280a; --on-recipes: #022a35; --on-website: #2c1f00; --on-renders: #330510;
+  --side: max(clamp(20px, 4.4vw, 72px), (100vw - 1400px) / 2);          /* the page's left and right edge */
+  --top: clamp(72px, 9svh, 104px); --foot: clamp(56px, 9svh, 110px);     /* air above and below a section: the bar is away while you read on */
+  --gap-s: clamp(12px, 1.8svh, 20px); --gap: clamp(20px, 3.2svh, 36px); --gap-l: clamp(36px, 6svh, 72px);
+  --h1: clamp(43px, min(7.6vw, 13svh), 124px); --h2: clamp(40px, min(6.4vw, 11.5svh), 104px); --h3: clamp(23px, 2.3vw, 35px); --big: clamp(64px, 8vw, 124px);
+  --lead: clamp(18px, 1.45vw, 21px); --body: 17px; --small: 15px;
+  --out: cubic-bezier(.2, .8, .2, 1); --pop: cubic-bezier(.3, 1.6, .5, 1);
+  --tight: -.03em; --figures: -.035em; /* the system font already tightens itself when it is large: headings, big numbers, and nothing at reading size */
+  --sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", Arial, system-ui, sans-serif; --mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+}
+@media (prefers-color-scheme: dark) { :root {
+  --paper: #0f0f11; --ink: #f5f5f7; --soft: #a6a6ae; --hair: #2a2a2f; --press: #26262a; --press-on: #4a4a51; --link: #7ab2ff; --on-link: #04142e;
+  --day-ground: #0b57ad; --blue-ground: #0b4bb0; --blue-deep: #083c90; --black-ground: #050506; --sun-ground: #f0b71d; --night-ground: #0b1433;
+  --weather: #5dce64; --recipes: #46cdea; --website: #ffc233; --renders: #ff7391;
+  --claude: #dc7350; --codex: #6f66ff; --antigravity: #58b2f5; --peach: #f6b495; --rust: #b4482f;
+} }
+/* A section says which ground it is on, and everything in it follows. */
+[data-ground] { --bg: var(--paper); --fg: var(--ink); --dim: var(--soft); --rule: var(--hair); --ctl: var(--press); --ctl-on: var(--press-on); --mah: var(--ink); --eye: var(--paper); --focus: var(--link) }
+[data-ground=blue] { --bg: var(--blue-ground); --fg: #fff; --dim: #dbe8ff; --rule: #ffffff3d; --ctl: #ffffff24; --ctl-on: #fff; --mah: #111113; --eye: #fff; --focus: #fff }
+[data-ground=day] { --bg: var(--day-ground); --fg: #fff; --dim: #eaf4ff; --rule: #ffffff4d; --ctl: #ffffff2b; --ctl-on: #fff; --mah: #0b0b0d; --eye: #fff; --focus: #fff }
+[data-ground=black] { --bg: var(--black-ground); --fg: #f5f5f7; --dim: #a8a8b0; --rule: #2a2a2f; --ctl: #232327; --ctl-on: #f5f5f7; --mah: #fff; --eye: #0b0b0d; --focus: #7ab2ff;
+  --weather: #63d35c; --recipes: #46cdea; --website: #ffc233; --renders: #ff7391; color-scheme: dark }
+[data-ground=sun] { --bg: var(--sun-ground); --fg: var(--sun-ink); --dim: #4c3a06; --rule: #1d150033; --ctl: #1d150017; --ctl-on: #1d1500; --mah: #111113; --eye: #fff; --focus: #1d1500; color-scheme: light }
+[data-ground=strip] { --bg: transparent; --on-fg: #fff; --fg: #10141b; --dim: #3a4250; --ctl: #10141b1c; --mah: #0b0b0d; --eye: #fff; --focus: #0a60dc } /* the page's bar as the Mac's menu bar (panel) */
+[data-ground=night] { --bg: var(--night-ground); --fg: #fff; --dim: #b9c5ea; --rule: #ffffff30; --ctl: #ffffff1c; --ctl-on: #fff; --mah: #0a0a0c; --eye: #fff; --focus: #fff; color-scheme: dark }
+[data-ground=coral] { --bg: #ff8a69; --fg: #240a03; --dim: #55200f; --rule: #240a0338; --ctl: #240a031a; --ctl-on: #240a03; --mah: #111113; --eye: #fff; --focus: #240a03; color-scheme: light } @media (prefers-color-scheme: dark) { [data-ground=coral] { --bg: #f0785a } }
+[data-ground=pool] { --bg: #dcebff; --glass: #fff; --dim: #45536b; --rule: #0a60dc2b; --ctl: #0a60dc1c }
+@media (prefers-color-scheme: dark) { [data-ground=pool] { --bg: #0a2046; --glass: #0a2046; --fg: #f3f7ff; --dim: #b4c4e2; --rule: #ffffff2e; --ctl: #ffffff1c; --mah: #fff; --eye: #0a2046; --focus: #9cc6ff } }
+.mast[data-ground=night] .mark { --mah: #fff; --eye: var(--night-ground) } /* his small picture at the top is white in the night */
+
+*, ::before, ::after { box-sizing: border-box } * { margin: 0; min-width: 0 }
+html { -webkit-text-size-adjust: 100%; text-size-adjust: 100%; scroll-behavior: smooth; background: var(--paper) }
+body { background: var(--paper); color: var(--ink); font: 400 var(--body)/1.45 var(--sans); -webkit-font-smoothing: antialiased; overflow-x: hidden; overflow-x: clip; -webkit-tap-highlight-color: transparent }
+h1, h2, h3 { font-weight: 700; letter-spacing: var(--tight); line-height: 1.02; text-wrap: balance } h1 { font-size: var(--h1) } h2 { font-size: var(--h2) } h3 { font-size: var(--h3); letter-spacing: -.015em; line-height: 1.16; font-weight: 600 }
+a { color: inherit; text-decoration: none } button, input { font: inherit; letter-spacing: inherit; color: inherit } button { border: 0; background: none; padding: 0; cursor: pointer; touch-action: manipulation } ul { list-style: none; padding: 0 } canvas, svg, img { display: block }
+:focus-visible { outline: 3px solid var(--focus, var(--link)); outline-offset: 3px }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap }
+.skip { position: fixed; left: 12px; top: -70px; z-index: 20; padding: 10px 16px; border-radius: 12px; background: var(--paper); color: var(--ink) } .skip:focus { top: 12px }
+
+/* sections */
+main > section { position: relative; background: var(--bg); color: var(--fg); min-height: 100vh; min-height: 100svh; padding: var(--top) 0 var(--foot); overflow: hidden; overflow: clip; scroll-margin-top: 0 }
+:where(main > section > :not(.ground)) { position: relative; z-index: 1 }
+.wrap { margin-inline: max(var(--side), env(safe-area-inset-left)) max(var(--side), env(safe-area-inset-right)) }
+.lead { font-size: var(--lead); line-height: 1.42; color: var(--dim); max-width: 31em; text-wrap: pretty; margin-top: var(--gap) } .small { font-size: var(--small); color: var(--dim); text-wrap: pretty }
+.over { position: absolute; inset: 0; width: 100%; height: 100%; overflow: visible; pointer-events: none }
+.num { font-variant-numeric: tabular-nums } .big { font-size: var(--big); font-weight: 700; letter-spacing: var(--figures); line-height: .94; font-variant-numeric: tabular-nums }
+.dot { width: 11px; height: 11px; border-radius: 50%; background: var(--c); flex: none; display: inline-block }
+.mah-ink { fill: var(--mah) } .mah-eye { fill: var(--eye) }
+.him-away .year-label { opacity: 0; transition: opacity .12s } .year-label { transition: opacity .25s .3s } /* what is said about him goes with him (kit/enter.js) */
+/* the ground spreads from where he lands (kit: splash, enter). Before that the words are there in the colours of the section above, and the toy waits */
+section > .ground { position: absolute; inset: 0; z-index: 0; background: var(--bg) } section.dry > .ground { visibility: hidden } section > .enter { z-index: 4 } section :is(.mah-ink, .mah-eye) { transition: fill .16s }
+section.dry > :is(svg, canvas, .scene, .scale, .film):not(.enter) { opacity: 0 } section.wet > :is(svg, canvas, .scene, .scale, .film):not(.enter) { transition: opacity .3s .1s } section.wet :is(.chips, .seg) button { transition: background .3s .12s, color .3s .12s }
+
+/* the rhythm: the year you can ask has the largest words, the two small sections are shorter and quieter, and over the tokens the figure is the largest thing */
+#usage, #extras { --h2: clamp(34px, min(4.3vw, 8svh), 72px) }
+@media (min-width: 760px) and (min-height: 621px) { main > #extras { min-height: max(84vh, 600px); min-height: max(84svh, 600px) } }
+
+/* controls: the same few everywhere */
+.pill { flex: none; white-space: nowrap; display: inline-flex; align-items: center; justify-content: center; gap: 9px; min-height: 52px; padding: 0 27px; border-radius: 26px; background: var(--ctl); font-size: 18px; font-weight: 550; transition: scale .3s var(--pop) } .pill:active { scale: .97; transition-duration: .08s } .pill svg { width: 19px; height: 19px }
+.pill.main { background: var(--link); color: var(--on-link) } :is([data-ground=blue], [data-ground=night], [data-ground=day]) .pill.main { background: #fff; color: #111113 } .pill[aria-disabled=true], .pill.main[aria-disabled=true] { background: var(--ctl); color: inherit }
+[hidden] { display: none !important } .actions { display: flex; flex-wrap: wrap; gap: 11px; margin-top: var(--gap) }
+.chips { display: flex; flex-wrap: wrap; gap: 9px } .chips button { min-height: 46px; padding: 0 20px; border-radius: 23px; background: var(--ctl); font-weight: 500; transition: background .2s, color .2s, scale .3s var(--pop) } .chips button:active { scale: .96 }
+.chips [aria-pressed=true] { background: var(--fg); color: var(--bg) }
+.seg { display: inline-flex; padding: 3px; border-radius: 13px; background: var(--ctl) } .seg button { min-height: 44px; min-width: 48px; padding: 0 17px; border-radius: 10px; display: grid; place-items: center; font-size: 16px; font-weight: 500; white-space: nowrap; transition: background .2s } .seg svg { width: 22px } .seg button:has(svg) { padding: 0 13px }
+.seg [aria-pressed=true] { background: var(--ctl-on); box-shadow: 0 1px 3px #0000001f } :is([data-ground=blue], [data-ground=night], [data-ground=black]) .seg [aria-pressed=true] { color: #111113 } [data-ground=sun] .seg [aria-pressed=true] { color: #fff }
+.round { width: 46px; height: 46px; display: grid; place-items: center; border-radius: 50%; transition: background .2s, rotate .5s var(--out) } .round svg { width: 26px }
+@media (hover: hover) { .pill:hover { scale: 1.035 } .chips button:not([aria-pressed=true]):hover, .round:hover { background: color-mix(in srgb, var(--fg) 14%, transparent) } }
+
+/* the bar at the top: goes away while you read on, comes back when you turn round */
+.mast { position: fixed; z-index: 10; inset: 0 0 auto; color: var(--fg); padding: max(12px, env(safe-area-inset-top)) max(var(--side), env(safe-area-inset-right)) 10px max(var(--side), env(safe-area-inset-left)); display: flex; align-items: center; justify-content: space-between; gap: 16px; transition: translate .5s var(--out), color .3s; pointer-events: none }
+.mast::before { content: ""; position: absolute; inset: 0; z-index: -1; background: var(--bg); opacity: 0; transition: opacity .3s, background .3s } .mast.over-page::before { opacity: .96 } .mast.away:not(:focus-within) { translate: 0 -110% } .mast > * { pointer-events: auto }
+.mark { display: inline-flex; align-items: center; gap: 11px; min-height: 44px; font-size: 18px; font-weight: 600; letter-spacing: -.01em; white-space: nowrap } .mark svg { width: 31px; height: 31px; overflow: visible }
+.mast nav { display: flex; align-items: center; gap: 4px; flex: 1 } .mast nav .get { margin-left: auto !important } .mast nav a { white-space: nowrap; min-height: 44px; padding: 0 15px; display: flex; align-items: center; border-radius: 22px; font-size: 16px; font-weight: 500 } .mast nav a[aria-current] { background: var(--ctl) } .mast nav .get { background: var(--fg); color: var(--on-fg, var(--bg)); margin-left: 8px; font-weight: 550; padding: 0 19px }
+.end { padding: 26px 0 max(40px, env(safe-area-inset-bottom)); color: var(--soft); font-size: var(--small); border-top: 1px solid var(--hair) } .end p { max-width: 78ch; text-wrap: pretty } @media (min-width: 1000px) { .end { padding: 13px 0; line-height: 1.4 } .end p { max-width: 1180px; text-wrap: balance; margin-inline: auto; text-align: center } }
+
+@media (max-width: 760px) {
+  :root { --h1: clamp(39px, 11.6vw, 72px); --h2: clamp(37px, 10.6vw, 64px); --top: 72px; --foot: 48px }
+  .mast nav a:not(.get) { display: none } .mark { font-size: 17px }
+  .pill { min-height: 50px; padding: 0 22px; font-size: 17px } .seg button { padding: 0 14px }
+  .chips.row { flex-wrap: nowrap; overflow-x: auto; margin-inline: calc(-1 * var(--side)); padding-inline: var(--side); scrollbar-width: none } .chips.row::-webkit-scrollbar { display: none } .chips.row button { flex: none }
+}
+@media (min-width: 761px) and (max-width: 999px) { .mast nav { gap: 0 } .mast nav a:not(.get) { padding: 0 8px; font-size: 15px } } @media (min-width: 761px) and (max-width: 799px) { .mast nav a[href="#usage"] { display: none } } /* five links and the menu bar's own signs fit beside each other */
+@media (max-width: 379px) { .mast { gap: 8px } .mark { font-size: 16px; gap: 8px } .mark svg { width: 27px; height: 27px } .mast nav .get { margin-left: 0; padding: 0 13px; font-size: 15px } } /* name and Coming soon on one line */
+@media (prefers-reduced-motion: reduce) { html { scroll-behavior: auto } *, ::before, ::after { transition: none !important; animation: none !important } }
+@media (prefers-contrast: more) { :root { --soft: var(--ink); --hair: var(--ink) } }
+@media (forced-colors: active) { .seg [aria-pressed=true], .chips [aria-pressed=true] { outline: 2px solid Highlight } .pill, .chips button { border: 1px solid ButtonText } .mah-ink { fill: CanvasText } .mah-eye { fill: Canvas } }
+@media print { .mast { position: static } main > section { min-height: 0; padding: 24pt 0; background: none; color: #000; break-inside: avoid } main > section svg, main > section canvas, .chips, .seg, .actions { display: none } }
