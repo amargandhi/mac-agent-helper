@@ -2,7 +2,13 @@
 
 Created by [@amargandhi](https://github.com/amargandhi)
 
-See remaining coding agent allowance and reset times from the Mac menu bar. You can also search Claude Code, Codex and Antigravity chats and check which of your Macs are busy.
+**One helper for all your coding agents.**
+
+Mac Agent Helper is a menu bar app for managing your AI accounts across one or more Macs. See how much weekly allowance each account has left and when it resets without opening a web browser.
+
+Search across Claude Code, Codex and Antigravity chats from one place. Compare models, trace tokens back to specific projects, find failed runs and back up all your chats.
+
+You can keep your Mac awake during long runs and route selected agent traffic through your own VPN without affecting the rest of your Mac.
 
 [Download DMG](https://github.com/amargandhi/mac-agent-helper/releases/latest/download/Mac-Agent-Helper.dmg) · [Website](https://amargandhi.github.io/mac-agent-helper/) · [MIT Licence](LICENSE)
 
