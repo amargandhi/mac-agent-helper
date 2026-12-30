@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<svg version="1.1" xmlns="http://www.w3.org/2000/svg" width="3300" height="2200">
+ <g id="Notes">
+  <rect id="artboard" x="0" y="0" width="3300" height="2200" style="fill:white;opacity:1"/>
+  <text id="template-version" style="stroke:none;fill:black;font-family:sans-serif;font-size:13;text-anchor:end;" transform="matrix(1 0 0 1 3036 1933)">Template v.3.0</text>
+  <text id="descriptive-name" style="stroke:none;fill:black;font-family:sans-serif;font-size:13;text-anchor:end;" transform="matrix(1 0 0 1 3036 1969)">part-vpn</text>
+ </g>
+ <g id="Guides">
+  <line id="Baseline-S" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="696" y2="696"/>
+  <line id="Capline-S" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="625.5409999999999" y2="625.5409999999999"/>
+  <line id="Baseline-M" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="1126" y2="1126"/>
+  <line id="Capline-M" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="1055.541" y2="1055.541"/>
+  <line id="Baseline-L" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="1556" y2="1556"/>
+  <line id="Capline-L" style="fill:none;stroke:#27AAE1;opacity:1;stroke-width:0.5;" x1="263" x2="3036" y1="1485.541" y2="1485.541"/>
+  <line id="left-margin-Ultralight-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;opacity:1.0;" x1="513.200" x2="513.200" y1="600.785" y2="720.121"/>
+  <line id="right-margin-Ultralight-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;opacity:1.0;" x1="606.200" x2="606.200" y1="600.785" y2="720.121"/>
+  <line id="left-margin-Regular-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;opacity:1.0;" x1="1401.500" x2="1401.500" y1="600.785" y2="720.121"/>
+  <line id="right-margin-Regular-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;opacity:1.0;" x1="1498.100" x2="1498.100" y1="600.785" y2="720.121"/>
+  <line id="left-margin-Black-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;opacity:1.0;" x1="2882.400" x2="2882.400" y1="600.785" y2="720.121"/>
+  <line id="right-margin-Black-S" style="fill:none;stroke:#00AEEF;stroke-width:0.5;opacity:1.0;" x1="2984.400" x2="2984.400" y1="600.785" y2="720.121"/>
+ </g>
+ <g id="Symbols">
+  <g id="Ultralight-S">
+   <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M523.200 661.770 C523.200 641.612 539.542 625.270 559.700 625.270 C579.858 625.270 596.200 641.612 596.200 661.770 L596.200 695.170 C596.200 695.778 595.708 696.270 595.100 696.270 C594.492 696.270 594.000 695.778 594.000 695.170 L594.000 661.770 C594.000 642.827 578.643 627.470 559.700 627.470 C540.757 627.470 525.400 642.827 525.400 661.770 L525.400 695.170 C525.400 695.778 524.908 696.270 524.300 696.270 C523.692 696.270 523.200 695.778 523.200 695.170 L523.200 661.770 Z M549.200 680.270 C549.200 674.471 553.901 669.770 559.700 669.770 C565.499 669.770 570.200 674.471 570.200 680.270 L570.200 680.270 C570.200 686.069 565.499 690.770 559.700 690.770 C553.901 690.770 549.200 686.069 549.200 680.270 L549.200 680.270 Z"/>
+  </g>
+  <g id="Regular-S">
+   <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M1411.500 661.970 C1411.500 640.817 1428.647 623.670 1449.800 623.670 C1470.953 623.670 1488.100 640.817 1488.100 661.970 L1488.100 694.370 C1488.100 696.303 1486.533 697.870 1484.600 697.870 C1482.667 697.870 1481.100 696.303 1481.100 694.370 L1481.100 661.970 C1481.100 644.683 1467.087 630.670 1449.800 630.670 C1432.513 630.670 1418.500 644.683 1418.500 661.970 L1418.500 694.370 C1418.500 696.303 1416.933 697.870 1415.000 697.870 C1413.067 697.870 1411.500 696.303 1411.500 694.370 L1411.500 661.970 Z M1437.700 682.070 C1437.700 675.387 1443.117 669.970 1449.800 669.970 C1456.483 669.970 1461.900 675.387 1461.900 682.070 L1461.900 682.070 C1461.900 688.753 1456.483 694.170 1449.800 694.170 C1443.117 694.170 1437.700 688.753 1437.700 682.070 L1437.700 682.070 Z"/>
+  </g>
+  <g id="Black-S">
+   <path class="monochrome-0 multicolor-0:tintColor hierarchical-0:primary" d="M2892.400 662.270 C2892.400 639.626 2910.756 621.270 2933.400 621.270 C2956.044 621.270 2974.400 639.626 2974.400 662.270 L2974.400 693.170 C2974.400 697.091 2971.221 700.270 2967.300 700.270 C2963.379 700.270 2960.200 697.091 2960.200 693.170 L2960.200 662.270 C2960.200 647.469 2948.201 635.470 2933.400 635.470 C2918.599 635.470 2906.600 647.469 2906.600 662.270 L2906.600 693.170 C2906.600 697.091 2903.421 700.270 2899.500 700.270 C2895.579 700.270 2892.400 697.091 2892.400 693.170 L2892.400 662.270 Z M2918.900 684.770 C2918.900 676.762 2925.392 670.270 2933.400 670.270 C2941.408 670.270 2947.900 676.762 2947.900 684.770 L2947.900 684.770 C2947.900 692.778 2941.408 699.270 2933.400 699.270 C2925.392 699.270 2918.900 692.778 2918.900 684.770 L2918.900 684.770 Z"/>
+  </g>
+ </g>
+</svg>

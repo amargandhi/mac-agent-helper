@@ -1,0 +1,9 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+  <title>Working here, unknown elsewhere, review needed</title>
+  <g fill="#000">
+    <rect x="1" y="4" width="4" height="10" rx="2"/>
+    <rect x="13" y="8" width="4" height="2" rx="1"/>
+    <rect x="7" y="1" width="4" height="10" rx="2"/>
+    <rect x="7" y="13" width="4" height="4" rx="2"/>
+  </g>
+</svg>

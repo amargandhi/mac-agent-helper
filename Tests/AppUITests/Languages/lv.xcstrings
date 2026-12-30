@@ -1,0 +1,34 @@
+{
+ "sourceLanguage": "en-GB",
+ "version": "1.0",
+ "strings": {
+  "Count.chats": {
+   "localizations": {
+    "lv": {
+     "variations": {
+      "plural": {
+       "zero": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "zero %1$lld"
+        }
+       },
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "one %1$lld"
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "other %1$lld"
+        }
+       }
+      }
+     }
+    }
+   }
+  }
+ }
+}

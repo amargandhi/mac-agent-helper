@@ -1,0 +1,6 @@
+(version 1)
+(deny default)
+(deny process-info*)
+(allow process-exec (literal (param "ENGINE")))
+(allow file-read-data (literal "/"))
+(allow sysctl-read (sysctl-name "hw.pagesize_compat"))

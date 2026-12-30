@@ -1,0 +1,55 @@
+import Foundation
+
+/// The English of carrying saved chats home, for `MacAgentHelper`. Written by Neon. The app has the same texts as `Carry.<key>` in its language files.
+public enum CarryWords {
+    static let all: [String: String] = [
+        "title": "Send through another Mac",
+        "about": "When this Mac is away, its saved chats go through another of your Macs to your drive.",
+        "switch": "Send through another Mac when away",
+        "through": "Send through",
+        "limit": "Speed limit",
+        "limit.none": "No limit",
+        "spool": "Space to hold other Macs' chats",
+        "guests": "Macs sending through this Mac",
+        "send": "Send now",
+        "stop": "Stop sending",
+        "state.off": "Switched off.",
+        "state.not_saving": "On, but saving chats is off, so there is nothing to send.",
+        "state.home": "The drive is within reach, so this Mac saves straight to it.",
+        "state.done": "Everything is on the drive.",
+        "state.left": "Some chats remain and will go on their own next time.",
+        "state.sending": "Sending to %1$@.",
+        "state.held": "Everything has reached %1$@, which is waiting for the drive to come back.",
+        "wait.mac_away": "%1$@ cannot be reached now; it will continue on its own later.",
+        "wait.refused": "%1$@ is not set to take chats from this Mac. Switch it on there.",
+        "wait.not_ready": "%1$@ has no save location chosen. Choose one there.",
+        "wait.old_version": "The app on %1$@ is too old for this. Update it there.",
+        "wait.drive_away": "The drive is not connected to %1$@ now; it will continue on its own.",
+        "wait.carrier_full": "%1$@ is already holding as much as allowed until the drive is back.",
+        "wait.drive_full": "The drive has no space left.",
+        "wait.hotspot": "Waiting because this Mac is on a phone hotspot.",
+        "wait.low_data": "Waiting because Low Data Mode is on.",
+        "wait.battery": "Waiting until this Mac is plugged in.",
+        "wait.offline": "Waiting for a network.",
+        "wait.busy": "Waiting until this Mac is less busy.",
+        "wait.paused": "Saving is paused.",
+        "wait.stopped": "You stopped sending; the rest will go next time.",
+        "wait.this_mac_full": "This Mac has too little free space to prepare the files.",
+        "wait.failed": "Something did not arrive intact; it will be sent again on its own.",
+        "other_place": "%1$@ uses a different drive, so copies also stay on this Mac until its own drive is back.",
+        "answer.on": "When this Mac is away, its saved chats will go through %1$@.",
+        "answer.off": "Nothing more will be sent, and what is on the drive stays.",
+        "answer.saved": "The change was saved.",
+        "answer.started": "Sending has started.",
+        "answer.running": "It is already sending.",
+        "answer.stopped": "Sending will stop after this part, and what has arrived stays.",
+        "answer.nothing": "There is nothing to send.",
+        "answer.take_on": "This Mac now passes saved chats on for %1$@.",
+        "answer.take_off": "This Mac no longer passes saved chats on for %1$@; what is on the drive stays.",
+        "answer.need_saving": "Cannot start because saving chats is off. Switch it on and choose a drive first.",
+        "answer.need_mac": "Cannot start yet. Choose a Mac to send through first.",
+        "answer.mobile": "Not started. This Mac is on a phone hotspot or in Low Data Mode, which may use mobile data. You can start it anyway."
+    ]
+    public static func say(_ key: String, _ name: String = "") -> String { (all[key] ?? key).replacingOccurrences(of: "%1$@", with: name) }
+    public static func wait(_ w: CarryWait, _ name: String = "") -> String { say("wait." + w.rawValue, name) }
+}

@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="18" height="18" viewBox="0 0 18 18">
+  <title>Mac Agent Helper</title>
+  <g fill="#000">
+    <path fill-rule="evenodd" d="M1 5a2 2 0 0 1 4 0v8a2 2 0 0 1 -4 0ZM2 5a1 1 0 0 1 2 0v8a1 1 0 0 1 -2 0Z"/>
+    <path fill-rule="evenodd" d="M7 5a2 2 0 0 1 4 0v8a2 2 0 0 1 -4 0ZM8 5a1 1 0 0 1 2 0v8a1 1 0 0 1 -2 0Z"/>
+    <path fill-rule="evenodd" d="M13 5a2 2 0 0 1 4 0v8a2 2 0 0 1 -4 0ZM14 5a1 1 0 0 1 2 0v8a1 1 0 0 1 -2 0Z"/>
+  </g>
+</svg>

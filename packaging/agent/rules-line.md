@@ -1,0 +1,1 @@
+Before you work something out, run `MacAgentHelper history before 'a few words'`: it may be solved already on one of these Macs. For token use, account limits or which Mac has room, start with `MacAgentHelper show`.

@@ -1,0 +1,16 @@
+{
+ "sourceLanguage": "en-GB",
+ "version": "1.0",
+ "strings": {
+  "Dash.silent.one": {
+   "localizations": {
+    "zh-Hant": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ 沒有回應"
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,68 @@
+import Foundation
+
+let env = ProcessInfo.processInfo.environment
+guard let root = env["TEST_ROOT"], let home = env["HOME"], home.hasPrefix(root + "/mac-")
+else { exit(75) }
+// HANG: 1, or part of the path of the copy that never says anything and does not listen when it is asked to stop.
+if let who = env["HANG"], who == "1" || CommandLine.arguments[0].contains(who) {
+    signal(SIGTERM, SIG_IGN)
+    let list = open(home + "/hung", O_WRONLY | O_CREAT | O_APPEND, 0o600), me = "\(getpid())\n"
+    _ = me.withCString { write(list, $0, strlen($0)) }
+    while true { sleep(60) }
+}
+let file = URL(fileURLWithPath: home).appending(path: "events")
+let events = try FileHandle(forWritingTo: file)
+try events.seekToEnd()
+let action = CommandLine.arguments.dropFirst().filter { $0 != "--owner" }.joined(separator: " ")
+if action == "install --login-item" { print(env["LOGIN_ITEM"] ?? "on"); exit(0) }      // the installer's own question, not an event
+// MAY_REMOVE: the helper's answer about who asks. 2 is a version that has never heard of the question. With no helper running there is no answer.
+if action == "uninstall --check" { exit(FileManager.default.fileExists(atPath: home + "/running") ? Int32(env["MAY_REMOVE"] ?? "0")! : 5) }
+if action == "uninstall --settings" {
+    guard env["TRASH_FAILS"] == nil, CommandLine.arguments[0].contains("/.agenthelper-done.") else { exit(5) }
+    // SETTINGS_CUT: the plug is pulled when the first file has left its place.
+    if env["SETTINGS_CUT"] != nil {
+        let base = URL(fileURLWithPath: home).appending(path: "Library/Application Support/AgentHelper"), name = "Mac Agent Helper settings 0123ABCD"
+        try Data(name.utf8).write(to: base.appending(path: ".settings-leaving"))
+        try FileManager.default.createDirectory(at: base.appending(path: name + "/logs"), withIntermediateDirectories: true)
+        for file in ["config.json", "logs/helper.out.log"] { try FileManager.default.moveItem(at: base.appending(path: file), to: base.appending(path: name + "/" + file)) }
+        kill(getppid(), SIGKILL); exit(9)
+    }
+    let bin = URL(fileURLWithPath: home).appending(path: ".Trash/settings")
+    try FileManager.default.createDirectory(at: bin, withIntermediateDirectories: true)
+    try FileManager.default.moveItem(at: URL(fileURLWithPath: home).appending(path: "Library/Application Support/AgentHelper/config.json"), to: bin.appending(path: "config.json"))
+    exit(0)
+}
+if action == "vpn off", !CommandLine.arguments.contains("--owner") { exit(9) }      // the helper has just said that it is a person
+try events.write(contentsOf: Data((action + "\n").utf8))
+let data = home + "/Library/Application Support/AgentHelper"
+if let act = env["DURING_" + (CommandLine.arguments.dropFirst().first ?? "").replacingOccurrences(of: "-", with: "")] {
+    let shell = Process(); shell.executableURL = URL(fileURLWithPath: "/bin/sh"); shell.arguments = ["-c", act]
+    try shell.run(); shell.waitUntilExit()
+}
+if let all = env["SNAPSHOT"], action == "--json snapshot me" { print(all); exit(0) }
+if action.hasPrefix("--json snapshot me --on ") { print(env["PEER"] ?? "{}"); exit(0) }
+switch action {
+case "show": exit(0)
+case "vpn off":
+    let code = Int32(env["VPN_EXIT"] ?? "0")!
+    if code == 6 { FileHandle.standardError.write(Data("Fix: MacAgentHelper show request r_52\n".utf8)) }
+    exit(code)
+case "--json snapshot me":
+    // With no helper running, the real command answers from its recording and still exits 0.
+    // NO_REPLY: 1 for never, or part of the path of the copy that stays silent. NO_REPLY_AT: only after that many starts.
+    let starts = try String(contentsOf: file, encoding: .utf8).components(separatedBy: "bootstrap").count - 1
+    // SILENT_FIRST: nothing the first time it is asked, and an ordinary answer after that.
+    let asked = home + "/asked-once", silent = env["SILENT_FIRST"] != nil && !FileManager.default.fileExists(atPath: asked)
+    if silent { try Data().write(to: URL(fileURLWithPath: asked)) }
+    let live = !silent && env["NO_REPLY_AT"] != "\(starts)" && !(env["NO_REPLY"].map { $0 == "1" || CommandLine.arguments[0].contains($0) } ?? false) && FileManager.default.fileExists(atPath: home + "/running")
+    let stores = env["STORES"] ?? #"[{"phase":"original"}]"#
+    let state = env["FRESHNESS"] ?? "live"
+    // RUNS_BUILD: the helper that answers is of another build than the app beside this command, until it is started for the second time. RUNS_ON: and after that too.
+    let info = URL(fileURLWithPath: CommandLine.arguments[0]).resolvingSymlinksInPath().deletingLastPathComponent().deletingLastPathComponent().appending(path: "Info.plist")
+    let build = (starts < 2 || env["RUNS_ON"] != nil ? env["RUNS_BUILD"] : nil) ?? (try? PropertyListSerialization.propertyList(from: Data(contentsOf: info), format: nil) as? [String: Any])?["CFBundleVersion"] as? String ?? ""
+    print(#"{"schema":"agentbar/1","outcome":"\#(live ? "complete" : "partial")","data":{"id":"test","update":{"build":"\#(build)"},"state":"\#(state)","proxy":{"state":"\#(env["PROXY"] ?? "on")"},"sync":{"running":\#(env["SYNCING"] != nil)},"storage":{"stores":\#(stores)}}}"#)
+case "--json config":
+    let saved = (try? String(contentsOfFile: data + "/config.json", encoding: .utf8)) ?? "{}"
+    print(#"{"schema":"agentbar/1","outcome":"complete","data":\#(env["SETTINGS"] ?? saved)}"#)
+default: exit(2)
+}

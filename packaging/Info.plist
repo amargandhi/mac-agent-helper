@@ -1,0 +1,47 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<plist version="1.0">
+<dict>
+    <key>CFBundleIdentifier</key><string>com.agenthelper.app</string>
+    <key>CFBundleExecutable</key><string>AgentHelperApp</string>
+    <key>CFBundleName</key><string>Mac Agent Helper</string>
+    <key>CFBundleDisplayName</key><string>Mac Agent Helper</string>
+    <key>AppIconIdea</key><string>Helper</string>
+    <key>CFBundleIconFile</key><string>AppIcon.icns</string>
+    <key>CFBundleIconName</key><string>AppIcon</string>
+    <key>CFBundleInfoDictionaryVersion</key><string>6.0</string>
+    <key>CFBundlePackageType</key><string>APPL</string>
+    <key>CFBundleShortVersionString</key><string>1.0.0</string>
+    <key>CFBundleVersion</key><string>1</string>
+    <key>LSMinimumSystemVersion</key><string>26.0</string>
+    <key>LSUIElement</key><true/>
+    <key>LSEnvironment</key><dict><key>MallocSpaceEfficient</key><string>1</string></dict>
+    <key>NSNetworkVolumesUsageDescription</key>
+    <string>Mac Agent Helper saves chats on the network drives you choose and checks their free space.</string>
+    <key>NSRemovableVolumesUsageDescription</key>
+    <string>Mac Agent Helper saves chats on the drives you choose and checks their free space.</string>
+    <key>NSDocumentsFolderUsageDescription</key>
+    <string>Mac Agent Helper needs access to the folders you choose in Documents to save and restore chats.</string>
+    <key>NSDesktopFolderUsageDescription</key>
+    <string>Mac Agent Helper needs access to the folders you choose on your Desktop to save and restore chats.</string>
+    <key>NSFileProviderDomainUsageDescription</key>
+    <string>Mac Agent Helper keeps a small encrypted iCloud status file for each of your Macs in iCloud Drive for when they cannot reach each other.</string>
+    <key>NSLocalNetworkUsageDescription</key>
+    <string>Mac Agent Helper looks for your other Macs and connects to them and your UNAS on the local network.</string>
+    <key>NSBluetoothAlwaysUsageDescription</key>
+    <string>Mac Agent Helper checks whether a Bluetooth device you chose for Keep awake is connected. It does not connect to it.</string>
+    <key>NSLocationUsageDescription</key>
+    <string>Mac Agent Helper reads the name of your Wi-Fi network for a Keep awake rule that names one. It does not save where you are.</string>
+    <key>SUFeedURL</key><string>https://github.com/amargandhi/mac-agent-helper/releases/latest/download/appcast.xml</string>
+    <key>SUPublicEDKey</key><string>syizs51RJuiM8aWNtuvPN3IgLdVT3jwkLD0RQwNnHHU=</string>
+    <key>SURequireSignedFeed</key><true/>
+    <key>SUVerifyUpdateBeforeExtraction</key><true/>
+    <key>SURequireFeedBundleIdentifier</key><true/>
+    <key>SUAllowsKeyRotationBeforeExtraction</key><false/>
+    <key>SUAllowsPackageUpdates</key><false/>
+    <key>SUAllowsAutomaticUpdates</key><false/>
+    <key>SUEnableAutomaticChecks</key><false/>
+    <key>SUEnableSystemProfiling</key><false/>
+    <key>NSBonjourServices</key><array><string>_ssh._tcp</string><string>_mah-pair._tcp</string></array>
+</dict>
+</plist>

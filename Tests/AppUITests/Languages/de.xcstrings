@@ -1,0 +1,38 @@
+{
+ "sourceLanguage": "en-GB",
+ "version": "1.0",
+ "strings": {
+  "Count.chats": {
+   "localizations": {
+    "de": {
+     "variations": {
+      "plural": {
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$lld außerordentlich langes Gespräch"
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "%1$lld außerordentlich lange Gespräche"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "Helper.room.left": {
+   "localizations": {
+    "de": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "nur noch %1$@ des Arbeitsspeichers frei"
+     }
+    }
+   }
+  }
+ }
+}

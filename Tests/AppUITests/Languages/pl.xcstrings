@@ -1,0 +1,50 @@
+{
+ "sourceLanguage": "en-GB",
+ "version": "1.0",
+ "strings": {
+  "Count.chats": {
+   "localizations": {
+    "pl": {
+     "variations": {
+      "plural": {
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "one %1$lld"
+        }
+       },
+       "few": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "few %1$lld"
+        }
+       },
+       "many": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "many %1$lld"
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "other %1$lld"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "Dash.silent.one": {
+   "localizations": {
+    "pl": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ nie odpowiada"
+     }
+    }
+   }
+  }
+ }
+}

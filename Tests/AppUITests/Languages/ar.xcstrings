@@ -1,0 +1,72 @@
+{
+ "sourceLanguage": "en-GB",
+ "version": "1.0",
+ "strings": {
+  "Count.chats": {
+   "localizations": {
+    "ar": {
+     "variations": {
+      "plural": {
+       "zero": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "zero %1$lld"
+        }
+       },
+       "one": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "one %1$lld"
+        }
+       },
+       "two": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "two %1$lld"
+        }
+       },
+       "few": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "few %1$lld"
+        }
+       },
+       "many": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "many %1$lld"
+        }
+       },
+       "other": {
+        "stringUnit": {
+         "state": "translated",
+         "value": "other %1$lld"
+        }
+       }
+      }
+     }
+    }
+   }
+  },
+  "Dash.silent.one": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "‏لا يرد %1$@"
+     }
+    }
+   }
+  },
+  "Panel.helper": {
+   "localizations": {
+    "ar": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "x"
+     }
+    }
+   }
+  }
+ }
+}

@@ -1,0 +1,39 @@
+prefix_rule(
+    pattern = [["MacAgentHelper", "agentbar"], ["show", "fit", "find", "wait", "usage", "guide"]],
+    decision = "allow",
+    justification = "Read the state of the Macs, search drives and past work, count tokens, wait once, or read a tested fix. These start nothing.",
+    match = ["MacAgentHelper show drives --json", "MacAgentHelper wait drive d1 --up-to 90s", "agentbar show drives --json", "agentbar wait drive d1 --up-to 90s"],
+    not_match = ["MacAgentHelper can tools", "MacAgentHelper --json show", "MacAgentHelper sync", "MacAgentHelper raw", "agentbar can tools", "agentbar --json show", "agentbar sync", "agentbar raw"],
+)
+
+prefix_rule(
+    pattern = [["MacAgentHelper", "agentbar"], ["hold", "release", "report", "blocked"]],
+    decision = "allow",
+    justification = "Keep a Mac awake for up to four hours, report a result or a request to the owner, or note what stopped the agent. MacAgentHelper can is left out on purpose: inside the sandbox it says what the sandbox allows.",
+    match = ["MacAgentHelper release h_1", "MacAgentHelper blocked list", "agentbar release h_1", "agentbar blocked list"],
+    not_match = ["MacAgentHelper backup", "MacAgentHelper storage move", "MacAgentHelper label", "agentbar backup", "agentbar storage move", "agentbar label"],
+)
+
+prefix_rule(
+    pattern = [["MacAgentHelper", "agentbar"], "setup", ["guide", "status", "history", "step", "macs", "drives", "accounts", "vpn", "awake", "menubar", "prices", "notify", "access"]],
+    decision = "allow",
+    justification = "Read the set-up choices and show the owner which step the agent is on. Changing a choice still asks. MacAgentHelper show setup prints the whole list.",
+    match = ["MacAgentHelper setup drives", "agentbar setup drives"],
+    not_match = ["MacAgentHelper setup set drives.watch=all", "MacAgentHelper setup undo", "MacAgentHelper setup done", "MacAgentHelper setup", "agentbar setup set drives.watch=all", "agentbar setup undo", "agentbar setup done", "agentbar setup"],
+)
+
+prefix_rule(
+    pattern = [["MacAgentHelper", "agentbar"], "vpn", "status"],
+    decision = "allow",
+    justification = "Check the VPN. With one switched on this can ask an outside service which address traffic leaves from.",
+    match = ["MacAgentHelper vpn status --on mini", "agentbar vpn status --on mini"],
+    not_match = ["MacAgentHelper vpn on", "MacAgentHelper vpn off", "MacAgentHelper vpn configure", "agentbar vpn on", "agentbar vpn off", "agentbar vpn configure"],
+)
+
+prefix_rule(
+    pattern = [["MacAgentHelper", "agentbar"], "update", "--check"],
+    decision = "allow",
+    justification = "Ask whether there is a new version of Mac Agent Helper. This changes nothing. Installing one still asks.",
+    match = ["MacAgentHelper update --check --all", "agentbar update --check --all"],
+    not_match = ["MacAgentHelper update", "MacAgentHelper update --all", "agentbar update", "agentbar update --all"],
+)
