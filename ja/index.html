@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="ja" id="top">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mac Agent Helper</title>
+  <meta name="description" content="Mac Agent Helperは、1台または複数のMacでAIアカウントの利用枠、週間リセット、ローカルのチャット検索をメニューバーから確認できるアプリです。">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f0f11" media="(prefers-color-scheme: dark)">
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="max-image-preview:large">
+  <link rel="canonical" href="https://amargandhi.github.io/mac-agent-helper/ja/">
+  <link rel="alternate" hreflang="en" href="https://amargandhi.github.io/mac-agent-helper/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://amargandhi.github.io/mac-agent-helper/zh-Hans/">
+  <link rel="alternate" hreflang="ja" href="https://amargandhi.github.io/mac-agent-helper/ja/">
+  <link rel="alternate" hreflang="ko" href="https://amargandhi.github.io/mac-agent-helper/ko/">
+  <link rel="alternate" hreflang="es" href="https://amargandhi.github.io/mac-agent-helper/es/">
+  <link rel="alternate" hreflang="x-default" href="https://amargandhi.github.io/mac-agent-helper/">
+  <link rel="icon" href="../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../media/icon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="../media/touch.png" sizes="180x180">
+  <link rel="mask-icon" href="../media/mask.svg" color="#0a60dc">
+  <link rel="manifest" href="site.webmanifest">
+  <meta name="application-name" content="Mac Agent Helper">
+  <meta name="apple-mobile-web-app-title" content="Agent Helper">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Mac Agent Helper">
+  <meta property="og:locale" content="ja_JP">
+  <meta property="og:url" content="https://amargandhi.github.io/mac-agent-helper/ja/">
+  <meta property="og:title" content="Mac Agent Helper">
+  <meta property="og:description" content="Mac Agent Helperは、1台または複数のMacでAIアカウントの利用枠、週間リセット、ローカルのチャット検索をメニューバーから確認できるアプリです。">
+  <meta property="og:image" content="https://amargandhi.github.io/mac-agent-helper/media/social.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="メニューバーパネルの横に「各利用枠の残りと、その使い道を知る。」の見出しが並んでいます。パネルには3つのアカウントが表示され、開いている1つには予測が点線で伸びています。黒いふたに2つの目が付いたヘルパーが、パネルの上に立っています。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Mac Agent Helper">
+  <meta name="twitter:description" content="Mac Agent Helperは、1台または複数のMacでAIアカウントの利用枠、週間リセット、ローカルのチャット検索をメニューバーから確認できるアプリです。">
+  <meta name="twitter:image" content="https://amargandhi.github.io/mac-agent-helper/media/social.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Mac Agent Helper",
+    "description": "Mac Agent Helperは、1台または複数のMacでAIアカウントの利用枠、週間リセット、ローカルのチャット検索をメニューバーから確認できるアプリです。",
+    "url": "https://amargandhi.github.io/mac-agent-helper/ja/",
+    "image": "https://amargandhi.github.io/mac-agent-helper/media/icon-512.png",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "macOS 26 or later",
+    "processorRequirements": "Apple silicon",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP" },
+    "downloadUrl": "https://github.com/amargandhi/mac-agent-helper/releases/latest/download/Mac-Agent-Helper.dmg",
+    "inLanguage": ["en-GB", "zh-Hans", "ja"]
+  }
+  </script>
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../s/all.css">
+  <link rel="stylesheet" href="../details.css">
+  <link rel="stylesheet" href="../languages.css">
+  <link rel="stylesheet" href="../s/wide.css" media="(min-width: 1513px)">
+  <link rel="modulepreload" href="../kit/mah.js">
+  <link rel="modulepreload" href="../s/panel-view.js">
+  <link rel="modulepreload" href="../s/panel.js">
+  <script>document.documentElement.classList.add('js')</script>
+  <script src="../i18n/ja.js"></script>
+  <script src="../settings.js"></script>
+  <script type="module" src="../page.js"></script>
+  <script type="module" src="../details.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">本文へスキップ</a>
+<header class="mast" data-ground="paper">
+  <a class="mark" href="#top"><svg viewBox="0 0 216 216" aria-hidden="true"><g transform="translate(0 30) scale(12)"><path class="mah-ink" d="M13.85 2.75C14.73 3.07 15.43 3.77 15.75 4.65C16 5.45 16 6.2 16 7.7L16 8.98C16 10 16 10.5 15.83 11.05C15.61 11.64 15.14 12.11 14.55 12.33C14 12.5 13.5 12.5 12.48 12.5L5.52 12.5C4.5 12.5 4 12.5 3.45 12.33C2.86 12.11 2.39 11.64 2.17 11.05C2 10.5 2 10 2 8.98L2 7.7C2 6.2 2 5.45 2.25 4.65C2.57 3.77 3.27 3.07 4.15 2.75C4.95 2.5 5.7 2.5 7.2 2.5L10.8 2.5C12.3 2.5 13.05 2.5 13.85 2.75Z"/><rect class="mah-ink" x="1" y="14" width="16" height="1.5" rx=".75"/><rect class="mah-eye" x="5.5" y="6" width="1.5" height="3" rx=".75"/><rect class="mah-eye" x="11" y="6" width="1.5" height="3" rx=".75"/></g></svg>Mac Agent Helper</a>
+  <nav aria-label="ページ"><a href="#watch">監視</a><a href="#pace">利用枠</a><a href="#record">履歴</a><a href="#usage">使用状況</a><a href="#ask">エージェント</a><a class="get" href="#get"><span data-soon>近日公開</span><span data-ready hidden>入手</span></a></nav>
+  <details class="tongues"><summary aria-label="言語"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.200A7.800 7.800 0 1 0 10 17.800A7.800 7.800 0 1 0 10 2.200ZM2.400 10H17.600M10 2.200C5.600 6.600 5.600 13.400 10 17.800C14.400 13.400 14.400 6.600 10 2.200Z"/></svg></summary><ul><li><a href="../" lang="en-GB" hreflang="en-GB" data-lang="en-GB">English</a></li><li><a href="../zh-Hans/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh-Hans">简体中文</a></li><li><a href="../ja/" lang="ja" hreflang="ja" data-lang="ja" aria-current="page">日本語</a></li><li><a href="../ko/" lang="ko" hreflang="ko" data-lang="ko">한국어</a></li><li><a href="../es/" lang="es" hreflang="es" data-lang="es">Español</a></li></ul></details>
+</header>
+<main id="main">
+<section id="panel" data-ground="day" data-mast="strip" aria-labelledby="panel-title">
+  <div id="panel-strip" aria-hidden="true"></div>
+  <div id="panel-signs"><button id="panel-icon" type="button" aria-label="Mac Agent Helper、62%" aria-expanded="true" aria-controls="panel-box"><svg viewBox="0 0 192 192" aria-hidden="true"><g transform="translate(-12 -20) scale(12)"><path class="mah-ink" d="M13.85 2.75C14.73 3.07 15.43 3.77 15.75 4.65C16 5.45 16 6.2 16 7.7L16 8.98C16 10 16 10.5 15.83 11.05C15.61 11.64 15.14 12.11 14.55 12.33C14 12.5 13.5 12.5 12.48 12.5L5.52 12.5C4.5 12.5 4 12.5 3.45 12.33C2.86 12.11 2.39 11.64 2.17 11.05C2 10.5 2 10 2 8.98L2 7.7C2 6.2 2 5.45 2.25 4.65C2.57 3.77 3.27 3.07 4.15 2.75C4.95 2.5 5.7 2.5 7.2 2.5L10.8 2.5C12.3 2.5 13.05 2.5 13.85 2.75Z"/><rect class="mah-ink" x="1" y="14" width="16" height="1.5" rx=".75"/><rect class="mah-eye" x="5.5" y="6" width="1.5" height="3" rx=".75"/><rect class="mah-eye" x="11" y="6" width="1.5" height="3" rx=".75"/></g></svg><b>62%</b></button><svg viewBox="0 0 26 19" aria-hidden="true"><path d="M2 6.6a16 16 0 0 1 22 0M6 11a10.300 10.300 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/><circle cx="13" cy="15.600" r="2.300" fill="currentColor"/></svg><svg class="far" viewBox="0 0 34 19" aria-hidden="true"><rect x="1" y="3" width="28" height="14" rx="4.400" fill="none" stroke="currentColor" stroke-width="1.600"/><rect x="3.600" y="5.600" width="17" height="8.800" rx="2" fill="currentColor"/><rect x="31" y="7.500" width="2" height="5" rx="1" fill="currentColor"/></svg><span class="far" aria-hidden="true"><span class="day">12月28日(月) </span>09:41</span></div>
+  <div class="wrap panel-lay">
+    <div class="panel-say"><h1 id="panel-title">すべてのコーディング<wbr>エージェントを、ひとつのヘルパーで。</h1></div>
+    <div class="panel-hang"><div id="panel-box" role="group" aria-label="Mac Agent Helper"><!--still--><div class="pn-head pn-first"><div class="pn-seg" role="group" aria-label="分類" data-view="account"><button type="button" data-view="account" aria-pressed="true">アカウント別</button><button type="button" data-view="mac" aria-pressed="false">Mac別</button></div><button type="button" class="pn-title" data-menu="column" aria-haspopup="menu" aria-expanded="false">1週間の使用率<svg class="pn-i " style="--s:11" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.6 6L8 2.6L11.4 6M4.6 10L8 13.400L11.4 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<div class="pn-graph "><p class="pn-top"><button type="button" class="pn-title" data-menu="graph" aria-haspopup="menu" aria-expanded="false"><span class="sr">グラフオプション, </span>1週間の使用率<svg class="pn-i " style="--s:11" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.6 6L8 2.6L11.4 6M4.6 10L8 13.400L11.4 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="pn-plus"><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.6V13.400M2.6 8H13.400" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="pn-end"></span></p><p class="pn-lined">リセット基準で整列</p><p class="pn-key grid"><span><i style="--c:var(--pn-claude)"></i>仕事 <em>62%</em></span><span><i style="--c:var(--pn-codex)"></i>Codex <em>49%</em></span><span><i style="--c:var(--pn-rust)"></i>個人 <em>41%</em></span></p>
+<svg class="pn-stack" viewBox="0 0 348 82" aria-hidden="true"><path class="pn-rule" d="M44 6H332M44 40H332"/><path class="pn-rule" d="M44 74H332"/><text x="38" y="10">100%</text><text x="38" y="44">50%</text><text x="38" y="78">0%</text><path class="pn-pace" d="M44 74L332 6"/><g style="--c:var(--pn-claude)" class="pn-run" data-for="work"><path class="pn-went thin" d="M44 74C50.26 72.45 56.53 71.32 62.79 69.36C69.05 67.4 75.32 62.93 81.58 61.35C87.84 59.77 94.1 59.03 100.37 57.98C106.63 56.93 112.89 56.57 119.16 55.03C125.42 53.49 131.68 46.89 137.95 44.49C144.21 42.08 150.47 39.69 156.74 39.01C163 38.32 169.26 38.44 175.52 37.74C181.79 37.05 188.05 33.81 194.31 31.84"/><circle class="pn-full" cx="194.31" cy="31.84" r="3.600"/></g><g style="--c:var(--pn-codex)" class="pn-run" data-for="codex"><path class="pn-went thin" d="M44 74C50.74 72.22 57.48 70.12 64.22 68.67C70.96 67.22 77.69 66.66 84.43 65C91.17 63.35 97.91 58.25 104.65 57.34C111.39 56.43 118.13 56.59 124.87 55.67C131.6 54.76 138.34 49.76 145.08 48.01C151.82 46.26 158.56 45.22 165.3 44.01C172.04 42.8 178.78 41.79 185.51 40.68"/><circle class="pn-full" cx="185.51" cy="40.68" r="3.600"/></g><g style="--c:var(--pn-rust)" class="pn-run" data-for="own"><path class="pn-went thin" d="M44 74C50.95 73.35 57.91 72.89 64.86 72.05C71.81 71.2 78.77 69.27 85.72 68.42C92.67 67.58 99.63 66.76 106.58 66.47C113.53 66.18 120.49 66.25 127.44 65.91C134.39 65.58 141.35 62.71 148.3 61.18C155.25 59.64 162.21 57.71 169.16 56.71C176.11 55.72 183.07 54.78 190.02 54.48C196.97 54.19 203.93 54.25 210.88 53.93C217.83 53.61 224.79 51.86 231.74 50.58C238.69 49.31 245.65 47.61 252.6 46.12"/><circle class="pn-full" cx="252.6" cy="46.12" r="3.600"/></g></svg>
+<p class="pn-axis"><span>週の開始</span><span>リセット</span></p><p class="pn-pages" aria-hidden="true"><i></i><i class="on"></i><i></i><i></i><i></i><i></i></p></div><ul class="pn-list account"><li class="pn-row" data-id="own" style="--c:var(--pn-rust)"><button type="button" class="pn-press" aria-expanded="false"><span class="sr">Claude, </span><img class="pn-app" style="--s:22" src="../media/claude.webp" width="22" height="22" alt=""><b class="pn-name">個人</b><span class="pn-fig">41%</span><i class="pn-bar" style="--v:41%;--t:72.43%"><u></u></i><span class="pn-second">Claude Pro<span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3.4" width="10" height="7.6" rx="1.2" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.1"/><path d="M1 12.700H15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Air</span><span class="pn-reset"><svg class="pn-i " style="--s:10" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.7 5A5.6 5.6 0 1 0 13.6 8M13 1.9V5.2H9.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">リセット </span>水 08:00</span></span><span class="pn-go"><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></li><li class="pn-row" data-id="work" style="--c:var(--pn-claude)"><button type="button" class="pn-press" aria-expanded="false"><span class="sr">Claude, </span><img class="pn-app" style="--s:22" src="../media/claude.webp" width="22" height="22" alt=""><b class="pn-name">仕事</b><span class="pn-fig">62%</span><i class="pn-bar" style="--v:62%;--t:52.19%"><u></u></i><span class="pn-second">Claude Max<span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3.4" width="10" height="7.6" rx="1.2" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.1"/><path d="M1 12.700H15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Pro</span><span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x=".8" y="5.4" width="14.4" height="5.4" rx="1.8" fill="currentColor"/><path d="M3.600 8.1H3.7M6 8.1H6.1M12 8.1H12.1" stroke="var(--pn-bg)" stroke-width="1.2" stroke-linecap="round"/></svg>mini</span><span class="pn-reset"><svg class="pn-i " style="--s:10" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.7 5A5.6 5.6 0 1 0 13.6 8M13 1.9V5.2H9.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">リセット </span>木 18:00</span></span><span class="pn-go"><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></li><li class="pn-row" data-id="codex" style="--c:var(--pn-codex)"><button type="button" class="pn-press" aria-expanded="false"><span class="sr">Codex, </span><img class="pn-app" style="--s:22" src="../media/codex.webp" width="22" height="22" alt=""><b class="pn-name">Codex</b><span class="pn-fig">49%</span><i class="pn-bar" style="--v:49%;--t:49.14%"><u></u></i><span class="pn-second">Codex Plus<span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3.4" width="10" height="7.6" rx="1.2" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.1"/><path d="M1 12.700H15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Pro</span><span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x=".8" y="5.4" width="14.4" height="5.4" rx="1.8" fill="currentColor"/><path d="M3.600 8.1H3.7M6 8.1H6.1M12 8.1H12.1" stroke="var(--pn-bg)" stroke-width="1.2" stroke-linecap="round"/></svg>mini</span><span class="pn-reset"><svg class="pn-i " style="--s:10" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.7 5A5.6 5.6 0 1 0 13.6 8M13 1.9V5.2H9.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">リセット </span>木 23:08</span></span><span class="pn-go"><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></li><li class="pn-row bare" data-id="antigravity"><i class="pn-a" style="--s:22" aria-hidden="true">A</i><b class="pn-name">Antigravity</b><span class="pn-second"><span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3.4" width="10" height="7.6" rx="1.2" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.1"/><path d="M1 12.700H15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Pro</span><span class="pn-link">Antigravityで利用枠を見る<svg class="pn-i " style="--s:10" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M5.6 4H12V10.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span class="pn-go"><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li></ul>
+<div class="pn-more"><p class="pn-cap"><span>エージェント</span><span>4件稼働中 · 1件待機中</span></p><ul class="pn-agents"><li><img class="pn-app" style="--s:18" src="../media/claude.webp" width="18" height="18" alt=""><span>レシピ</span><em>Pro · 22分間待機</em></li><li><img class="pn-app" style="--s:18" src="../media/claude.webp" width="18" height="18" alt=""><span>天気</span><em>Pro · 24分</em></li><li><img class="pn-app" style="--s:18" src="../media/codex.webp" width="18" height="18" alt=""><span>Webサイト</span><em>Pro · 1時間12分</em></li></ul><a class="pn-all" href="#ask">全5件のエージェントを表示</a><p class="pn-cap"><span>Mac</span><span>エージェント実行可</span></p><ul class="pn-macs"><li><svg class="pn-photo" viewBox="0 0 32 24" aria-hidden="true"><rect x="4" y="3" width="24" height="16.500" rx="1.6" fill="#2b2c31"/><rect x="5" y="4" width="22" height="14.6" rx=".7" fill="#5796dc"/><path d="M5 18.600V12Q16 8 27 4.8V18.600Z" fill="#3f7cc8"/><path d="M14 4H18V4.500Q18 5 17.500 5H14.500Q14 5 14 4.500Z" fill="#2b2c31"/><path d="M1.500 19.500H30.500L29.8 21Q29.500 21.600 28.800 21.600H3.200Q2.500 21.600 2.200 21Z" fill="#a9abb0"/></svg><span><b>Pro</b> <em>このMac</em><small>スワップ多</small></span><span class="pn-load">わずか<svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="var(--pn-ink)" stroke-width="1.6"/><path d="M8 1.800A6.200 6.200 0 0 0 8 14.200Z" fill="var(--pn-ink)"/></svg></span></li><li><svg class="pn-photo" viewBox="0 0 32 24" aria-hidden="true"><path d="M5.500 5.500Q6 4 7.600 4H24.400Q26 4 26.500 5.500L28 10H4Z" fill="#d9dadc"/><path d="M13.500 5H18.500L17.800 6.200H14.200Z" fill="#45464b"/><rect x="2.500" y="8" width="27" height="11.500" rx="3.200" fill="#c4c6ca"/><path d="M8.300 12.600V14.800M12 12.600V14.800" stroke="#55565c" stroke-width="1.300" stroke-linecap="round"/><circle cx="24.600" cy="13.700" r=".9" fill="#55565c"/></svg><span><b>mini</b></span><span class="pn-load">利用可能<svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.8 8.3L7 10.6L11.2 5.6" fill="none" stroke="var(--pn-bg)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li><li><svg class="pn-photo" viewBox="0 0 32 24" aria-hidden="true"><rect x="4" y="3" width="24" height="16.500" rx="1.6" fill="#2b2c31"/><rect x="5" y="4" width="22" height="14.6" rx=".7" fill="#5796dc"/><path d="M5 18.600V12Q16 8 27 4.8V18.600Z" fill="#3f7cc8"/><path d="M14 4H18V4.500Q18 5 17.500 5H14.500Q14 5 14 4.500Z" fill="#2b2c31"/><path d="M1.500 19.500H30.500L29.8 21Q29.500 21.600 28.800 21.600H3.200Q2.500 21.600 2.200 21Z" fill="#a9abb0"/></svg><span><b>Air</b></span><span class="pn-load">利用可能<svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.8 8.3L7 10.6L11.2 5.6" fill="none" stroke="var(--pn-bg)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li></ul></div><a class="pn-today" href="#record"><b>今日のチャット18件 · 4件稼働中</b><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+<div class="pn-foot"><p><a class="pn-open" href="#usage">ウインドウを開く</a><span><button type="button" class="pn-fresh" aria-label="使用状況を更新"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.7 5A5.6 5.6 0 1 0 13.6 8M13 1.9V5.2H9.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><svg class="pn-i " style="--s:16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.02 6.65L14.82 6.92L14.82 9.08L13.02 9.35L12.5 10.6L13.58 12.06L12.06 13.58L10.6 12.5L9.35 13.02L9.08 14.82L6.92 14.82L6.65 13.02L5.4 12.5L3.94 13.58L2.42 12.06L3.5 10.6L2.98 9.35L1.18 9.08L1.18 6.92L2.98 6.65L3.5 5.4L2.42 3.94L3.94 2.42L5.4 3.5L6.65 2.98L6.92 1.18L9.08 1.18L9.35 2.98L10.6 3.5L12.06 2.42L13.58 3.94L12.5 5.4Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="8" r="2.1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="13" cy="8" r="1.3" fill="currentColor"/></svg></span><button type="button" class="pn-quit">終了</button></p></div><!--/still--></div><p id="panel-try">サンプルデータで動作するコピーです。行、メニュー、グラフを操作できます。</p></div>
+    <div class="panel-more"><p class="lead">Mac Agent Helperは、1台または複数のMacでAIアカウントを管理するためのメニューバーアプリです。Webブラウザを開かずに、各アカウントの1週間の残り枠とリセット時刻を確認できます。</p>
+      <p class="actions"><a class="pill main" href="#watch">仕組みを見る</a><b class="pill" data-soon>近日公開</b><a class="pill" data-get="download" href="https://github.com/amargandhi/mac-agent-helper/releases/latest/download/Mac-Agent-Helper.dmg" data-ready hidden>ダウンロード</a></p>
+      <p class="small">無料・オープンソース、Apple silicon上のmacOS 26以降に対応</p>
+      <div class="panel-menu"><h2>すべてのアカウントとMacをひとつのメニューに</h2><p>各アカウントは1つにまとまり、使用量、均等ペースの目安、リセット時刻、サインイン中のMacが表示されます。「アカウント別」と「Mac別」を切り替えられ、「Mac別」では各Macの負荷や稼働中の作業も確認できます。</p></div></div>
+  </div>
+  <svg class="over" id="panel-him" aria-hidden="true"></svg>
+</section>
+
+<section id="watch" data-ground="black" aria-labelledby="watch-title">
+  <div class="wrap watch-top">
+    <h2 id="watch-title">ライブ監視</h2>
+    <p class="lead">各Macをひとつのタイムラインに表示します。稼働中のエージェントと毎秒のトークン数に加え、プロセッサ、グラフィックス、メモリが並びます。監視は開いている間だけ動作します。</p>
+  </div>
+  <div class="watch-slide" tabindex="0" role="group" aria-label="ライブ監視">
+    <div class="watch-win" data-now="live">
+      <picture data-s="rest"><source srcset="../media/watch-rest-dark.webp" media="(prefers-color-scheme: dark)"><img src="../media/watch-rest-light.webp" width="2360" height="1520" alt="" decoding="async"></picture>
+      <picture data-s="live"><source srcset="../media/watch-live-dark.webp" media="(prefers-color-scheme: dark)"><img src="../media/watch-live-light.webp" width="2360" height="1520" loading="lazy" decoding="async" alt="サンプルデータを表示したアプリの監視ページ。MacBook Pro、Mac mini、MacBook Airそれぞれの行に、毎秒のトークン数、プロセッサ、グラフィックス、メモリ、エージェントが作業中のチャットが並びます。その下に、1つのチャットのトークン数と各アカウントの利用枠が表示されます。"></picture>
+      <picture data-s="picked" hidden><source srcset="../media/watch-picked-dark.webp" media="(prefers-color-scheme: dark)"><img src="../media/watch-picked-light.webp" width="2360" height="1520" loading="lazy" decoding="async" alt=""></picture>
+      <picture data-s="stopped" hidden><source srcset="../media/watch-stopped-dark.webp" media="(prefers-color-scheme: dark)"><img src="../media/watch-stopped-light.webp" width="2360" height="1520" loading="lazy" decoding="async" alt=""></picture>
+      <svg id="watch-film" viewBox="0 0 2360 1520" aria-hidden="true"></svg>
+      <button type="button" class="watch-do" data-do="start" hidden>ライブ監視を開始</button><button type="button" class="watch-do" data-do="stop" hidden>停止</button><button type="button" class="watch-do" data-do="again" hidden>ライブ監視を開始</button><button type="button" class="watch-do" data-do="replay" hidden>冒頭をリプレイ</button><button type="button" class="watch-do" data-do="pick" aria-pressed="false" hidden>Compare two forecast models</button>
+    </div>
+  </div>
+  <div class="wrap"><p class="small watch-hint">サンプルデータを使ったアプリ本体の画面です。停止や再開のほか、「Compare two forecast models」も選べます。</p></div>
+</section>
+
+<section id="pace" data-ground="pool" data-splash aria-labelledby="pace-title">
+  <div class="wrap pace-top">
+    <h2 id="pace-title">1週間の利用枠を一覧で</h2>
+    <div class="pace-say"><p class="lead">すべてのMacでの最近と普段のペースをもとに、リセット時点で各アカウントがどこまで消費するかを確認できます。今夜リセットされて余りそうなアカウントがあれば、次の作業に選べます。利用枠が余ったままリセットされる前にリマインダーを受け取ることもできます。</p></div>
+  </div>
+  <div id="pace-stage">
+    <canvas aria-hidden="true"></canvas>
+    <div class="pace-now"><div class="pace-all" role="group" aria-label="アカウント"><button type="button" data-id="own" aria-pressed="true" style="--u0:41%;--u1:57%"><img src="../media/claude.webp" width="22" height="22" alt=""><b>個人</b><span class="pace-says">水 08:00時点で約43%余る見込み</span><i class="pace-bar" aria-hidden="true"></i></button><button type="button" data-id="work" aria-pressed="false" style="--u0:62%;--u1:100%"><img src="../media/claude.webp" width="22" height="22" alt=""><b>仕事</b><span class="pace-says">水 15:25ごろに使い切る見込み</span><i class="pace-bar" aria-hidden="true"></i></button><button type="button" data-id="codex" aria-pressed="false" style="--u0:49%;--u1:100%"><img src="../media/codex.webp" width="22" height="22" alt=""><b>Codex</b><span class="pace-says">順調</span><i class="pace-bar" aria-hidden="true"></i></button></div>
+      <p class="pace-next"><span class="small">次の作業先</span> <b>個人の残り枠が最も多いです</b></p>
+      <p id="pace-answer" class="sr">水 08:00時点で約43%余る見込み</p>
+      <p class="small hint">点を上にドラッグするかヘルパーをタップすると、作業量が増えた場合を試せます。</p>
+      <div class="pace-past"><p class="small">過去の週</p><svg id="pace-weeks" viewBox="0 0 168 56" aria-hidden="true"></svg><p class="small" id="pace-lost">週平均で31%が未使用</p></div></div>
+    <svg class="over" id="pace-him" aria-hidden="true"></svg>
+    <div id="pace-dot" role="slider" tabindex="0" aria-label="リセット時点での利用枠の使用割合" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="160" aria-valuenow="57" aria-valuetext="水 08:00時点で約43%余る見込み"></div>
+  </div>
+</section>
+
+<section id="record" data-ground="paper" aria-labelledby="record-title">
+  <div class="wrap record-top">
+    <div><h2 id="record-title">まとめて検索できるチャット履歴</h2></div>
+    <div id="record-macs" aria-hidden="true"><svg></svg></div>
+  </div>
+  <div class="wrap"><div class="record-say"><p class="lead">Claude Code、Codex、Antigravityのチャットを1か所から横断検索できます。モデルの比較、プロジェクトごとのトークン消費の追跡、失敗した実行の検索、すべてのチャットのバックアップが可能です。</p></div>
+    <table id="record-list"><caption class="sr">3台のMac・3つのツールによるサンプルチャット</caption><thead><tr><th scope="col"><button type="button">チャット<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">モデル<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">推論レベル<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col" class=n><button type="button">トークン<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col" class=n><button type="button">ツール呼び出し<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">アカウント<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">プロジェクト<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">Mac<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">結果<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th></tr></thead><tbody>
+      <tr data-mac="Pro" style="--c:var(--weather)"><th scope="row"><img src="../media/claude.webp" width="24" height="24" alt="Claude"><span>風の矢印を直す</span></th><td class="m">Opus 5.5</td><td class="e">高</td><td class="n t">8.2M</td><td class="n c">64</td><td class="a">仕事</td><td class="p"><i class="dot"></i>天気</td><td class="h">Pro</td><td class="r">完了</td></tr>
+      <tr data-mac="Pro" style="--c:var(--website)"><th scope="row"><img src="../media/codex.webp" width="24" height="24" alt="Codex"><span>リンクをすべて確認する</span></th><td class="m">GPT-6.3 Astra</td><td class="e">中</td><td class="n t">3.4M</td><td class="n c">41</td><td class="a">Codex</td><td class="p"><i class="dot"></i>Webサイト</td><td class="h">Pro</td><td class="r">完了報告あり</td></tr>
+      <tr data-mac="Pro" style="--c:var(--recipes)"><th scope="row"><img src="../media/antigravity.webp" width="24" height="24" alt="Antigravity"><span>材料で検索できるようにする</span></th><td class="m">Gemini 3.5 Pro</td><td class="e"></td><td class="n t">2.1M</td><td class="n c">22</td><td class="a">Antigravity</td><td class="p"><i class="dot"></i>レシピ</td><td class="h">Pro</td><td class="r">完了</td></tr>
+      <tr data-mac="mini" style="--c:var(--recipes)"><th scope="row"><img src="../media/claude.webp" width="24" height="24" alt="Claude"><span>長い一覧のスクロールを滑らかにする</span></th><td class="m">Opus 5.5</td><td class="e">高</td><td class="n t">14.6M</td><td class="n c">71</td><td class="a">仕事</td><td class="p"><i class="dot"></i>レシピ</td><td class="h">mini</td><td class="r bad">堂々巡り</td></tr>
+      <tr data-mac="mini" style="--c:var(--renders)"><th scope="row"><img src="../media/codex.webp" width="24" height="24" alt="Codex"><span>短編動画をレンダリングする</span></th><td class="m">GPT-6.3 Astra</td><td class="e">低</td><td class="n t">1.2M</td><td class="n c">18</td><td class="a">Codex</td><td class="p"><i class="dot"></i>レンダリング</td><td class="h">mini</td><td class="r">完了</td></tr>
+      <tr data-mac="mini" style="--c:var(--renders)"><th scope="row"><img src="../media/codex.webp" width="24" height="24" alt="Codex"><span>遅いテストを探す</span></th><td class="m">GPT-6.3 Astra</td><td class="e">高</td><td class="n t">9.7M</td><td class="n c">88</td><td class="a">Codex</td><td class="p"><i class="dot"></i>レンダリング</td><td class="h">mini</td><td class="r bad">エラーで終了</td></tr>
+      <tr data-mac="Air" style="--c:var(--recipes)"><th scope="row"><img src="../media/claude.webp" width="24" height="24" alt="Claude"><span>レシピの分量を半分にする</span></th><td class="m">Sonnet 5</td><td class="e">中</td><td class="n t">0.9M</td><td class="n c">12</td><td class="a">個人</td><td class="p"><i class="dot"></i>レシピ</td><td class="h">Air</td><td class="r">完了報告あり</td></tr>
+      <tr data-mac="Air" style="--c:var(--website)"><th scope="row"><img src="../media/claude.webp" width="24" height="24" alt="Claude"><span>トップページをわかりやすい言葉に書き直す</span></th><td class="m">Opus 5.5</td><td class="e">中</td><td class="n t">6.3M</td><td class="n c">39</td><td class="a">個人</td><td class="p"><i class="dot"></i>Webサイト</td><td class="h">Air</td><td class="r bad">利用枠を使い切り</td></tr>
+    </tbody></table>
+    <p class="small record-hint">1行が1つのチャットです。見出しを選ぶと並び替えられます。</p></div>
+  <svg class="over" id="record-him" aria-hidden="true"></svg>
+</section>
+
+<section id="find" data-ground="black" aria-labelledby="find-title">
+  <div class="wrap find-top">
+    <div class="find-ask">
+      <h2 id="find-title"><b>停止・失敗、または</b> <span>堂々巡りしたチャット</span></h2>
+      <p class="lead find-lead">利用枠で止まったチャット、エラーで終わったチャット、堂々巡りしたチャットと、そこで使われたトークン数を確認できます。ツール呼び出しの失敗が多い、プロンプト数が普段より極端に多いなど、2つ以上の兆候からループを検出します。どの数値を選んでも、該当するチャットが開きます。</p>
+      <form class="find-search" role="search">
+        <label class="find-box"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.7"/><path d="m12.9 12.9 4.3 4.3"/></svg><input type="search" name="q" aria-label="1年分のサンプルチャットを検索" placeholder="1年分のサンプルチャットを検索" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="40"><output class="num"></output><button type="reset" aria-label="クリア" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6.6 6.6 6.8 6.8m0-6.8-6.8 6.8"/></svg></button></label>
+        <div class="chips row" role="group" aria-label="試す"><button type="button" aria-pressed="true">エージェントの停止理由</button><button type="button" aria-pressed="false">署名証明書</button><button type="button" aria-pressed="false">風の矢印</button></div>
+      </form>
+    </div>
+    <div class="find-answer">
+      <div class="find-said" aria-live="polite"><p class="find-why">ツール呼び出し71回中22回が失敗 · あなたからのプロンプト9回</p><blockquote>一覧の修正をやめて先に計測しました。遅かったのは一覧ではなく画像でした。</blockquote></div>
+      <p class="lead find-any"><strong hidden><span>Pro</span>で見つかりました。</strong>どのMacからでも、あなたもエージェントも検索できます。</p>
+    </div>
+  </div>
+  <div class="find-field" role="slider" tabindex="0" aria-label="1年分のチャット" aria-valuemin="0" aria-valuemax="361" aria-valuenow="361">
+    <svg class="over" aria-hidden="true"></svg><canvas></canvas><p class="find-tip" hidden></p>
+  </div>
+  <div class="find-year" aria-hidden="true"><canvas></canvas><i></i><p></p></div>
+  <script type="application/json" id="find-words">{"month": ["#は", "何をした？"], "about": ["「#」について", "何をした？"], "agent": ["#が", "したことは？"], "project": ["#は", "何をした？"], "mac": ["#で", "何をした？"], "latest": "最新", "stops": ["停止・失敗、または", "堂々巡りしたチャット"], "lead": "あなたや任意のエージェントから、追加済みのすべてのMacに問い合わせできます。各Macは3つのツールのチャットのうち、プロンプトと最終回答のみを検索し、ツール出力は対象外です。返るのは一致箇所の前後の短い抜粋と、チャット、日付、Macだけです。", "whys": {"Going in circles": {"title": "Make long lists scroll smoothly", "why": "ツール呼び出し71回中22回が失敗 · あなたからのプロンプト9回", "line": "一覧の修正をやめて先に計測しました。遅かったのは一覧ではなく画像でした。"}, "Waiting for you": {"title": "Make the pictures smaller", "why": "確認：「古い画像を置き換えてもよいですか？」", "line": "2日後に「はい」と一度答えただけ。4分で終わりました。"}, "Stopped by error": {"title": "Speed up the export", "why": "ドライブの空きがありませんでした。", "line": "60 GB空けたところ、最後まで完了しました。"}, "Allowance all used": {"title": "Rewrite the front page in plainer words", "why": "利用枠に到達", "line": "このチャット中に5時間の利用枠が71%から100%に達しました。"}}, "asks": {"signing certificate": {"head": ["署名は", "どう直した？"]}, "wind arrows": {"head": ["風の矢印は", "どう直した？"]}}, "tokens": "トークン", "one": "1件のチャット", "many": "#件のチャット", "none": "該当するチャットがありません", "off": "休んだ日", "signing": ["ファイルごとに署名証明書を読み込み直していました。1回で十分です。", "夜間は誰もMacのロックを解除しないため、署名証明書を読み込めませんでした。", "再起動後にキーチェーンを一度ロック解除しておけば、署名証明書を読み込めます。", "ビルドが署名で止まります。SSH経由では署名証明書がないため、その手順を飛ばしました。"], "lines": {"Rebuild the main window": "一覧、地図、グラフを1つのウインドウにまとめました。", "Show rain for the next hour": "降水を気温の背後に配置したので、どちらも見やすくなりました。", "Make the map load faster": "地図の読み込みに2秒かかっていました。最初の表示の後に読み込むようにしました。", "Fix the wind arrows": "地図は風が吹いていく向きではなく吹いてくる向きを示すので、風の矢印を逆向きにしました。", "Add the week view": "曜日表記を短くしたので、7日分すべてが1画面に収まります。", "Draw the forecast page again": "最初は青を試しましたが海のように見えました。夜の雨は紫にしました。", "Make long lists scroll smoothly": "画像を先に縮小するようにしました。900件のレシピでも引っかかりなくスクロールします。", "Add a recipe from a photo": "2段組みが1段として読み込まれていました。先に写真を左右に分割することで直りました。", "Sort the shopping list by shop": "最初は長い1つの一覧を試しました。5行とボタンの構成のほうがずっと使いやすいです。", "Fix the colour match on imported photos": "写真にはそれぞれ色情報が入っています。それを先に読み込むようにしたら、パンがパンらしい色になりました。", "Halve a recipe": "5 g単位に丸めました。パン作りでは小数よりそのほうがよいという声があったためです。", "Search by ingredient": "塩・油・水は除外しました。誰でも家に持っているためです。", "Rewrite the front page in plainer words": "短くしました。元の表現に戻したければ、このチャットに残っています。", "Try the new header on small screens": "メニューが画像の後ろに開いていました。1行で直りました。", "Make the pictures smaller": "ページが4 MBから600 KBに軽くなりましたが、画像の違いは誰にも分かりませんでした。", "Check every link": "11か所のリンクが切れていました。すべて新しいページを指すようにしました。", "Write the first post": "最初に画像が来て、そのあとに本文が続く構成にしました。", "Fix the dark colours": "グレーが暗すぎて夜に読みにくかったので、2段階明るくしました。", "Render the short films": "先に確認しました。miniの空き容量は212 GBで、14分で完了しました。", "Make the renders start by themselves": "23:00に始まって6時までに終わるので、Proは空いたままです。", "Look for slow tests": "3つのテストがネットワーク応答を待っていました。保存済みの応答を使うようにしました。", "Speed up the export": "ドライブの空きがありませんでした。書き出しを始めるには60 GBの空き容量が必要です。", "Name the files by date": "年、月、日の順にしました。これで自動的に日付順に並びます。", "Add the captions": "中央の80%の範囲に収めたので、スマートフォンでも見切れません。"}}</script>
+</section>
+
+<section id="cause" data-ground="coral" data-splash aria-labelledby="cause-title">
+  <div class="wrap cause-top">
+    <h2 id="cause-title">原因はモデルか、利用枠か、Macか？</h2>
+    <p class="lead">各チャットの横には、実行中のMacの計測値が並びます。プロセッサ、メモリプレッシャー、温度、同時に動いていたエージェント数、アカウントの利用枠です。遅いMacをモデルの力不足と取り違えずに済みます。原因を決めつけず、事実を並べて表示します。</p>
+  </div>
+  <div class="wrap cause-chats"><p class="small">3つともうまく終わりませんでした。1つ選んで確認できます。</p>
+    <div role="group" aria-label="チャット"><button type="button" aria-pressed="true" style="--c:var(--renders)"><img src="../media/codex.webp" width="26" height="26" alt="Codex"><b>遅いテストを探す</b><span>エラーで終了</span></button><button type="button" aria-pressed="false" style="--c:var(--website)"><img src="../media/claude.webp" width="26" height="26" alt="Claude"><b>トップページをわかりやすい言葉に書き直す</b><span>利用枠を使い切り</span></button><button type="button" aria-pressed="false" style="--c:var(--recipes)"><img src="../media/claude.webp" width="26" height="26" alt="Claude"><b>長い一覧のスクロールを滑らかにする</b><span>堂々巡り</span></button></div></div>
+  <div class="scene" id="cause-stage" aria-live="polite">
+    <div class="cause-part one" style="--n:1"><ul><li style="--v:8"><b>3/88</b><i></i><span>ツール呼び出し失敗</span></li></ul><p><em>モデル</em> <strong data-k="model">GPT-6.3 Astra</strong></p></div>
+    <div class="cause-part two" style="--n:1"><ul><li style="--v:31"><b>22% → 31%</b><i></i><span>5時間利用枠</span></li></ul><p><em>アカウント</em> <strong data-k="account">Codex</strong></p></div>
+    <div class="cause-part mac" style="--n:4"><ul><li style="--v:100"><b>100%</b><i></i><span>プロセッサ（最大）</span></li><li style="--v:94"><b>94%</b><i></i><span>メモリプレッシャー（最大）</span></li><li style="--v:78"><b>高温</b><i></i><span>発熱（最大）</span></li><li style="--v:83"><b>5</b><i></i><span>同時エージェント数</span></li></ul><p><em>Mac</em> <strong data-k="mac">mini</strong> <small>このチャット中のほかの作業も含めた、Mac全体の状況です。</small></p></div>
+  </div>
+  <svg class="over" id="cause-him" aria-hidden="true"></svg>
+</section>
+
+<section id="changed" data-ground="sun" data-splash="mine" aria-labelledby="changed-title">
+  <div class="wrap changed-say"><h2 id="changed-title">新しいモデルを自分の作業で確かめる。</h2><p class="lead">あるモデルを初めて使う前後で、同じプロジェクトのチャットを比較します。比べるのはトークン数、作業時間、失敗したツール呼び出し、やり直し回数です。件数が少なすぎて判断できないときは、その旨を表示します。作業内容は同一ではなく、推論レベルなどほかに変わった点も併記します。</p></div>
+  <div class="wrap changed-words"><p class="changed-answer" role="status" data-say="一般的なチャットではトークン使用量が#%減りました。" data-few="少なすぎて判断できません。新しいモデルのチャットは4件で、それぞれ10件必要です。">一般的なチャットではトークン使用量が24%減りました。</p><p class="small changed-year">同じ作業内容ではありません。</p><div class="seg changed-many" role="group" aria-label="Opus 5.5"><button type="button" aria-pressed="true">221件のチャット</button><button type="button" aria-pressed="false">4件のチャット</button></div></div>
+  <div class="scale">
+    <canvas id="changed-piles" aria-hidden="true"></canvas>
+    <p class="read" data-side="before" aria-hidden="true"><b></b><span>1チャットあたりのトークン<br>（導入前）</span></p><p class="read" data-side="after" aria-hidden="true"><b></b><span>1チャットあたりのトークン<br>（Opus 5.5）</span></p>
+    <p class="sr" id="changed-told"></p>
+  </div>
+  <div class="changed-review">
+    <div class="changed-ask"><h3>エージェントに振り返りを頼む。</h3><p class="lead">1か月分の作業を見直し、試してみる価値のある点を提案します。</p></div>
+    <div class="finding">
+      <p class="small">Claude・17:22</p>
+      <h4>5つの小さな作業で<br><b>39M</b>トークンを使いました。</h4>
+      <p>試すこと：こうした作業にはより小さいモデルを使う。</p>
+      <div class="chips" role="group" aria-label="回答"><button type="button" data-say="agreed" aria-pressed="false">同意</button><button type="button" data-say="not" aria-pressed="false">参考にならない</button></div>
+    </div>
+    <ol class="proof" aria-label="対象となるチャット">
+      <li style="--v:12.1;--c:var(--renders);--on:#fff"><i></i><p><b>ファイル名に日付を付ける</b> <em>12.1M</em> <span>Opus 5.5、推論レベル：高</span></p></li>
+      <li style="--v:13.5;--c:var(--website);--on:var(--on-website)"><i></i><p><b>リンクをすべて確認する</b> <em>13.5M</em> <span>Opus 5.5、推論レベル：高</span></p></li>
+      <li style="--v:3.2;--c:var(--renders);--on:#fff"><i></i><p><b>ファイル名に日付を付ける</b> <em>3.2M</em></p></li>
+      <li style="--v:7.2;--c:var(--website);--on:var(--on-website)"><i></i><p><b>リンクをすべて確認する</b> <em>7.2M</em> <span>Opus 5.5、推論レベル：高</span></p></li>
+      <li style="--v:3.1;--c:var(--website);--on:var(--on-website)"><i></i><p><b>トップページをわかりやすい言葉に書き直す</b> <em>3.1M</em></p></li>
+    </ol>
+  </div>
+  <svg class="over" id="changed-him" aria-hidden="true"></svg>
+</section>
+
+<section id="usage" data-ground="paper" aria-labelledby="usage-title">
+  <div class="wrap usage-head">
+    <div><h2 id="usage-title">トークンの使い道。</h2><p class="lead">各プロジェクトの消費量と、新しいモデルによる変化を確認できます。</p></div>
+    <div class="seg usage-span" role="group" aria-label="期間">
+      <button type="button" data-span="week" aria-pressed="false">7日間</button><button type="button" data-span="year" aria-pressed="true">12か月</button>
+    </div>
+  </div>
+  <div class="usage-page">
+      <div class="usage-left">
+        <div class="usage-figure"><p class="big" id="usage-sum">9.7B</p><p id="usage-when">1,427件のチャット · 1月〜12月</p></div>
+        <div class="seg usage-cuts" role="group" aria-label="分類">
+          <button type="button" data-cut="project" aria-pressed="true">プロジェクト</button><button type="button" data-cut="model" aria-pressed="false">モデル</button><button type="button" data-cut="effort" aria-pressed="false">推論レベル</button><button type="button" data-cut="provider" aria-pressed="false">プロバイダ</button><button type="button" data-cut="account" aria-pressed="false">アカウント</button><button type="button" data-cut="mac" aria-pressed="false">Mac</button>
+        </div>
+        <ul id="usage-rows">
+          <li class="plain"><i class="dot" style="--c:var(--recipes)"></i><strong>レシピ</strong><b>2.9B</b></li>
+          <li class="plain"><i class="dot" style="--c:var(--website)"></i><strong>Webサイト</strong><b>2.4B</b></li>
+          <li class="plain"><i class="dot" style="--c:var(--weather)"></i><strong>天気</strong><b>2.4B</b></li>
+          <li class="plain"><i class="dot" style="--c:var(--renders)"></i><strong>レンダリング</strong><b>2.1B</b></li>
+        </ul>
+      </div>
+      <div class="usage-right">
+        <div class="usage-shapes">
+          <div class="seg quiet" role="group" aria-label="グラフの種類">
+            <button type="button" data-shape="bars" aria-pressed="true" aria-label="棒グラフ"><svg viewBox="0 0 22 18" aria-hidden="true"><path d="M4 15V9M11 15V3M18 15V7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button><button type="button" data-shape="line" aria-pressed="false" aria-label="折れ線"><svg viewBox="0 0 22 18" aria-hidden="true"><path d="M2 12c3 0 3-8 6-8s3 10 6 10 3-7 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" data-shape="sum" aria-pressed="false" aria-label="累計"><svg viewBox="0 0 22 18" aria-hidden="true"><path d="M2 15c5 0 6-4 9-5s4-6 9-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          </div>
+          <button type="button" id="usage-replay" class="round" aria-label="リプレイ"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 9.2A8.6 8.6 0 1 1 3.4 13M4 4.6v4.8h4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.2 8.8v6.4l5-3.2z" fill="currentColor"/></svg></button>
+        </div>
+        <svg id="usage-graph" role="slider" tabindex="0" aria-label="トークン数の推移" aria-valuemin="0" aria-valuemax="12" aria-valuenow="12"></svg>
+      </div>
+  </div>
+  <script type="application/json" id="usage-words">{"chats": "チャット", "price": "API換算額", "first": "Opus 5.5の初回使用", "efforts": ["高", "中", "低"], "macs": ["Pro", "mini", "Air"]}</script>
+</section>
+
+<section id="replay" data-ground="black" aria-labelledby="replay-title">
+  <div class="wrap replay-top">
+    <h2 id="replay-title">チャットや1週間をリプレイ</h2>
+    <div><p class="lead">ワンクリックでチャットや使用状況のグラフをループアニメーションまたは静止画として保存したり、共有シートを開いたりできます。利用枠がリセットに向けて増えていく様子や、記録された計測値からトークン数、サブエージェント、換算額が積み上がる様子を見返せます。</p>
+      <button type="button" class="replay-again">もう一度再生</button></div>
+  </div>
+  <ul class="replay-cards" aria-hidden="true">
+    <li><picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/replay-limit.png"><img src="../media/replay-limit.gif" width="960" height="540" alt="" loading="lazy" decoding="async"></picture></li>
+    <li><picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/replay-flow.png"><img src="../media/replay-flow.gif" width="960" height="540" alt="" loading="lazy" decoding="async"></picture></li>
+    <li><picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/replay-tokens.png"><img src="../media/replay-tokens.gif" width="960" height="540" alt="" loading="lazy" decoding="async"></picture></li>
+  </ul>
+  <div class="wrap replay-small"><p class="small">会話の内容はもちろん、チャット名、プロジェクト名、アカウント名、人名、Mac名はいっさい表示されません。</p><p class="small">どのエージェントでも<code>MacAgentHelper replay</code>で作成し、返答に表示できます。</p></div>
+</section>
+
+<section id="activity" data-ground="paper" aria-labelledby="activity-title">
+  <div class="wrap activity-top">
+    <div><h2 id="activity-title">1年間のアクティビティ</h2><p class="lead" id="activity-note">公開API料金で換算した目安です。契約プランの請求額とは別です。</p></div>
+    <div class="seg activity-by" role="group" aria-label="1年間のアクティビティ"><button type="button" data-by="tokens" aria-pressed="false">トークン</button><button type="button" data-by="cost" aria-pressed="true">API換算額</button><button type="button" data-by="chats" aria-pressed="false">チャット</button></div>
+  </div>
+  <div class="wrap activity-sums"><p class="big" id="activity-sum">$6,199</p><ul id="activity-facts"><li>API換算額</li></ul></div>
+  <div class="activity-slide"><div class="activity-stage"><svg id="activity-grid" role="slider" tabindex="0" aria-label="1年間のアクティビティ" aria-valuemin="0" aria-valuemax="361" aria-valuenow="361"></svg><p class="activity-tip" aria-hidden="true"></p></div></div>
+  <div class="wrap activity-key"><p class="small" aria-hidden="true">少<i></i><i></i><i></i><i></i><i></i>多</p></div>
+</section>
+
+<section id="ask" data-ground="mint" data-splash="mine" aria-labelledby="ask-title">
+  <div class="wrap">
+    <h2 id="ask-title">どのエージェントからも問い合わせ可能</h2>
+    <p class="lead">アプリが入ったMacなら、コマンド1つでどのエージェントにも答えを返します。以前同じ作業をしたか、どう終わったかを追加済みのMacに尋ねます。最新の計測値から、残り枠が最も多いアカウントや余裕のあるMacもわかります。出力はテキストまたはJSON形式で、数値データはJSON LinesやSQLiteとして書き出せます。</p>
+    <div class="asks chips row" role="group" aria-labelledby="ask-title"><button type="button" aria-pressed="true">余裕があるMacは？</button><button type="button" aria-pressed="false">以前にもやったか？</button><button type="button" aria-pressed="false">残り枠が一番多いアカウントは？</button></div>
+  </div>
+  <div class="desk"></div>
+  <div class="replies">
+    <div class="reply"><p class="cmd"><img src="../media/antigravity.webp" width="26" height="26" alt="Antigravity"><code>MacAgentHelper fit --disk 60GB</code></p><p class="ans">miniには60 GBの空きがあります。</p><p class="why"><span data-mac="pro">Proの空きは20 GBだけです。</span> <span data-mac="air">Airはオフラインです。</span></p></div>
+    <div class="reply"><p class="cmd"><img src="../media/claude.webp" width="26" height="26" alt="Claude"><code>MacAgentHelper history before '署名証明書'</code></p><p class="ans">はい、4月14日にあります。</p><p class="why">再起動後にキーチェーンを一度ロック解除すれば、読み込めます。</p></div>
+    <div class="reply"><p class="cmd"><img src="../media/codex.webp" width="26" height="26" alt="Codex"><code>MacAgentHelper show limits</code></p><p class="ans">個人の残りは59%です。</p><p class="why">水曜日にリセットされます。このペースだと約43%が未使用のまま残ります。</p></div>
+  </div>
+  <p class="sr" id="ask-said" aria-live="polite"></p>
+  <svg class="over" id="ask-stage" aria-hidden="true" data-names="Air / mini / Pro"></svg>
+</section>
+
+<section id="carry" data-ground="paper" aria-labelledby="carry-title">
+  <div class="wrap">
+    <div class="carry-one"><h2 id="carry-title">指示ではなく、情報を</h2><p class="lead">このアプリがエージェントを起動したり、指示したり、停止したりすることは一切ありません。Claude Code、Codex、T3 Codeや自作スクリプトをそのまま使えます。アカウントとMacを十分に活かすために必要な事実だけを届けます。</p></div>
+    <div class="carry-stage" aria-hidden="true"><svg class="over" id="carry-scene"></svg></div>
+    <div class="carry-two"><h2>あなたのMac上で、あなたのSSH経由で</h2>
+      <div><p>Mac Agent Helperにはトラッキングも解析も含まれていません。別のMacを検索すると一致した抜粋がSSH経由で送信され、オンラインのコーディングエージェントに返された抜粋はそのエージェントのプロバイダにも見られます。任意のバックアップは、伏せ字なしのチャット全文共有とは別機能です。全文共有には双方のMacでの同意が必要で、共有を停止しても既存のコピーはそのまま残ります。</p>
+      <p>サインイン済みのコマンドラインツールはプロンプトを送らずに利用枠を確認します。また、チャットに含まれる秘密情報は検索インデックスに入る可能性があります。</p></div></div>
+  </div>
+</section>
+
+<section id="idle" data-ground="paper" aria-labelledby="idle-title">
+  <div class="wrap idle-lay">
+    <div class="idle-say"><h2 id="idle-title">バックグラウンド実行</h2>
+      <p class="lead">メニューを閉じている間もヘルパーが確認を続けます。バッテリー駆動中やMacが高温のときは確認頻度を抑えます。</p>
+      <p class="lead">ウインドウを閉じた状態では、アプリとヘルパーを合わせて8分間のプロセッサ使用時間は約1秒でした。</p></div>
+    <figure class="idle-show"><div class="idle-stage"><svg id="idle-him" class="over" aria-hidden="true"></svg><ul><li style="--v:17.7"><b>18 MB</b><i></i><span>ウインドウを開く前</span></li><li style="--v:66.8"><b>67 MB</b><i></i><span>監視の実行中</span></li><li style="--v:46.3"><b>46 MB</b><i></i><span>ウインドウを閉じてから13分後</span></li></ul></div>
+      <figcaption class="small">アプリとヘルパーを合わせたメモリ使用量。2026年12月29日にMacBook Airで計測した1回の結果。</figcaption></figure>
+    <p class="small idle-but">これらの数値は最終版ではなく、以前のテストビルドで計測したものです。大量の履歴を読み込む場合ははるかに多く消費します。別の使用中のMacでウインドウを開いたまま1分間を2回計測したところ、メモリは108 MBと118 MB、プロセッサは1コアの47%と24%でした。</p>
+  </div>
+</section>
+
+<section id="extras" data-ground="night" data-splash="mine" aria-labelledby="extras-title">
+  <div class="scene"><svg class="over" id="extras-scene" aria-hidden="true"></svg></div>
+  <div class="film" data-once data-piece="awake" hidden></div>
+  <div class="film" data-once data-piece="speed" hidden></div>
+  <div class="film" data-once data-piece="vpn" hidden></div>
+  <div class="wrap">
+    <h2 id="extras-title">メニューバーの便利な補助機能</h2>
+    <div class="sky" role="group" aria-labelledby="extras-title">
+      <button type="button" data-x="awake" aria-pressed="true"><svg viewBox="0 0 120 84" aria-hidden="true"><path class="tie" d="M34 32L42 68H74L82 32ZM81 38L98 42L94 56L77 58"/><path class="lit" pathLength="1" d="M34 32L42 68H74L82 32ZM81 38L98 42L94 56L77 58"/><circle cx="34" cy="32" r="4.6" style="--i:0"/><circle cx="42" cy="68" r="3.6" style="--i:1"/><circle cx="74" cy="68" r="3.6" style="--i:2"/><circle cx="82" cy="32" r="4.6" style="--i:3"/><circle cx="98" cy="42" r="3.2" style="--i:4"/><circle cx="94" cy="56" r="3.2" style="--i:5"/><circle cx="49" cy="17" r="2.6" style="--i:6"/><circle cx="58" cy="7" r="3.4" style="--i:7"/><circle cx="68" cy="18" r="2.4" style="--i:8"/></svg><span>スリープ防止</span></button>
+      <button type="button" data-x="speed" aria-pressed="false"><svg viewBox="0 0 120 84" aria-hidden="true"><path class="tie" d="M20 66L27 41L47 26L73 26L93 41L100 66M60 66L81 44"/><path class="lit" pathLength="1" d="M20 66L27 41L47 26L73 26L93 41L100 66M60 66L81 44"/><circle cx="20" cy="66" r="4.4" style="--i:0"/><circle cx="27" cy="41" r="3" style="--i:1"/><circle cx="47" cy="26" r="3.6" style="--i:2"/><circle cx="73" cy="26" r="3" style="--i:3"/><circle cx="93" cy="41" r="3.6" style="--i:4"/><circle cx="100" cy="66" r="4.4" style="--i:5"/><circle cx="60" cy="66" r="5" style="--i:6"/><circle cx="81" cy="44" r="3" style="--i:7"/></svg><span>速度テスト</span></button>
+      <button type="button" data-x="vpn" aria-pressed="false"><svg viewBox="0 0 120 84" aria-hidden="true"><path class="tie" d="M60 8L89 19L86 49L60 76L34 49L31 19ZM47 41L57 51L74 31"/><path class="lit" pathLength="1" d="M60 8L89 19L86 49L60 76L34 49L31 19ZM47 41L57 51L74 31"/><circle cx="60" cy="8" r="4.6" style="--i:0"/><circle cx="89" cy="19" r="3.4" style="--i:1"/><circle cx="86" cy="49" r="3" style="--i:2"/><circle cx="60" cy="76" r="4.6" style="--i:3"/><circle cx="34" cy="49" r="3" style="--i:4"/><circle cx="31" cy="19" r="3.4" style="--i:5"/><circle cx="47" cy="41" r="2.8" style="--i:6"/><circle cx="57" cy="51" r="3.4" style="--i:7"/><circle cx="74" cy="31" r="2.8" style="--i:8"/></svg><span>VPN</span></button>
+    </div>
+    <div class="told" aria-live="polite"><p class="lead" data-x="awake">長時間の作業中にMacがスリープしないようにします。</p><p class="lead" data-x="speed" hidden>インターネットの下り・上りの通信速度を確認できます。</p><p class="lead" data-x="vpn" hidden>ヨーロッパからAI機能の提供開始を確認したいときは？</p><p class="small" data-x="vpn" hidden>許可されている範囲で、選んだエージェントの通信を自分のVPN経由にできます。利用可能かどうかは、引き続きプロバイダとアカウントによって決まります。</p></div>
+  </div>
+</section>
+
+<section id="get" data-ground="day" aria-labelledby="get-title">
+  <div id="get-scene">
+    <svg id="get-bar" class="over" aria-hidden="true" data-menus="Finder / ファイル / 編集 / 表示 / 移動 / ウインドウ / ヘルプ"></svg>
+    <button id="get-icon" type="button" aria-label="Mac Agent Helper" aria-expanded="true" aria-controls="get-panel"></button>
+    <div id="get-panel" role="group" aria-labelledby="get-today">
+      <p class="get-head"><span class="get-seg" aria-hidden="true"><b>アカウント別</b><span>Mac別</span></span><span id="get-week" data-days="#日後にリセット">1週間の使用率</span></p>
+      <ul>
+        <li data-days="2" style="--v:41%;--c:var(--get-rust)"><img src="../media/claude.webp" width="24" height="24" alt=""><span>個人</span><i></i><b>41%</b></li>
+        <li data-days="4" style="--v:62%;--c:var(--get-claude)"><img src="../media/claude.webp" width="24" height="24" alt=""><span>仕事</span><i></i><b>62%</b></li>
+        <li data-days="6" style="--v:49%;--c:var(--codex)"><img src="../media/codex.webp" width="24" height="24" alt=""><span>Codex</span><i></i><b>49%</b></li>
+      </ul>
+      <p id="get-today"><b>今日のチャット18件</b> · 4件稼働中</p>
+    </div>
+  </div>
+  <div class="wrap">
+    <h2 id="get-title">Mac Agent Helper</h2>
+    <p class="lead">無料・オープンソース、Apple siliconおよびmacOS 26以降に対応。</p>
+    <p class="actions" data-ready hidden><a class="pill main" data-get="download" href="https://github.com/amargandhi/mac-agent-helper/releases/latest/download/Mac-Agent-Helper.dmg">ダウンロード</a><a class="pill" data-get="repository" href="https://github.com/amargandhi/mac-agent-helper">GitHubで見る</a></p>
+    <p class="actions get-soon" data-soon hidden><b class="pill">近日公開</b></p>
+    <details id="get-stays"><summary><span>アカウント不要、運営サーバーなし、トラッキングなし。<u>読み込む内容と保存場所。</u></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="get-about">
+        <div class="get-short">
+          <p>クラッシュレポートも送信されません。</p>
+          <p>履歴を検索したエージェントには、過去のチャットの短い抜粋が渡されます。そのエージェントの開発元は、エージェントが読むほかの情報と同様にそれらを受け取ります。</p>
+          <p>チャットの保存、VPN、iCloudステータスは、自分でオンにするまでオフのままです。チャット全文のコピーも、双方のMacで自分でオンにするまでオフです。</p>
+        </div>
+        <div class="get-more">
+          <details><summary><span>あなたのMac上で読み込むもの</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+            <ul>
+              <li>Claude Code、Codex、Antigravityなどのコーディングツールが各自のフォルダに保存しているチャットと利用記録。</li>
+              <li>Claudeデスクトップアプリからは、チャット番号とフォルダ名のみを読み込みます。どのアカウントのチャットかを判別するためです。過去の利用枠を読み込む場合は、同アプリとCodexBarが保持している過去の利用枠記録も読み込みます。</li>
+              <li>アカウント名、プラン、利用枠。すでに導入されている<code>claude</code>、<code>codex</code>、<code>agy</code>の各コマンドに問い合わせますが、プロンプトは送信しません。</li>
+              <li>稼働中のエージェント、プロセッサ、メモリ、ドライブ、ディスプレイ、ネットワーク、電源の状態。</li>
+              <li>以前の設定を探す目的で、エージェントの指示ファイル、スキル、設定ファイル。</li>
+            </ul>
+            <p>サインイン済みのコマンドラインツールはプロンプトを送らずに利用枠を確認します。また、チャットに含まれる秘密情報は検索インデックスに入る可能性があります。</p>
+            <p>macOSがローカルネットワークや、あなたが選んだフォルダ・ドライブへのアクセス許可を求めることがあります。不要なものは拒否してください。</p>
+</div></details>
+          <details><summary><span>あなたのMac上に保存するもの</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+            <p>設定、計測値、振り返り、チャット内の語句の検索インデックスは<code>~/Library/Application Support/AgentHelper</code>に保存されます。バックアップをオフにしていても、ローカルのインデックスには読める形のプロンプトと応答がMac上に保持されます。エージェントが「あなたが依頼した内容」として記録したものも、期限なくそこに残ります。</p>
+            <p>バックアップは初期状態でオフです。バックアップ先ドライブがオフラインのときは、別のMacを経由して中継する設定も選べます。</p>
+            <p>指定したドライブがオフラインの間、コピーはこのMac上で待機します。クラウドフォルダを使う場合、その提供元にもコピーが保存されます。その際はアプリが警告します。</p>
+            <p>保存する範囲は選べます。「すべて」は添付ファイルや貼り付けたテキスト、その中に含まれるパスワードも含め、ファイルをそのまま保存します。「コア」と「ライト」は認識できたログイン情報やキーを除外しますが、取りこぼすことがあります。画像は、除外設定にしない限りどのレベルでも保存されます。</p>
+            <p>VPNファイルのキーとiCloudステータス用のキーは、キーチェーンに保存されます。</p>
+</div></details>
+          <details><summary><span>ほかのMacへ送られるもの</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+            <p>あなたが追加したMacにのみ、あなたのSSH経由で送られます。</p>
+            <ul>
+              <li>あなたやエージェントが以前の作業を検索すると、検索語が追加済みのすべてのMacに送られます。特定のMacを指定した検索はそのMacだけに送られます。チャットのタイトルと短い抜粋が返り、どちらの側にも保存されません。</li>
+              <li>アプリ上で別のMacのチャットを見るときに送られるチャットタイトル。</li>
+              <li>計測値、利用枠、トークン数、アカウント名・プロジェクト名・ドライブ名、チャットに付けた名前、エージェントからの報告や確認内容。</li>
+              <li>伏せ字なしのチャット全文の共有は初期状態でオフの別オプションで、有効にするには双方のMacで人が操作する必要があり、無効にしても既存のコピーはそのまま残ります。</li>
+              <li>iCloudステータスがオンのときのみ：そのキーと、双方のMacが同じApple Accountを使っているかを示すコード。</li>
+            </ul>
+</div></details>
+          <details><summary><span>Macの外へ出るもの</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+
+            <ul>
+              <li>追加するMacや追加済みのMacを探す際、SSHを許可しているMacのローカルネットワーク探索と、SSH設定に記載された接続先への到達確認。</li>
+              <li><code>raw.githubusercontent.com</code>上のLiteLLMプロジェクトと<code>models.dev</code>から取得する2つの公開料金表。あなたに関する情報は送信しません。この取得はオフにできます。</li>
+              <li>アプリの新しいバージョンがないかのGitHub上での確認と、アップデート時のダウンロード。あなたに関する情報は送信しません。確認はオフにできます。</li>
+              <li><code>claude</code>、<code>codex</code>、<code>agy</code>は、通常どおりそれぞれの開発元と通信します。</li>
+              <li>VPNがオンのとき、またはテスト時のみ：あなたが選んだVPNサーバー、およびIPアドレスと国を確認するための<code>cloudflare.com</code>、各開発元のサイト、さらにテスト時はあなたが選んだWebサイトへの短いリクエスト。</li>
+              <li>あなたが実行したときのみ：Appleのサーバーを使うmacOS標準ツールでのインターネット速度テスト、および<code>MacAgentHelper can</code>による<code>github.com</code>への接続テスト。</li>
+              <li>オンにしたときのみ：iCloudステータス。各Macについての小さなメモを暗号化してからあなたのiCloud Driveに置きます。</li>
+              <li>GitHub公式の<code>gh</code>コマンドを使っている場合：1日1回、およびあなたやエージェントからの要求時に、チャットで作業したリポジトリや問い合わせ対象のリポジトリであなたのアカウントに何ができるかをGitHubに確認します。その際、そのコマンド自身のサインイン情報を使ってリポジトリ名を送信します（アプリがそのサインイン情報を読むことはありません）。チャットの成果を確認するときは、関連するプルリクエストも照会します。</li>
+            </ul>
+            <p>ほかのWebページを開くときと同様、接続先のWebサーバーにはあなたのIPアドレスが見えます。</p>
+</div></details>
+          <details><summary><span>エージェントの許可範囲</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+            <p>エージェントに許可する操作は「設定」で選べます。これはヘルパーが守るルールであって壁ではありません。あなたの権限で動くプログラムは、それ自体でファイルの読み書きができます。</p>
+</div></details>
+          <details><summary><span>取り除く方法</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+            <p>各Macで、この順番に行います。</p>
+            <p>「設定」で移動済みのチャットを元に戻し、「設定」→「エージェント」でエージェント向けに追加した項目を削除してから、「設定」→「一般」→「取り除く」（人の操作のみ）を選びます。これでアプリ、バックグラウンドヘルパー、コマンドが削除されます。2つ目のボタンで、設定、計測値、検索インデックスをゴミ箱へ移動できます。チャット本体、保存済みチャット、共有コピー、ドライブ待機中のコピー、キーチェーンのキーは残ります。</p>
+</div></details>
+        </div>
+      </div>
+    </details>
+  </div>
+  <svg id="get-hills" aria-hidden="true"></svg>
+</section>
+</main>
+<footer class="end"><div class="wrap"><p>制作：@amargandhi</p><p>Anthropic、OpenAI、Google、Appleによる制作・審査・推奨を受けたものではありません。Claude、Codex、Antigravity、Macなどの名称は各所有者に帰属し、このアプリが対応する対象を示すためにのみ使用しています。ここにあるチャット、アカウント、数値はすべてサンプルです。</p><p class="end-at">amargandhi.github.io/mac-agent-helper</p></div></footer>
+</body>
+</html>

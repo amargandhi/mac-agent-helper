@@ -8,6 +8,7 @@
 import { Mah, Spring, toy, clamp, mix, n, el, quiet, chance, sharp, colour, themed } from '../kit/mah.js';
 import enter from '../kit/enter.js';
 import year from '../kit/year.js';
+import { t as word } from '../kit/words.js';
 
 const G = 3200, SIDES = ['before', 'after'];
 /* Tokens in a typical chat: the middle one of a month before and a month after the first use of the model, in the same projects, as `MacAgentHelper show change` does it. */
@@ -113,7 +114,7 @@ export default section => {
   /* ---- the review: its five chats are one stack, each as high as its tokens. The chats and their figures are the most expensive ones of that name in the example year, by Claude, after the new model.
      They tumble out of the pile on the plank, the finding counts what lands, and he comes down after them. Here they only fly, give under his weight and grow small. */
   const sumE = $('h4 b'), count = new Spring(0, .26, 1), used = new Map();
-  const cards = [...proof.children].map((e, i) => { const text = e.children[1], title = text.children[0].textContent, nth = used.get(title) || 0; used.set(title, nth + 1); const v = SPAN[1].filter(c => c.a == 'claude' && c.title == title).sort((a, b) => b.tokens - a.tokens)[nth].tokens;
+  const cards = [...proof.children].map((e, i) => { const text = e.children[1], title = text.children[0].textContent, nth = used.get(title) || 0; used.set(title, nth + 1); const v = SPAN[1].filter(c => c.a == 'claude' && word(c.title) == title).sort((a, b) => b.tokens - a.tokens)[nth].tokens;
     text.children[1].textContent = say(v); e.style.setProperty('--v', v.toFixed(2)); return { e, i, v, box: e.children[0], text, more: [...text.children].slice(1), k: new Spring(1, .3, .42), dy: new Spring(0, .24, .4), nudge: new Spring(0, .26, .5), state: 'off', X: 0, Y: 0, w: 1, h: 1, small: 1, was: '' }; });
   const SUM = cards.reduce((s, q) => s + q.v, 0), tell = v => { const s = Math.round(v) + 'M'; if (sumE.textContent != s) sumE.textContent = s; }; tell(SUM);
   let agreed = false, busy = false, came = false, off_ = false; // off_: he has gone behind the stack, because he is to be seen in the next section now
@@ -196,7 +197,7 @@ export default section => {
   cards.forEach(q => q.e.addEventListener('click', () => { if (q.state != 'home' || quiet.matches) return; q.k.speed -= 2.6 * Math.min(1, 90 / q.h); q.nudge.speed += 150; if (state != 'row' || busy || mah.air || off_) return; mah.drop(); settle(); busy = true; mah.look(0, 13, .1); mah.cue(60, () => jump(52, { wait: 60, press: 2.4, land: () => mah.cue(300, rest) })); }));
 
   /* ---- enough chats, or four. Four: the new pile is one block, the plank stays level, he looks to both sides and says so. */
-  const sizes = [...section.querySelectorAll('.changed-many button')]; sizes[0].textContent = SPAN[1].length + sizes[1].textContent.slice(1); sizes.forEach((b, i) => b.addEventListener('click', () => {
+  const sizes = [...section.querySelectorAll('.changed-many button')]; sizes[0].textContent = word('{n} chats', { n: SPAN[1].length }); sizes.forEach((b, i) => b.addEventListener('click', () => {
     if (few == !!i) return; few = !!i; sizes.forEach(q => q.setAttribute('aria-pressed', q == b)); done = true; answered.classList.remove('here'); section.classList.toggle('changed-few', few); reads[1].on = false; reads[1].e.classList.remove('here'); const fresh = slots()[1].map(s => Object.assign(make(1, s), { state: 'set', vh: 260 * k })); blocks = blocks.filter(q => q.side == 0).concat(fresh); queue = []; clumps = []; sent = tipped = true; free = false; if (!blocks.some(q => q.side == 0)) place(); hopAll(150 * k); w += few ? .9 : -.9; poke(); verdict();
     if (state == 'calm' && !mah.air && !quiet.matches) { mah.drop(); settle(); if (few) { mah.look(-15, -3); mah.cue(480, () => mah.look(15, -3)); mah.cue(960, () => { mah.look(0, 0); mah.rot.go(7, .24, .6); }); mah.cue(1250, () => mah.rot.go(0, .3)); glance = t + 5; } }
     if (quiet.matches) { a = want(); w = 0; for (const j of [0, 1]) { readAt(j, 1); reads[j].y.set(reads[j].to ?? 0); } draw(); } setTimeout(() => answered.classList.add('here'), quiet.matches ? 0 : 420);

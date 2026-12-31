@@ -2,6 +2,7 @@
 import { Mah, Spring, toy, el, clamp, n, quiet } from '../kit/mah.js';
 import { macBook, macMini } from '../kit/props.js';
 import { late } from '../kit/enter.js';
+import { t as say, order } from '../kit/words.js';
 
 export default section => {
   const $ = s => section.querySelector(s), macs = $('#record-macs svg'), svg = $('#record-him'), body = $('#record-list tbody'), heads = [...section.querySelectorAll('#record-list thead th')], rows = [...body.rows]; svg.replaceChildren();
@@ -26,10 +27,10 @@ export default section => {
   function film() { if (busy || !left) return; busy = true; seated = true; shake(0); mah.cue(560, () => goto(1, () => { shake(1); mah.cue(560, () => goto(2, () => { shake(2, () => { busy = false; }); mah.cue(500, () => { mah.look(-14, 13); mah.cue(700, () => mah.look(0, 0)); }); })); })); }
 
   /* ---- sorting */
-  const value = (r, i) => { const t = r.cells[i].textContent.trim(), v = parseFloat(t); return heads[i].classList.contains('n') ? v : ['High', 'Medium', 'Low', ''].includes(t) && i == 2 ? { High: 3, Medium: 2, Low: 1, '': 0 }[t] : t.toLowerCase(); };
+  const value = (r, i) => { const t = r.cells[i].textContent.trim(), v = parseFloat(t); return heads[i].classList.contains('n') ? v : i == 2 ? { [say('High')]: 3, [say('Medium')]: 2, [say('Low')]: 1, '': 0 }[t] : t.toLowerCase(); };
   function sort(i) {
     const th = heads[i], most = i == 2 || heads[i].classList.contains('n'), was = th.getAttribute('aria-sort'), dir = was ? was == 'ascending' ? 'descending' : 'ascending' : most ? 'descending' : 'ascending', s = dir == 'ascending' ? 1 : -1;
-    heads.forEach(h => h.removeAttribute('aria-sort')); th.setAttribute('aria-sort', dir); th.closest('table').dataset.by = 'xmetcaphr'[i]; const old = new Map(rows.map(r => [r, r.offsetTop])), next = [...rows].sort((a, b) => { const x = value(a, i), y = value(b, i); return x < y ? -s : x > y ? s : rows.indexOf(a) - rows.indexOf(b); });
+    heads.forEach(h => h.removeAttribute('aria-sort')); th.setAttribute('aria-sort', dir); th.closest('table').dataset.by = 'xmetcaphr'[i]; const old = new Map(rows.map(r => [r, r.offsetTop])), next = [...rows].sort((a, b) => { const x = value(a, i), y = value(b, i); return s * (typeof x == 'string' ? order(x, y) : x - y) || rows.indexOf(a) - rows.indexOf(b); });
     const run = () => { rows.forEach(r => r.classList.remove('waits')); body.append(...next); if (quiet.matches || !body.animate) return; next.forEach((r, j) => { const d = old.get(r) - r.offsetTop; if (d) r.animate([{ transform: `translateY(${d}px)` }, { transform: 'none' }], { duration: 460, delay: j * 18, fill: 'backwards', easing: 'cubic-bezier(.3,1.25,.5,1)' }); }); };
     if (quiet.matches || busy) return run(); mah.drop(); mah.air = null; seated = false; on = th; big.go(Math.min(full, .29)); mah.hop(() => bed(th).x, () => bed(th).y, { h: 80, T: .4, wait: 60, land: () => { run(); mah.look(0, 14); mah.cue(520, () => mah.look(0, 0)); } });
   }

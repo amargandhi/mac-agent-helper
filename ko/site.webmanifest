@@ -1,0 +1,41 @@
+{
+  "id": "./",
+  "name": "Mac Agent Helper",
+  "short_name": "Agent Helper",
+  "description": "Mac Agent Helper는 한 대 또는 여러 대의 Mac에서 AI 계정 한도, 주간 초기화 시점, 로컬 대화 검색을 Mac 메뉴 막대에 모아 보여 줍니다.",
+  "lang": "ko",
+  "start_url": "./",
+  "scope": "./",
+  "display": "browser",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "categories": [
+    "developer",
+    "productivity",
+    "utilities"
+  ],
+  "icons": [
+    {
+      "src": "../media/icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "../media/icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    },
+    {
+      "src": "../media/icon-mask-512.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "maskable"
+    },
+    {
+      "src": "../media/mask.svg",
+      "sizes": "any",
+      "type": "image/svg+xml",
+      "purpose": "monochrome"
+    }
+  ]
+}

@@ -5,6 +5,7 @@
 import { Mah, Spring, el, toy, clamp, mix, n, quiet } from '../kit/mah.js';
 import { late } from '../kit/enter.js';
 import year from '../kit/year.js';
+import { local, here } from '../kit/words.js';
 
 const PULL = 3200, soft = p => p * p * (3 - 2 * p);
 
@@ -25,7 +26,7 @@ export default section => {
   el('path', { class: 'line', 'stroke-width': 3, d: 'M-15 -10.500H12A6 6 0 0 1 18 -4.500V4.500A6 6 0 0 1 12 10.500H-15A6 6 0 0 1 -21 4.500V-4.500A6 6 0 0 1 -15 -10.500Z' }, battery.g); el('rect', { class: 'full', x: 20.5, y: -3.5, width: 3, height: 7, rx: 1.5 }, battery.g);
   const cell = el('rect', { class: 'full', x: -17, y: -6.5, height: 13, rx: 2.8 }, battery.g), charge = new Spring(.72, .5, 1), hour = el('text', { y: 8 }, clock.g); let told = '';
   const signs = [moon, wifi, battery, find, control, clock];
-  const time = () => { const d = new Date(), f = o => d.toLocaleString('en-GB', o), t = f({ hour: '2-digit', minute: '2-digit' }), all = W < 760 ? t : `${f({ weekday: 'short' })} ${d.getDate()} ${f({ month: 'short' })}  ${t}`; if (all == told) return false; told = all; hour.textContent = all; return true; };
+  const time = () => { const d = new Date(), f = o => d.toLocaleString('en-GB', o), t = f({ hour: '2-digit', minute: '2-digit' }), all = W < 760 ? t : local ? `${here({ weekday: 'short', day: 'numeric', month: 'short' }, d)}  ${t}` : `${f({ weekday: 'short' })} ${d.getDate()} ${f({ month: 'short' })}  ${t}`; if (all == told) return false; told = all; hour.textContent = all; return true; };
 
   /* ---- the name: letters that feel his weight */
   const words = title.textContent.trim().split(' '); title.setAttribute('aria-label', title.textContent.trim()); title.replaceChildren();

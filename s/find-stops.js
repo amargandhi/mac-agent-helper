@@ -2,14 +2,15 @@
    one block, one chat. The number stands on its heap and he sits on the number you chose, first on the one a person can do something about.
    Touch a heap: he hops over, a chat jumps out of it, and what got it going again stands there. */
 import { Spring, clamp, mix, n, quiet, chance } from '../kit/mah.js';
+import { t as word } from '../kit/words.js';
 const G = 3200, ORDER = ['Going in circles', 'Stopped by error', 'Allowance all used', 'Waiting for you'], TALL = .715, PROJECTS = ['weather', 'recipes', 'website', 'renders'], UNDER = 13, OVER = 11; // TALL: the height of a figure for its font size. UNDER, OVER: the air between heap and number, number and him
 
 export default ({ section, field, mah, all, why, name, tokens, projects, show }) => {
   const r = chance(17), box = document.createElement('div'); box.className = 'find-heaps'; box.setAttribute('role', 'group'); box.setAttribute('aria-label', name); box.hidden = true; field.after(box);
-  const key = document.createElement('p'); key.className = 'find-key'; for (const p of projects) { const k = document.createElement('span'), d = document.createElement('i'); d.className = 'dot'; d.style.background = `var(--${p.c})`; k.append(d, p.name); key.append(k); }
+  const key = document.createElement('p'); key.className = 'find-key'; for (const p of projects) { const k = document.createElement('span'), d = document.createElement('i'); d.className = 'dot'; d.style.background = `var(--${p.c})`; k.append(d, word(p.name)); key.append(k); }
   let w = 0, ground = 0, s = 1, roof = 0, clear = 0, cw = 26, ch = 13, fig = 60, sinking = [], t = 0, at = -1, away = false, down = false, dive = null, theta = 0;
   const api = { on: false }, H = ORDER.map((k, i) => {
-    const e = document.createElement('button'), b = document.createElement('b'), l = document.createElement('span'), mine = all.filter(q => q.c.result == k); e.type = 'button'; l.textContent = k; const m = document.createElement('small'), sum = mine.reduce((t, q) => t + q.c.tokens, 0); m.textContent = `${sum >= 1000 ? (sum / 1000).toFixed(1) + 'B' : Math.round(sum) + 'M'} ${tokens}`; l.append(m); e.append(b, ' ', l); box.append(e); e.onclick = () => choose(i);
+    const e = document.createElement('button'), b = document.createElement('b'), l = document.createElement('span'), mine = all.filter(q => q.c.result == k); e.type = 'button'; l.textContent = word(k); const m = document.createElement('small'), sum = mine.reduce((t, q) => t + q.c.tokens, 0); m.textContent = word('{n} tokens', { n: sum >= 1000 ? (sum / 1000).toFixed(1) + 'B' : Math.round(sum) + 'M' }); l.append(m); e.append(b, ' ', l); box.append(e); e.onclick = () => choose(i);
     e.addEventListener('pointerenter', ev => { if (ev.pointerType == 'mouse' && i != at && api.on && !mah.air) mah.lookAt(H[i].x, seat(i)); }); e.addEventListener('pointerleave', () => { if (!mah.air) mah.look(0, 0, .2); });
     return { k, e, b, mine, x: 0, top: 1, now: 0, got: 0, cells: [], blocks: [], sq: new Spring(1, .3, .42), num: new Spring(1, .3, .4), split: new Spring(0, .1, .9), drop: new Spring(0, .3, .34), y: new Spring(0, .26, .6), chat: mine.find(q => q.c.title == why[k].title && q.c.a == (why[k].by || 'claude')) || mine.find(q => q.c.title == why[k].title) || mine[0] };
   });

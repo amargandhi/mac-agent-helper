@@ -1,0 +1,38 @@
+/* The menu of languages, and what other writing needs. English keeps the look it has. */
+.tongues { position: relative; flex: none; margin-left: -8px }
+.tongues summary { width: 44px; height: 44px; display: grid; place-items: center; border-radius: 50%; cursor: pointer; list-style: none; -webkit-user-select: none; user-select: none; transition: background .2s } .tongues summary::-webkit-details-marker { display: none }
+.tongues svg { width: 21px; height: 21px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linejoin: round } .tongues[open] summary { background: var(--ctl) } @media (hover: hover) { .tongues summary:hover { background: var(--ctl) } }
+.tongues ul { position: absolute; top: calc(100% + 10px); right: 0; min-width: 176px; padding: 6px; border-radius: 16px; background: var(--paper); color: var(--ink); box-shadow: 0 0 0 1px var(--hair), 0 12px 34px #0000002e }
+.tongues a { display: flex; align-items: center; justify-content: space-between; gap: 18px; min-height: 44px; padding: 0 12px; border-radius: 11px; font-size: 16px; font-weight: 500; white-space: nowrap; text-decoration: none } .tongues a[aria-current] { font-weight: 650 } .tongues a[aria-current]::after { content: ""; width: 6px; height: 11px; margin: -3px 3px 0 0; border: solid currentColor; border-width: 0 2px 2px 0; rotate: 40deg }
+.tongues ul li > a[data-lang] { text-decoration: none }
+@media (hover: hover) { .tongues a:hover { background: var(--press) } } .tongues a:focus-visible { outline-color: var(--link); outline-offset: -3px }
+/* the menu bar's own signs make room for it */
+@media (max-width: 999px) { #panel #panel-signs { right: calc(max(var(--side), env(safe-area-inset-right)) + 46px) } .tongues { margin-right: -9px } }
+@media (min-width: 1200px) { .tongues { margin-right: -52px } } /* beside the column, so that nothing in the bar moves */
+@media (max-width: 430px) { #panel #panel-signs > svg { display: none } #panel #panel-signs { gap: 10px } } @media (max-width: 374px) { #panel #panel-signs .far { display: none } }
+@media print { .tongues { display: none } } @media (forced-colors: active) { .tongues ul { border: 1px solid CanvasText } }
+
+/* Chinese, Japanese, Korean: no squeezed letters, more air between lines, and lines that break between words */
+:root:is(:lang(zh), :lang(ja), :lang(ko)) { --tight: -.01em; --figures: -.02em; line-break: strict }
+:root:lang(zh) { --sans: -apple-system, BlinkMacSystemFont, "PingFang SC", "Microsoft YaHei", "Noto Sans CJK SC", "Noto Sans SC", system-ui, sans-serif }
+:root:lang(ja) { --sans: -apple-system, BlinkMacSystemFont, "Hiragino Sans", "Yu Gothic UI", Meiryo, "Noto Sans CJK JP", "Noto Sans JP", system-ui, sans-serif }
+:root:lang(ko) { --sans: -apple-system, BlinkMacSystemFont, "Apple SD Gothic Neo", "Malgun Gothic", "Noto Sans CJK KR", "Noto Sans KR", system-ui, sans-serif; word-break: keep-all; overflow-wrap: break-word }
+:root:lang(ja) :is(h1, h2, h3, h4, .changed-answer, .read span, #find blockquote, #ask .ans, #cause li span) { word-break: auto-phrase } :root:lang(zh) :is(h1, h2, h3, h4) { word-break: keep-all; overflow-wrap: break-word } /* i18n.py marks where these may break */
+:root:is(:lang(zh), :lang(ja), :lang(ko)) :is(h1, h2) { line-height: 1.16 } :root:is(:lang(zh), :lang(ja), :lang(ko)) :is(h3, h4) { line-height: 1.3 }
+:root:is(:lang(zh), :lang(ja), :lang(ko)) .lead { line-height: 1.62 }
+:root:lang(ja) #panel h1 { font-size: clamp(36px, min(4.7vw, 10svh), 90px); max-width: none } @media (max-width: 760px) { :root:lang(ja) #panel h1 { font-size: clamp(31px, 9.7vw, 62px) } }
+
+/* Longer words than the English ones, in places made for short ones */
+:root:not(:lang(en)) #extras .sky span { white-space: normal; text-wrap: balance; text-align: center }
+@media (min-width: 901px) { :root:not(:lang(en), :lang(zh)) #extras { --h2: clamp(30px, min(2.9vw, 6svh), 48px) } :root:not(:lang(en)) #extras h2 { max-width: 46% } }
+@media (max-width: 760px) { :root:lang(ja) #changed .read { grid-template-columns: 0 } :root:lang(ja) #changed .read span { white-space: normal; width: 8.5em } }
+:root:not(:lang(en)) #changed h4 { white-space: normal; text-wrap: balance; font-size: clamp(32px, min(4.6vw, 8.6svh), 76px); line-height: 1.12 }
+@media (max-width: 760px) { :root:not(:lang(en)) #changed h4 { font-size: 8.4vw } }
+#find-title:lang(ja) :is(b, span) { letter-spacing: -.035em }
+:root:is(:lang(ja), :lang(ko)) #ask { --ans: clamp(40px, min(5vw, 8.4svh), 92px) }
+@media (max-width: 759px) { :root:not(:lang(en)) #ask { --ans: clamp(31px, 9.2vw, 60px) } :root:lang(ja) #ask { min-height: max(100svh, 860px) } }
+@media (max-width: 760px) { :root:lang(es) #cause .mac li span { font-size: 12.5px; letter-spacing: -.02em } :root:lang(es) #cause .mac li b { font-size: 18px } :root:lang(es) #find .find-heaps span { font-size: 14px; letter-spacing: -.02em } }
+@media (min-width: 901px) and (max-width: 1512px) { :root:lang(es) #record-list thead button { white-space: normal; line-height: 1.15; text-wrap: balance } :root:lang(es) #record-list .n:nth-child(5) { max-width: 116px } :root:lang(es) #record-list tbody :is(th, td) { padding-block: 3px } }
+@media (max-width: 374px) { :root:lang(ja) #usage .usage-cuts button { font-size: 12.5px; padding: 0 3px; letter-spacing: -.03em } :root:lang(es) #find .find-heaps span { font-size: 12px } :root:lang(ja) #changed .read span { font-size: 14px } }
+@media (max-width: 480px) { :root:is(:lang(ja), :lang(es)) #changed .proof li:last-child { height: 56px } }
+@media (max-height: 520px) and (min-width: 560px) { :root:lang(ja) #find .find-why { font-size: 13px; letter-spacing: -.03em } :root:lang(ja) #usage .usage-cuts button { font-size: 12px; padding: 0 2px; letter-spacing: -.03em } :root:lang(ja) #cause .mac li span { font-size: 12.5px; white-space: normal } }

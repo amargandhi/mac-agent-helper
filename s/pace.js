@@ -3,6 +3,7 @@
 import { Mah, Spring, toy, el, clamp, mix, n, quiet, sharp, colour, themed } from '../kit/mah.js';
 import enter from '../kit/enter.js';
 import { ACCOUNTS, NOW, LENGTH, when, forecast } from './panel-view.js';
+import { t, fullDay } from '../kit/words.js';
 const HOUR = 36e5, PTS = 90;
 const PAST = { own: [64, 58, 81, 47, 72, 66, 90, 74], work: [96, 100, 88, 100, 93, 100, 100, 97], codex: [71, 86, 100, 64, 92, 79, 95, 100] }; // used at each past reset
 
@@ -18,12 +19,12 @@ export default section => {
   const wave = x => { const i = clamp(x / W) * (PTS - 1), j = Math.min(PTS - 2, Math.floor(i)); return mix(y[j], y[j + 1], i - j); }, hit = (x, k) => { if (quiet.matches) return; const m = x / W * (PTS - 1); for (let i = 0; i < PTS; i++) { const d = Math.abs(i - m); v[i] += k * (Math.exp(-d * d / 14) - .42 * Math.exp(-(d - 7) * (d - 7) / 12)); } };
   const spot = () => { const p = stop(); return { x: at(p), y: up(level(p)) - 12 }; }; // he stands on the ring at the end of the line
 
-  const tell = () => { const e = end.to, lost = Math.round((1 - Math.min(1, e)) * 100), out = NOW + (1 - f.used) / Math.max(1e-6, e - f.used) * f.left * HOUR, w = e > 1.02 && f.reset - out > 36e5 * 2 ? `Runs out around ${when(Math.round(out / 6e4) * 6e4)}` : lost < 3 ? 'On track' : `About ${lost}% unused by ${when(f.reset)}`; const row = chips.find(b => b.dataset.id == a.id); row.style.setProperty('--u1', Math.round(Math.min(1, e) * 100) + '%'); if (w == said) return; said = w; answer.textContent = w; row.querySelector('.pace-says').textContent = w; dot.setAttribute('aria-valuenow', Math.round(e * 100)); dot.setAttribute('aria-valuetext', w); };
+  const tell = () => { const e = end.to, lost = Math.round((1 - Math.min(1, e)) * 100), out = NOW + (1 - f.used) / Math.max(1e-6, e - f.used) * f.left * HOUR, w = e > 1.02 && f.reset - out > 36e5 * 2 ? t('Runs out around {when}', { when: when(Math.round(out / 6e4) * 6e4) }) : lost < 3 ? t('On track') : t('About {n}% unused by {when}', { n: lost, when: when(f.reset) }); const row = chips.find(b => b.dataset.id == a.id); row.style.setProperty('--u1', Math.round(Math.min(1, e) * 100) + '%'); if (w == said) return; said = w; answer.textContent = w; row.querySelector('.pace-says').textContent = w; dot.setAttribute('aria-valuenow', Math.round(e * 100)); dot.setAttribute('aria-valuetext', w); };
   const set = (e, calm) => { end.go(clamp(e, f.used + .005, 1.6), calm ? .5 : .32, calm ? .8 : .58); tell(); };
   function pick(id, first) {
     a = ACCOUNTS.find(q => q.id == id); f = forecast(a); chips.forEach(b => b.setAttribute('aria-pressed', b.dataset.id == id)); const e = f.used / f.x; section.dataset.c = id; paint(); if (first) { x0.set(f.x); used.set(f.used); end.set(e); } else { x0.go(f.x); used.go(f.used); }
-    set(e, true); const d = t => new Date(t).toLocaleDateString('en-GB', { weekday: 'short', day: 'numeric', month: 'short', timeZone: 'UTC' }).replace(',', ''); from.textContent = d(f.begin); to.textContent = `${d(f.reset)} ${when(f.reset).split(' ').at(-1)}`; now.textContent = Math.round(f.used * 100) + '%';
-    const past = PAST[id]; weeks.replaceChildren(); past.forEach((q, i) => { const x = i * 21.4, h = q / 100 * 54; el('rect', { x: n(x), y: 1, width: 16, height: 54, rx: 3, style: 'fill:var(--fg);opacity:.13' }, weeks); el('rect', { x: n(x), y: n(55 - h), width: 16, height: n(h), rx: 3, style: `fill:${pal.c}` }, weeks); }); $('#pace-lost').textContent = `${Math.round(past.reduce((t, q) => t + 100 - q, 0) / past.length)}% unused per week on average`; now.style.display = '';
+    set(e, true); const d = fullDay; from.textContent = d(f.begin); to.textContent = `${d(f.reset)} ${when(f.reset).split(' ').at(-1)}`; now.textContent = Math.round(f.used * 100) + '%';
+    const past = PAST[id]; weeks.replaceChildren(); past.forEach((q, i) => { const x = i * 21.4, h = q / 100 * 54; el('rect', { x: n(x), y: 1, width: 16, height: 54, rx: 3, style: 'fill:var(--fg);opacity:.13' }, weeks); el('rect', { x: n(x), y: n(55 - h), width: 16, height: n(h), rx: 3, style: `fill:${pal.c}` }, weeks); }); $('#pace-lost').textContent = t('{n}% unused per week on average', { n: Math.round(past.reduce((t, q) => t + 100 - q, 0) / past.length) }); now.style.display = '';
   }
   const paint = () => { const k = { own: '--own', work: '--work', codex: '--deep' }[a?.id || 'own']; pal = { c: colour(section, k), fg: colour(section, '--fg') }; };
 

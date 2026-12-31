@@ -1,6 +1,7 @@
 /* 5. Model, limit or Mac. He bursts out of the floor and stands on the highest reading of the chat you chose. Choose another: the columns move and he goes to what is highest there. No verdict. */
 import { Mah, Spring, toy, clamp, n, quiet } from '../kit/mah.js';
 import enter from '../kit/enter.js';
+import { t } from '../kit/words.js';
 // look: the reading that is furthest from an ordinary day, where he goes. v: heights of the columns (failed tool calls: 40% is the top). t: what stands on them:
 // failed tool calls, of how many · the limit from, to · processor · memory pressure · heat · agents at once. The same chats as in the list above.
 const CHATS = [
@@ -14,7 +15,7 @@ export default section => {
   const top = i => { const b = boxes[i]; return b ? { x: b.x, y: b.y + b.h - Math.max(5, (b.h - head) * clamp(H[i].v, 0, 104) / 100) } : { x: 0, y: 0 }; };
   const measure = () => { const b = section.getBoundingClientRect(); boxes = cols.map(e => { const r = e.getBoundingClientRect(); return { x: r.left - b.left + r.width / 2, y: r.top - b.top, h: r.height, w: r.width }; }); };
   function choose(k, first) {
-    now = k; const c = CHATS[k]; stage.classList.toggle('two-first', c.look < 2); /* on a phone the part he goes to comes first */ measure(); tabs.forEach((b, i) => b.setAttribute('aria-pressed', i == k)); facts.forEach(e => { e.textContent = c[e.dataset.k]; }); cols.forEach((e, i) => { e.querySelector('b').textContent = c.t[i]; H[i].go(c.v[i], .5 + i * .04, .55); }); const to = c.look;
+    now = k; const c = CHATS[k]; stage.classList.toggle('two-first', c.look < 2); /* on a phone the part he goes to comes first */ measure(); tabs.forEach((b, i) => b.setAttribute('aria-pressed', i == k)); facts.forEach(e => { e.textContent = t(c[e.dataset.k]); }); cols.forEach((e, i) => { e.querySelector('b').textContent = /[a-z]/i.test(c.t[i]) ? t(c.t[i]) : c.t[i]; H[i].go(c.v[i], .5 + i * .04, .55); }); const to = c.look;
     if (quiet.matches) { at = to; H.forEach((h, i) => h.set(c.v[i])); return; } if (to == at && seated) { mah.sy.speed -= 3; return; } if (first) { at = to; return; }
     at = to; seated = false; mah.drop(); mah.air = null; const far = Math.abs(top(to).x - mah.x); mah.hop(() => top(to).x, () => top(to).y, { h: clamp(far * .2, 60, 150), T: clamp(.4 + far / 2200, .42, .7), wait: 200, land: () => { seated = true; H[to].speed -= 160; mah.look(0, 14); mah.cue(650, () => mah.look(0, 0)); } });
   }

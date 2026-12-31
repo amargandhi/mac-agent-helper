@@ -1,5 +1,6 @@
 /* The small things that need a script. Nothing here is needed to read or use the page. */
 import { Mah, Spring, toy, quiet, chance } from './kit/mah.js';
+import { lang, cjk } from './kit/words.js';
 const mast = document.querySelector('.mast'), mark = mast.querySelector('.mark'), typing = e => /INPUT|TEXTAREA|SELECT/.test(e.target?.tagName) || e.target?.isContentEditable;
 
 // The browser's own bar takes the colour of the section under it (Safari on a phone up to iOS 18, Chrome on Android, many web views).
@@ -22,10 +23,11 @@ let opened = []; addEventListener('beforeprint', () => { opened = [...document.q
 
 /* Type his name, or touch him in the bar when you are at the top already: he comes out, runs over the words in front of you and goes home again. */
 const pen = document.createElement('canvas').getContext('2d');
+const cut = cjk && window.Intl?.Segmenter ? new Intl.Segmenter(lang, { granularity: 'word' }) : null, pieces = s => cut ? [...cut.segment(s)].filter(q => q.isWordLike).map(q => Object.assign([q.segment], { index: q.index })) : s.matchAll(/\S+/g); // Chinese and Japanese put no spaces between words
 const words = () => { // the first line of the heading you are looking at: where each word starts and ends, and how high its letters are
   let best, far = 1e9; for (const h of document.querySelectorAll('main h1, main h2')) { const b = h.getBoundingClientRect(), d = Math.abs(b.top - innerHeight * .25); if (b.top > 60 && b.top < innerHeight - 60 && d < far && getComputedStyle(h).visibility == 'visible' && h.checkVisibility?.({ opacityProperty: true }) !== false) { best = h; far = d; } } if (!best) return null;
   const cs = getComputedStyle(best), list = [], tree = document.createTreeWalker(best, NodeFilter.SHOW_TEXT); pen.font = `${cs.fontWeight} ${cs.fontSize} ${cs.fontFamily}`; const r = document.createRange();
-  for (let t; t = tree.nextNode();) for (const m of t.data.matchAll(/\S+/g)) { r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length); const b = r.getBoundingClientRect(), k = pen.measureText(m[0]); if (b.width) list.push({ x: b.left, w: b.width, y: b.top + scrollY + (k.fontBoundingBoxAscent ?? b.height * .8) - k.actualBoundingBoxAscent }); }
+  for (let t; t = tree.nextNode();) for (const m of pieces(t.data)) { r.setStart(t, m.index); r.setEnd(t, m.index + m[0].length); const b = r.getBoundingClientRect(), k = pen.measureText(m[0]); if (b.width) list.push({ x: b.left, w: b.width, y: b.top + scrollY + (k.fontBoundingBoxAscent ?? b.height * .8) - k.actualBoundingBoxAscent }); }
   if (!list.length) return null; const top = Math.min(...list.map(q => q.y)); return { h: best, line: list.filter(q => q.y < top + parseFloat(cs.fontSize) * .5).slice(0, 5) };
 };
 let svg, him, size, busy = false; const roll = chance(12);
@@ -44,3 +46,12 @@ const comeOut = () => {
 };
 let typed = ''; addEventListener('keydown', e => { if (e.metaKey || e.ctrlKey || e.altKey || typing(e) || e.key.length != 1) return; typed = (typed + e.key.toLowerCase()).slice(-3); if (typed == 'mah') { typed = ''; comeOut(); } });
 mark.addEventListener('click', e => { if (scrollY < 8 && !e.metaKey && !e.ctrlKey && !e.shiftKey) { e.preventDefault(); comeOut(); } });
+
+// The menu of languages: it leads to the same section of the other page, and shuts when you look elsewhere.
+const tongues = document.querySelector('.tongues');
+if (tongues) {
+  const shut = back => { if (!tongues.open) return; tongues.open = false; if (back) tongues.querySelector('summary').focus(); };
+  tongues.addEventListener('toggle', () => { if (!tongues.open) return; const s = [...document.querySelectorAll('main > section')].filter(e => e.getBoundingClientRect().top <= innerHeight * .4).at(-1); for (const a of tongues.querySelectorAll('a')) a.hash = s?.previousElementSibling ? s.id : ''; });
+  document.addEventListener('pointerdown', e => { if (!tongues.contains(e.target)) shut(); }); tongues.addEventListener('focusout', e => { if (e.relatedTarget && !tongues.contains(e.relatedTarget)) shut(); });
+  tongues.addEventListener('keydown', e => { if (e.key == 'Escape') { e.stopPropagation(); shut(true); } const all = [...tongues.querySelectorAll('a')], i = all.indexOf(document.activeElement), to = { ArrowDown: i + 1, ArrowUp: i - 1, Home: 0, End: all.length - 1 }[e.key]; if (to == null || !tongues.open) return; e.preventDefault(); all[(to + all.length) % all.length].focus(); });
+}

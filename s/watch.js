@@ -3,6 +3,7 @@
    Then the window is yours: Stop, Start, Replay opening and one agent can be pressed where they are drawn. Everything is in points of the picture, 2360 x 1520 (the final build, 202612302039). */
 import { Mah, Spring, toy, el, clamp, mix, n, quiet } from '../kit/mah.js';
 import { late } from '../kit/enter.js';
+import { root } from '../kit/words.js';
 import { macBook, macMini, R } from '../kit/props.js';
 
 const HOME = { x: 451.5, y: 211, s: .401 }, REST = { x: 1363.5, y: 662, s: 1.19 }, EDGE = [410, 2021], TOP = 104, LEFT = 368;
@@ -69,7 +70,7 @@ export default section => {
         const p = go.v, x = run.v > 0 ? mix(EDGE[0], 2360, clamp(run.v)) : LEFT; cover.setAttribute('x', n(x)); cover.setAttribute('width', n(Math.max(0, 2360 - x))); pics.live.style.clipPath = run.v > 0 ? `inset(0 ${n(100 - x / 23.6)}% 0 0)` : 'inset(0 100% 0 0)';
         edge.setAttribute('transform', `translate(${n(Math.min(x, EDGE[1]))} 0)`); edge.style.opacity = x > EDGE[1] ? 0 : 1; cover.style.opacity = n(clamp(p * 5));
         for (const m of macs) { const a = p <= 1 ? m.rest : m.big, b = p <= 1 ? m.big : m.row, q = p <= 1 ? clamp(p, 0, 1.2) : p - 1, lit = Math.round(clamp(m.on.v) * 12) / 12, X = mix(a[0], b[0], q), Y = mix(a[1], b[1], q), s = mix(a[2], b[2], q), z = 1 - clamp(m.dip.v / 260, -.12, .2);
-          if (m.lit != lit) { m.lit = lit; const book = m.draw == macBook, card = lit ? `<g opacity="${lit}">${book ? R(62, 35, 112, 64, 14, '#e1e1e6') : ''}<image href="media/${m.icon}.webp" x="${book ? 74 : 54}" y="${book ? 48 : 30}" width="${book ? 38 : 32}" height="${book ? 38 : 32}"/>${R(book ? 124 : 92, book ? 52 : 35, book ? 36 : 25, book ? 9 : 7, 3.500, '#111113')}${R(book ? 124 : 92, book ? 70 : 49, book ? 24 : 16, book ? 9 : 7, 3.500, '#a2a2a8')}</g>` : ''; m.g.innerHTML = book ? m.draw(0, 0, 1, lit, card) : m.draw(0, 0, 1, lit) + `<g transform="translate(${-m.w / 2} ${-m.h})">${card}</g>`; }
+          if (m.lit != lit) { m.lit = lit; const book = m.draw == macBook, card = lit ? `<g opacity="${lit}">${book ? R(62, 35, 112, 64, 14, '#e1e1e6') : ''}<image href="${root}media/${m.icon}.webp" x="${book ? 74 : 54}" y="${book ? 48 : 30}" width="${book ? 38 : 32}" height="${book ? 38 : 32}"/>${R(book ? 124 : 92, book ? 52 : 35, book ? 36 : 25, book ? 9 : 7, 3.500, '#111113')}${R(book ? 124 : 92, book ? 70 : 49, book ? 24 : 16, book ? 9 : 7, 3.500, '#a2a2a8')}</g>` : ''; m.g.innerHTML = book ? m.draw(0, 0, 1, lit, card) : m.draw(0, 0, 1, lit) + `<g transform="translate(${-m.w / 2} ${-m.h})">${card}</g>`; }
           m.g.setAttribute('transform', `translate(${n(X)} ${n(Y)}) scale(${n(s)} ${(s * z).toFixed(3)})`); }
         if (run.v > .2 && stage.style.display != 'none') stage.style.display = 'none'; // the same Macs are drawn in the rows now
       }

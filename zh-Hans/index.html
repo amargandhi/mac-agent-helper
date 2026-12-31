@@ -1,0 +1,416 @@
+<!doctype html>
+<html lang="zh-Hans" id="top">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Mac Agent Helper</title>
+  <meta name="description" content="Mac Agent Helper 将一台或多台 Mac 上的 AI 账号额度、每周重置时间和本地对话搜索汇总到 Mac 菜单栏中。">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-Du+OJKJSbdUgz5nrHeWWINvez6XKDDU/tyj/5c2uvwo='; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; object-src 'none'; base-uri 'self'">
+  <meta name="color-scheme" content="light dark">
+  <meta name="theme-color" content="#ffffff" media="(prefers-color-scheme: light)">
+  <meta name="theme-color" content="#0f0f11" media="(prefers-color-scheme: dark)">
+  <meta name="format-detection" content="telephone=no, date=no, address=no, email=no">
+  <meta name="referrer" content="no-referrer">
+  <meta name="robots" content="max-image-preview:large">
+  <link rel="canonical" href="https://amargandhi.github.io/mac-agent-helper/zh-Hans/">
+  <link rel="alternate" hreflang="en" href="https://amargandhi.github.io/mac-agent-helper/">
+  <link rel="alternate" hreflang="zh-Hans" href="https://amargandhi.github.io/mac-agent-helper/zh-Hans/">
+  <link rel="alternate" hreflang="ja" href="https://amargandhi.github.io/mac-agent-helper/ja/">
+  <link rel="alternate" hreflang="ko" href="https://amargandhi.github.io/mac-agent-helper/ko/">
+  <link rel="alternate" hreflang="es" href="https://amargandhi.github.io/mac-agent-helper/es/">
+  <link rel="alternate" hreflang="x-default" href="https://amargandhi.github.io/mac-agent-helper/">
+  <link rel="icon" href="../favicon.ico" sizes="32x32">
+  <link rel="icon" href="../media/icon.svg" type="image/svg+xml" sizes="any">
+  <link rel="apple-touch-icon" href="../media/touch.png" sizes="180x180">
+  <link rel="mask-icon" href="../media/mask.svg" color="#0a60dc">
+  <link rel="manifest" href="site.webmanifest">
+  <meta name="application-name" content="Mac Agent Helper">
+  <meta name="apple-mobile-web-app-title" content="Agent Helper">
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Mac Agent Helper">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:url" content="https://amargandhi.github.io/mac-agent-helper/zh-Hans/">
+  <meta property="og:title" content="Mac Agent Helper">
+  <meta property="og:description" content="Mac Agent Helper 将一台或多台 Mac 上的 AI 账号额度、每周重置时间和本地对话搜索汇总到 Mac 菜单栏中。">
+  <meta property="og:image" content="https://amargandhi.github.io/mac-agent-helper/media/social.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="标题“清楚每项额度还剩多少，以及花在了哪里。”位于菜单栏面板旁。面板展示三个账号，其中一个已展开，预测趋势以圆点向外延伸。一个长着两只眼睛的黑色盖子小助手立在面板上方。">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Mac Agent Helper">
+  <meta name="twitter:description" content="Mac Agent Helper 将一台或多台 Mac 上的 AI 账号额度、每周重置时间和本地对话搜索汇总到 Mac 菜单栏中。">
+  <meta name="twitter:image" content="https://amargandhi.github.io/mac-agent-helper/media/social.png">
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    "name": "Mac Agent Helper",
+    "description": "Mac Agent Helper 将一台或多台 Mac 上的 AI 账号额度、每周重置时间和本地对话搜索汇总到 Mac 菜单栏中。",
+    "url": "https://amargandhi.github.io/mac-agent-helper/zh-Hans/",
+    "image": "https://amargandhi.github.io/mac-agent-helper/media/icon-512.png",
+    "applicationCategory": "DeveloperApplication",
+    "operatingSystem": "macOS 26 or later",
+    "processorRequirements": "Apple silicon",
+    "isAccessibleForFree": true,
+    "offers": { "@type": "Offer", "price": "0", "priceCurrency": "GBP" },
+    "downloadUrl": "https://github.com/amargandhi/mac-agent-helper/releases/latest/download/Mac-Agent-Helper.dmg",
+    "inLanguage": ["en-GB", "zh-Hans", "ja"]
+  }
+  </script>
+  <link rel="stylesheet" href="../base.css">
+  <link rel="stylesheet" href="../s/all.css">
+  <link rel="stylesheet" href="../details.css">
+  <link rel="stylesheet" href="../languages.css">
+  <link rel="stylesheet" href="../s/wide.css" media="(min-width: 1513px)">
+  <link rel="modulepreload" href="../kit/mah.js">
+  <link rel="modulepreload" href="../s/panel-view.js">
+  <link rel="modulepreload" href="../s/panel.js">
+  <script>document.documentElement.classList.add('js')</script>
+  <script src="../i18n/zh-Hans.js"></script>
+  <script src="../settings.js"></script>
+  <script type="module" src="../page.js"></script>
+  <script type="module" src="../details.js"></script>
+</head>
+<body>
+<a class="skip" href="#main">跳至正文</a>
+<header class="mast" data-ground="paper">
+  <a class="mark" href="#top"><svg viewBox="0 0 216 216" aria-hidden="true"><g transform="translate(0 30) scale(12)"><path class="mah-ink" d="M13.85 2.75C14.73 3.07 15.43 3.77 15.75 4.65C16 5.45 16 6.2 16 7.7L16 8.98C16 10 16 10.5 15.83 11.05C15.61 11.64 15.14 12.11 14.55 12.33C14 12.5 13.5 12.5 12.48 12.5L5.52 12.5C4.5 12.5 4 12.5 3.45 12.33C2.86 12.11 2.39 11.64 2.17 11.05C2 10.5 2 10 2 8.98L2 7.7C2 6.2 2 5.45 2.25 4.65C2.57 3.77 3.27 3.07 4.15 2.75C4.95 2.5 5.7 2.5 7.2 2.5L10.8 2.5C12.3 2.5 13.05 2.5 13.85 2.75Z"/><rect class="mah-ink" x="1" y="14" width="16" height="1.5" rx=".75"/><rect class="mah-eye" x="5.5" y="6" width="1.5" height="3" rx=".75"/><rect class="mah-eye" x="11" y="6" width="1.5" height="3" rx=".75"/></g></svg>Mac Agent Helper</a>
+  <nav aria-label="页面"><a href="#watch">监测</a><a href="#pace">额度</a><a href="#record">历史记录</a><a href="#usage">用量</a><a href="#ask">Agent</a><a class="get" href="#get"><span data-soon>即将推出</span><span data-ready hidden>获取</span></a></nav>
+  <details class="tongues"><summary aria-label="语言"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M10 2.200A7.800 7.800 0 1 0 10 17.800A7.800 7.800 0 1 0 10 2.200ZM2.400 10H17.600M10 2.200C5.600 6.600 5.600 13.400 10 17.800C14.400 13.400 14.400 6.600 10 2.200Z"/></svg></summary><ul><li><a href="../" lang="en-GB" hreflang="en-GB" data-lang="en-GB">English</a></li><li><a href="../zh-Hans/" lang="zh-Hans" hreflang="zh-Hans" data-lang="zh-Hans" aria-current="page">简体中文</a></li><li><a href="../ja/" lang="ja" hreflang="ja" data-lang="ja">日本語</a></li><li><a href="../ko/" lang="ko" hreflang="ko" data-lang="ko">한국어</a></li><li><a href="../es/" lang="es" hreflang="es" data-lang="es">Español</a></li></ul></details>
+</header>
+<main id="main">
+<section id="panel" data-ground="day" data-mast="strip" aria-labelledby="panel-title">
+  <div id="panel-strip" aria-hidden="true"></div>
+  <div id="panel-signs"><button id="panel-icon" type="button" aria-label="Mac Agent Helper，62%" aria-expanded="true" aria-controls="panel-box"><svg viewBox="0 0 192 192" aria-hidden="true"><g transform="translate(-12 -20) scale(12)"><path class="mah-ink" d="M13.85 2.75C14.73 3.07 15.43 3.77 15.75 4.65C16 5.45 16 6.2 16 7.7L16 8.98C16 10 16 10.5 15.83 11.05C15.61 11.64 15.14 12.11 14.55 12.33C14 12.5 13.5 12.5 12.48 12.5L5.52 12.5C4.5 12.5 4 12.5 3.45 12.33C2.86 12.11 2.39 11.64 2.17 11.05C2 10.5 2 10 2 8.98L2 7.7C2 6.2 2 5.45 2.25 4.65C2.57 3.77 3.27 3.07 4.15 2.75C4.95 2.5 5.7 2.5 7.2 2.5L10.8 2.5C12.3 2.5 13.05 2.5 13.85 2.75Z"/><rect class="mah-ink" x="1" y="14" width="16" height="1.5" rx=".75"/><rect class="mah-eye" x="5.5" y="6" width="1.5" height="3" rx=".75"/><rect class="mah-eye" x="11" y="6" width="1.5" height="3" rx=".75"/></g></svg><b>62%</b></button><svg viewBox="0 0 26 19" aria-hidden="true"><path d="M2 6.6a16 16 0 0 1 22 0M6 11a10.300 10.300 0 0 1 14 0" fill="none" stroke="currentColor" stroke-width="2.600" stroke-linecap="round"/><circle cx="13" cy="15.600" r="2.300" fill="currentColor"/></svg><svg class="far" viewBox="0 0 34 19" aria-hidden="true"><rect x="1" y="3" width="28" height="14" rx="4.400" fill="none" stroke="currentColor" stroke-width="1.600"/><rect x="3.600" y="5.600" width="17" height="8.800" rx="2" fill="currentColor"/><rect x="31" y="7.500" width="2" height="5" rx="1" fill="currentColor"/></svg><span class="far" aria-hidden="true"><span class="day">12月28日 周一 </span>09:41</span></div>
+  <div class="wrap panel-lay">
+    <div class="panel-say"><h1 id="panel-title">一个<wbr>助手，<wbr>统筹<wbr>所有<wbr>编程 Agent。</h1></div>
+    <div class="panel-hang"><div id="panel-box" role="group" aria-label="Mac Agent Helper"><!--still--><div class="pn-head pn-first"><div class="pn-seg" role="group" aria-label="显示方式" data-view="account"><button type="button" data-view="account" aria-pressed="true">按账号</button><button type="button" data-view="mac" aria-pressed="false">按 Mac</button></div><button type="button" class="pn-title" data-menu="column" aria-haspopup="menu" aria-expanded="false">每周已用<svg class="pn-i " style="--s:11" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.6 6L8 2.6L11.4 6M4.6 10L8 13.400L11.4 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+<div class="pn-graph "><p class="pn-top"><button type="button" class="pn-title" data-menu="graph" aria-haspopup="menu" aria-expanded="false"><span class="sr">图表选项, </span>每周已用<svg class="pn-i " style="--s:11" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.6 6L8 2.6L11.4 6M4.6 10L8 13.400L11.4 10" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><span class="pn-plus"><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 2.6V13.400M2.6 8H13.400" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span><span class="pn-end"></span></p><p class="pn-lined">按重置对齐</p><p class="pn-key grid"><span><i style="--c:var(--pn-claude)"></i>工作 <em>62%</em></span><span><i style="--c:var(--pn-codex)"></i>Codex <em>49%</em></span><span><i style="--c:var(--pn-rust)"></i>个人 <em>41%</em></span></p>
+<svg class="pn-stack" viewBox="0 0 348 82" aria-hidden="true"><path class="pn-rule" d="M44 6H332M44 40H332"/><path class="pn-rule" d="M44 74H332"/><text x="38" y="10">100%</text><text x="38" y="44">50%</text><text x="38" y="78">0%</text><path class="pn-pace" d="M44 74L332 6"/><g style="--c:var(--pn-claude)" class="pn-run" data-for="work"><path class="pn-went thin" d="M44 74C50.26 72.45 56.53 71.32 62.79 69.36C69.05 67.4 75.32 62.93 81.58 61.35C87.84 59.77 94.1 59.03 100.37 57.98C106.63 56.93 112.89 56.57 119.16 55.03C125.42 53.49 131.68 46.89 137.95 44.49C144.21 42.08 150.47 39.69 156.74 39.01C163 38.32 169.26 38.44 175.52 37.74C181.79 37.05 188.05 33.81 194.31 31.84"/><circle class="pn-full" cx="194.31" cy="31.84" r="3.600"/></g><g style="--c:var(--pn-codex)" class="pn-run" data-for="codex"><path class="pn-went thin" d="M44 74C50.74 72.22 57.48 70.12 64.22 68.67C70.96 67.22 77.69 66.66 84.43 65C91.17 63.35 97.91 58.25 104.65 57.34C111.39 56.43 118.13 56.59 124.87 55.67C131.6 54.76 138.34 49.76 145.08 48.01C151.82 46.26 158.56 45.22 165.3 44.01C172.04 42.8 178.78 41.79 185.51 40.68"/><circle class="pn-full" cx="185.51" cy="40.68" r="3.600"/></g><g style="--c:var(--pn-rust)" class="pn-run" data-for="own"><path class="pn-went thin" d="M44 74C50.95 73.35 57.91 72.89 64.86 72.05C71.81 71.2 78.77 69.27 85.72 68.42C92.67 67.58 99.63 66.76 106.58 66.47C113.53 66.18 120.49 66.25 127.44 65.91C134.39 65.58 141.35 62.71 148.3 61.18C155.25 59.64 162.21 57.71 169.16 56.71C176.11 55.72 183.07 54.78 190.02 54.48C196.97 54.19 203.93 54.25 210.88 53.93C217.83 53.61 224.79 51.86 231.74 50.58C238.69 49.31 245.65 47.61 252.6 46.12"/><circle class="pn-full" cx="252.6" cy="46.12" r="3.600"/></g></svg>
+<p class="pn-axis"><span>周起始</span><span>重置</span></p><p class="pn-pages" aria-hidden="true"><i></i><i class="on"></i><i></i><i></i><i></i><i></i></p></div><ul class="pn-list account"><li class="pn-row" data-id="own" style="--c:var(--pn-rust)"><button type="button" class="pn-press" aria-expanded="false"><span class="sr">Claude, </span><img class="pn-app" style="--s:22" src="../media/claude.webp" width="22" height="22" alt=""><b class="pn-name">个人</b><span class="pn-fig">41%</span><i class="pn-bar" style="--v:41%;--t:72.43%"><u></u></i><span class="pn-second">Claude Pro<span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3.4" width="10" height="7.6" rx="1.2" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.1"/><path d="M1 12.700H15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Air</span><span class="pn-reset"><svg class="pn-i " style="--s:10" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.7 5A5.6 5.6 0 1 0 13.6 8M13 1.9V5.2H9.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">重置 </span>周三 08:00</span></span><span class="pn-go"><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></li><li class="pn-row" data-id="work" style="--c:var(--pn-claude)"><button type="button" class="pn-press" aria-expanded="false"><span class="sr">Claude, </span><img class="pn-app" style="--s:22" src="../media/claude.webp" width="22" height="22" alt=""><b class="pn-name">工作</b><span class="pn-fig">62%</span><i class="pn-bar" style="--v:62%;--t:52.19%"><u></u></i><span class="pn-second">Claude Max<span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3.4" width="10" height="7.6" rx="1.2" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.1"/><path d="M1 12.700H15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Pro</span><span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x=".8" y="5.4" width="14.4" height="5.4" rx="1.8" fill="currentColor"/><path d="M3.600 8.1H3.7M6 8.1H6.1M12 8.1H12.1" stroke="var(--pn-bg)" stroke-width="1.2" stroke-linecap="round"/></svg>mini</span><span class="pn-reset"><svg class="pn-i " style="--s:10" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.7 5A5.6 5.6 0 1 0 13.6 8M13 1.9V5.2H9.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">重置 </span>周四 18:00</span></span><span class="pn-go"><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></li><li class="pn-row" data-id="codex" style="--c:var(--pn-codex)"><button type="button" class="pn-press" aria-expanded="false"><span class="sr">Codex, </span><img class="pn-app" style="--s:22" src="../media/codex.webp" width="22" height="22" alt=""><b class="pn-name">Codex</b><span class="pn-fig">49%</span><i class="pn-bar" style="--v:49%;--t:49.14%"><u></u></i><span class="pn-second">Codex Plus<span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3.4" width="10" height="7.6" rx="1.2" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.1"/><path d="M1 12.700H15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Pro</span><span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x=".8" y="5.4" width="14.4" height="5.4" rx="1.8" fill="currentColor"/><path d="M3.600 8.1H3.7M6 8.1H6.1M12 8.1H12.1" stroke="var(--pn-bg)" stroke-width="1.2" stroke-linecap="round"/></svg>mini</span><span class="pn-reset"><svg class="pn-i " style="--s:10" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.7 5A5.6 5.6 0 1 0 13.6 8M13 1.9V5.2H9.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg><span class="sr">重置 </span>周四 23:08</span></span><span class="pn-go"><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></button></li><li class="pn-row bare" data-id="antigravity"><i class="pn-a" style="--s:22" aria-hidden="true">A</i><b class="pn-name">Antigravity</b><span class="pn-second"><span class="pn-mac"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><rect x="3" y="3.4" width="10" height="7.6" rx="1.2" fill="currentColor" fill-opacity=".25" stroke="currentColor" stroke-width="1.1"/><path d="M1 12.700H15" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg>Pro</span><span class="pn-link">在 Antigravity 中查看额度<svg class="pn-i " style="--s:10" viewBox="0 0 16 16" aria-hidden="true"><path d="M4 12L12 4M5.6 4H12V10.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></span><span class="pn-go"><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li></ul>
+<div class="pn-more"><p class="pn-cap"><span>Agent</span><span>4 个运行中 · 1 个静默</span></p><ul class="pn-agents"><li><img class="pn-app" style="--s:18" src="../media/claude.webp" width="18" height="18" alt=""><span>食谱</span><em>Pro · 已静默 22 分钟</em></li><li><img class="pn-app" style="--s:18" src="../media/claude.webp" width="18" height="18" alt=""><span>天气</span><em>Pro · 24 分钟</em></li><li><img class="pn-app" style="--s:18" src="../media/codex.webp" width="18" height="18" alt=""><span>网站</span><em>Pro · 1 小时 12 分</em></li></ul><a class="pn-all" href="#ask">显示全部 5 个 Agent</a><p class="pn-cap"><span>Mac</span><span>适合运行 Agent</span></p><ul class="pn-macs"><li><svg class="pn-photo" viewBox="0 0 32 24" aria-hidden="true"><rect x="4" y="3" width="24" height="16.500" rx="1.6" fill="#2b2c31"/><rect x="5" y="4" width="22" height="14.6" rx=".7" fill="#5796dc"/><path d="M5 18.600V12Q16 8 27 4.8V18.600Z" fill="#3f7cc8"/><path d="M14 4H18V4.500Q18 5 17.500 5H14.500Q14 5 14 4.500Z" fill="#2b2c31"/><path d="M1.500 19.500H30.500L29.8 21Q29.500 21.600 28.800 21.600H3.200Q2.500 21.600 2.200 21Z" fill="#a9abb0"/></svg><span><b>Pro</b> <em>此 Mac</em><small>交换内存高</small></span><span class="pn-load">紧张<svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.2" fill="none" stroke="var(--pn-ink)" stroke-width="1.6"/><path d="M8 1.800A6.200 6.200 0 0 0 8 14.200Z" fill="var(--pn-ink)"/></svg></span></li><li><svg class="pn-photo" viewBox="0 0 32 24" aria-hidden="true"><path d="M5.500 5.500Q6 4 7.600 4H24.400Q26 4 26.500 5.500L28 10H4Z" fill="#d9dadc"/><path d="M13.500 5H18.500L17.800 6.200H14.200Z" fill="#45464b"/><rect x="2.500" y="8" width="27" height="11.500" rx="3.200" fill="#c4c6ca"/><path d="M8.300 12.600V14.800M12 12.600V14.800" stroke="#55565c" stroke-width="1.300" stroke-linecap="round"/><circle cx="24.600" cy="13.700" r=".9" fill="#55565c"/></svg><span><b>mini</b></span><span class="pn-load">就绪<svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.8 8.3L7 10.6L11.2 5.6" fill="none" stroke="var(--pn-bg)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li><li><svg class="pn-photo" viewBox="0 0 32 24" aria-hidden="true"><rect x="4" y="3" width="24" height="16.500" rx="1.6" fill="#2b2c31"/><rect x="5" y="4" width="22" height="14.6" rx=".7" fill="#5796dc"/><path d="M5 18.600V12Q16 8 27 4.8V18.600Z" fill="#3f7cc8"/><path d="M14 4H18V4.500Q18 5 17.500 5H14.500Q14 5 14 4.500Z" fill="#2b2c31"/><path d="M1.500 19.500H30.500L29.8 21Q29.500 21.600 28.800 21.600H3.200Q2.500 21.600 2.200 21Z" fill="#a9abb0"/></svg><span><b>Air</b></span><span class="pn-load">就绪<svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="7" fill="currentColor"/><path d="M4.8 8.3L7 10.6L11.2 5.6" fill="none" stroke="var(--pn-bg)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/></svg></span></li></ul></div><a class="pn-today" href="#record"><b>今日 18 次对话 · 4 个运行中</b><svg class="pn-i " style="--s:13" viewBox="0 0 16 16" aria-hidden="true"><path d="M6 3L11 8L6 13" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg></a>
+<div class="pn-foot"><p><a class="pn-open" href="#usage">打开窗口</a><span><button type="button" class="pn-fresh" aria-label="刷新用量"><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><path d="M12.7 5A5.6 5.6 0 1 0 13.6 8M13 1.9V5.2H9.7" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button><svg class="pn-i " style="--s:16" viewBox="0 0 16 16" aria-hidden="true"><path d="M13.02 6.65L14.82 6.92L14.82 9.08L13.02 9.35L12.5 10.6L13.58 12.06L12.06 13.58L10.6 12.5L9.35 13.02L9.08 14.82L6.92 14.82L6.65 13.02L5.4 12.5L3.94 13.58L2.42 12.06L3.5 10.6L2.98 9.35L1.18 9.08L1.18 6.92L2.98 6.65L3.5 5.4L2.42 3.94L3.94 2.42L5.4 3.5L6.65 2.98L6.92 1.18L9.08 1.18L9.35 2.98L10.6 3.5L12.06 2.42L13.58 3.94L12.5 5.4Z" fill="none" stroke="currentColor" stroke-width="1.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="8" cy="8" r="2.1" fill="none" stroke="currentColor" stroke-width="1.2"/></svg><svg class="pn-i " style="--s:15" viewBox="0 0 16 16" aria-hidden="true"><circle cx="3" cy="8" r="1.3" fill="currentColor"/><circle cx="8" cy="8" r="1.3" fill="currentColor"/><circle cx="13" cy="8" r="1.3" fill="currentColor"/></svg></span><button type="button" class="pn-quit">退出</button></p></div><!--/still--></div><p id="panel-try">这是一个带有示例数据的可交互面板。可以点开某一行、菜单或图表试试。</p></div>
+    <div class="panel-more"><p class="lead">Mac Agent Helper 是一款菜单栏应用，用于管理一台或多台 Mac 上的 AI 账号。不用打开浏览器，就能查看每个账号还剩多少每周额度以及何时重置。</p>
+      <p class="actions"><a class="pill main" href="#watch">看看如何工作</a><b class="pill" data-soon>即将推出</b><a class="pill" data-get="download" href="https://github.com/amargandhi/mac-agent-helper/releases/latest/download/Mac-Agent-Helper.dmg" data-ready hidden>下载</a></p>
+      <p class="small">免费开源，适用于 Apple silicon 上的 macOS 26 或更高版本</p>
+      <div class="panel-menu"><h2>所有<wbr>账号和 Mac 都在<wbr>一个<wbr>菜单<wbr>里</h2><p>每个账号只显示一次，列出已用额度、均匀消耗标记、重置时间以及已登录的 Mac。可在“按账号”和“按 Mac”之间切换。“按 Mac”还会显示每台 Mac 的繁忙程度和正在运行的任务。</p></div></div>
+  </div>
+  <svg class="over" id="panel-him" aria-hidden="true"></svg>
+</section>
+
+<section id="watch" data-ground="black" aria-labelledby="watch-title">
+  <div class="wrap watch-top">
+    <h2 id="watch-title">实时<wbr>监测</h2>
+    <p class="lead">每台 Mac 排在同一条时间线上：哪些 Agent 正在工作、每秒 Token 速率，以及一旁的处理器、图形处理器和内存占用。“监测”只在打开时运行。</p>
+  </div>
+  <div class="watch-slide" tabindex="0" role="group" aria-label="实时监测">
+    <div class="watch-win" data-now="live">
+      <picture data-s="rest"><source srcset="../media/watch-rest-dark.webp" media="(prefers-color-scheme: dark)"><img src="../media/watch-rest-light.webp" width="2360" height="1520" alt="" decoding="async"></picture>
+      <picture data-s="live"><source srcset="../media/watch-live-dark.webp" media="(prefers-color-scheme: dark)"><img src="../media/watch-live-light.webp" width="2360" height="1520" loading="lazy" decoding="async" alt="应用的“监测”页面示例数据。MacBook Pro、Mac mini 和 MacBook Air 各占一行，显示每秒 Token 数、处理器、图形处理器和内存，以及各自 Agent 正在处理的对话。下方是单个对话的 Token 用量和各账号的额度。"></picture>
+      <picture data-s="picked" hidden><source srcset="../media/watch-picked-dark.webp" media="(prefers-color-scheme: dark)"><img src="../media/watch-picked-light.webp" width="2360" height="1520" loading="lazy" decoding="async" alt=""></picture>
+      <picture data-s="stopped" hidden><source srcset="../media/watch-stopped-dark.webp" media="(prefers-color-scheme: dark)"><img src="../media/watch-stopped-light.webp" width="2360" height="1520" loading="lazy" decoding="async" alt=""></picture>
+      <svg id="watch-film" viewBox="0 0 2360 1520" aria-hidden="true"></svg>
+      <button type="button" class="watch-do" data-do="start" hidden>开始实时监测</button><button type="button" class="watch-do" data-do="stop" hidden>停止</button><button type="button" class="watch-do" data-do="again" hidden>开始实时监测</button><button type="button" class="watch-do" data-do="replay" hidden>重放开场</button><button type="button" class="watch-do" data-do="pick" aria-pressed="false" hidden>Compare two forecast models</button>
+    </div>
+  </div>
+  <div class="wrap"><p class="small watch-hint">应用本身，附带示例数据。可以停止、重新开始，或选择“Compare two forecast models”。</p></div>
+</section>
+
+<section id="pace" data-ground="pool" data-splash aria-labelledby="pace-title">
+  <div class="wrap pace-top">
+    <h2 id="pace-title">每周<wbr>额度一览</h2>
+    <div class="pace-say"><p class="lead">根据你在所有 Mac 上近期和平时的使用节奏，查看每个账号在重置时会用到什么程度。如果某个账号今晚重置且还有剩余额度，就可以用它来跑下一个任务。你也可以在重置前仍有未用额度时收到提醒。</p></div>
+  </div>
+  <div id="pace-stage">
+    <canvas aria-hidden="true"></canvas>
+    <div class="pace-now"><div class="pace-all" role="group" aria-label="账号"><button type="button" data-id="own" aria-pressed="true" style="--u0:41%;--u1:57%"><img src="../media/claude.webp" width="22" height="22" alt=""><b>个人</b><span class="pace-says">周三 08:00 时约有 43% 未用</span><i class="pace-bar" aria-hidden="true"></i></button><button type="button" data-id="work" aria-pressed="false" style="--u0:62%;--u1:100%"><img src="../media/claude.webp" width="22" height="22" alt=""><b>工作</b><span class="pace-says">周三 15:25 左右用完</span><i class="pace-bar" aria-hidden="true"></i></button><button type="button" data-id="codex" aria-pressed="false" style="--u0:49%;--u1:100%"><img src="../media/codex.webp" width="22" height="22" alt=""><b>Codex</b><span class="pace-says">节奏正好</span><i class="pace-bar" aria-hidden="true"></i></button></div>
+      <p class="pace-next"><span class="small">接下来用哪个账号</span> <b>“个人”账号剩余额度最多</b></p>
+      <p id="pace-answer" class="sr">周三 08:00 时约有 43% 未用</p>
+      <p class="small hint">向上拖动圆点，或轻点小助手，模拟增加工作量。</p>
+      <div class="pace-past"><p class="small">过往各周</p><svg id="pace-weeks" viewBox="0 0 168 56" aria-hidden="true"></svg><p class="small" id="pace-lost">每周平均未用 31%</p></div></div>
+    <svg class="over" id="pace-him" aria-hidden="true"></svg>
+    <div id="pace-dot" role="slider" tabindex="0" aria-label="重置时的额度使用比例" aria-orientation="vertical" aria-valuemin="0" aria-valuemax="160" aria-valuenow="57" aria-valuetext="周三 08:00 时约有 43% 未用"></div>
+  </div>
+</section>
+
+<section id="record" data-ground="paper" aria-labelledby="record-title">
+  <div class="wrap record-top">
+    <div><h2 id="record-title">可<wbr>统一<wbr>搜索的<wbr>对话<wbr>历史<wbr>记录</h2></div>
+    <div id="record-macs" aria-hidden="true"><svg></svg></div>
+  </div>
+  <div class="wrap"><div class="record-say"><p class="lead">在一个地方跨 Claude Code、Codex 和 Antigravity 搜索对话。对比模型表现、把 Token 追溯到具体项目、查找失败的运行记录，并备份所有对话。</p></div>
+    <table id="record-list"><caption class="sr">来自三台 Mac 上三款工具的示例对话</caption><thead><tr><th scope="col"><button type="button">对话<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">模型<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">推理强度<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col" class=n><button type="button">Token<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col" class=n><button type="button">工具调用<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">账号<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">项目<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">Mac<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th><th scope="col"><button type="button">结果<svg viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.500L5 6.500L8 3.500"/></svg></button></th></tr></thead><tbody>
+      <tr data-mac="Pro" style="--c:var(--weather)"><th scope="row"><img src="../media/claude.webp" width="24" height="24" alt="Claude"><span>修复风向箭头</span></th><td class="m">Opus 5.5</td><td class="e">高</td><td class="n t">8.2M</td><td class="n c">64</td><td class="a">工作</td><td class="p"><i class="dot"></i>天气</td><td class="h">Pro</td><td class="r">已完成</td></tr>
+      <tr data-mac="Pro" style="--c:var(--website)"><th scope="row"><img src="../media/codex.webp" width="24" height="24" alt="Codex"><span>检查所有链接</span></th><td class="m">GPT-6.3 Astra</td><td class="e">中</td><td class="n t">3.4M</td><td class="n c">41</td><td class="a">Codex</td><td class="p"><i class="dot"></i>网站</td><td class="h">Pro</td><td class="r">已报告完成</td></tr>
+      <tr data-mac="Pro" style="--c:var(--recipes)"><th scope="row"><img src="../media/antigravity.webp" width="24" height="24" alt="Antigravity"><span>按食材搜索</span></th><td class="m">Gemini 3.5 Pro</td><td class="e"></td><td class="n t">2.1M</td><td class="n c">22</td><td class="a">Antigravity</td><td class="p"><i class="dot"></i>食谱</td><td class="h">Pro</td><td class="r">已完成</td></tr>
+      <tr data-mac="mini" style="--c:var(--recipes)"><th scope="row"><img src="../media/claude.webp" width="24" height="24" alt="Claude"><span>优化长列表滚动流畅度</span></th><td class="m">Opus 5.5</td><td class="e">高</td><td class="n t">14.6M</td><td class="n c">71</td><td class="a">工作</td><td class="p"><i class="dot"></i>食谱</td><td class="h">mini</td><td class="r bad">原地打转</td></tr>
+      <tr data-mac="mini" style="--c:var(--renders)"><th scope="row"><img src="../media/codex.webp" width="24" height="24" alt="Codex"><span>渲染短片</span></th><td class="m">GPT-6.3 Astra</td><td class="e">低</td><td class="n t">1.2M</td><td class="n c">18</td><td class="a">Codex</td><td class="p"><i class="dot"></i>渲染</td><td class="h">mini</td><td class="r">已完成</td></tr>
+      <tr data-mac="mini" style="--c:var(--renders)"><th scope="row"><img src="../media/codex.webp" width="24" height="24" alt="Codex"><span>排查慢测试</span></th><td class="m">GPT-6.3 Astra</td><td class="e">高</td><td class="n t">9.7M</td><td class="n c">88</td><td class="a">Codex</td><td class="p"><i class="dot"></i>渲染</td><td class="h">mini</td><td class="r bad">因出错停止</td></tr>
+      <tr data-mac="Air" style="--c:var(--recipes)"><th scope="row"><img src="../media/claude.webp" width="24" height="24" alt="Claude"><span>将食谱分量减半</span></th><td class="m">Sonnet 5</td><td class="e">中</td><td class="n t">0.9M</td><td class="n c">12</td><td class="a">个人</td><td class="p"><i class="dot"></i>食谱</td><td class="h">Air</td><td class="r">已报告完成</td></tr>
+      <tr data-mac="Air" style="--c:var(--website)"><th scope="row"><img src="../media/claude.webp" width="24" height="24" alt="Claude"><span>用更平实的语言重写首页</span></th><td class="m">Opus 5.5</td><td class="e">中</td><td class="n t">6.3M</td><td class="n c">39</td><td class="a">个人</td><td class="p"><i class="dot"></i>网站</td><td class="h">Air</td><td class="r bad">额度已用完</td></tr>
+    </tbody></table>
+    <p class="small record-hint">每行代表一次对话。点击列标题即可排序。</p></div>
+  <svg class="over" id="record-him" aria-hidden="true"></svg>
+</section>
+
+<section id="find" data-ground="black" aria-labelledby="find-title">
+  <div class="wrap find-top">
+    <div class="find-ask">
+      <h2 id="find-title"><b>哪些停下了、出错了</b> <span>还是在原地打转</span></h2>
+      <p class="lead find-lead">查看因触及额度而停止、出错中断或原地打转的对话，以及它们消耗的 Token。当出现两项或以上迹象（例如大量工具调用失败，或提示词次数远超平时）时，应用会将其标记为循环。每个数字都可以点开查看对应的对话。</p>
+      <form class="find-search" role="search">
+        <label class="find-box"><svg viewBox="0 0 20 20" aria-hidden="true"><circle cx="8.6" cy="8.6" r="5.7"/><path d="m12.9 12.9 4.3 4.3"/></svg><input type="search" name="q" aria-label="搜索一整年的示例对话" placeholder="搜索一整年的示例对话" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" enterkeyhint="search" maxlength="40"><output class="num"></output><button type="reset" aria-label="清除" hidden><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m6.6 6.6 6.8 6.8m0-6.8-6.8 6.8"/></svg></button></label>
+        <div class="chips row" role="group" aria-label="试试"><button type="button" aria-pressed="true">Agent 受阻原因</button><button type="button" aria-pressed="false">签名证书</button><button type="button" aria-pressed="false">风向箭头</button></div>
+      </form>
+    </div>
+    <div class="find-answer">
+      <div class="find-said" aria-live="polite"><p class="find-why">71 次工具调用中有 22 次失败 · 你发送了 9 条提示</p><blockquote>我先停下改列表，测了一下性能。慢的是图片，不是列表。</blockquote></div>
+      <p class="lead find-any"><strong hidden>在 <span>Pro</span> 上找到。</strong>你可以从任何一台 Mac 发起查询，你的 Agent 也一样。</p>
+    </div>
+  </div>
+  <div class="find-field" role="slider" tabindex="0" aria-label="一整年的对话" aria-valuemin="0" aria-valuemax="361" aria-valuenow="361">
+    <svg class="over" aria-hidden="true"></svg><canvas></canvas><p class="find-tip" hidden></p>
+  </div>
+  <div class="find-year" aria-hidden="true"><canvas></canvas><i></i><p></p></div>
+  <script type="application/json" id="find-words">{"month": ["我们在 #", "做了什么？"], "about": ["关于“#”", "我们做了什么？"], "agent": ["#", "做了什么？"], "project": ["我们在 #", "做了什么？"], "mac": ["在 # 上", "我们做了什么？"], "latest": "最新记录", "stops": ["哪些停下了、出错了", "还是在原地打转"], "lead": "你或任何 Agent 都可以查询已添加的每一台 Mac。每台 Mac 各自搜索这三款工具的对话内容——只搜提示词和最终回答，不搜工具输出。返回的只有匹配处前后的简短摘录，附带对话、日期和 Mac 名称。", "whys": {"Going in circles": {"title": "Make long lists scroll smoothly", "why": "71 次工具调用中有 22 次失败 · 你发送了 9 条提示", "line": "我先停下改列表，测了一下性能。慢的是图片，不是列表。"}, "Waiting for you": {"title": "Make the pictures smaller", "why": "它问道：可以替换旧图片吗？", "line": "两天后回了一个“好”，四分钟就做完了。"}, "Stopped by error": {"title": "Speed up the export", "why": "磁盘已满。", "line": "腾出 60 GB 后，一路跑完了。"}, "Allowance all used": {"title": "Rewrite the front page in plainer words", "why": "触及额度上限", "line": "这次对话期间，5 小时额度从 71% 用到了 100%。"}}, "asks": {"signing certificate": {"head": ["签名问题", "是怎么修好的？"]}, "wind arrows": {"head": ["风向箭头", "是怎么修好的？"]}}, "tokens": "Token", "one": "1 次对话", "many": "# 次对话", "none": "未找到对话", "off": "休息的一天", "signing": ["每签一个文件都会重新读取一次签名证书。读一次就够了。", "晚上没人解锁这台 Mac，所以无法读取签名证书。", "重启后解锁一次钥匙串，就能读取签名证书。", "构建在签名这一步停住了。通过 SSH 连接时没有签名证书，所以我跳过了这一步。"], "lines": {"Rebuild the main window": "列表、地图和图表现在都在同一个窗口里了。", "Show rain for the next hour": "降雨信息现在放在温度后面，两项都很容易看清。", "Make the map load faster": "地图之前要加载两秒，现在改成首张图片出来后再加载。", "Fix the wind arrows": "地图标的是风从哪里吹来，不是吹向哪里，所以我把风向箭头掉了个头。", "Add the week view": "把星期名称改短后，七天刚好能放进同一屏。", "Draw the forecast page again": "一开始试了蓝色，但看起来像海面。现在夜间的降雨改成紫罗兰色了。", "Make long lists scroll smoothly": "先把图片缩小了。现在 900 道食谱滚动起来一点不卡。", "Add a recipe from a photo": "原本把两栏当成一栏来读了。先把照片从中间切开就解决了。", "Sort the shopping list by shop": "起初试过一整条长清单。改成五行加一个按钮好用多了。", "Fix the colour match on imported photos": "照片本身带有色彩配置文件。先读取它们，面包看起来才像面包。", "Halve a recipe": "四舍五入到最接近的 5 克。烘焙用户要的是这个，而不是小数。", "Search by ingredient": "去掉了盐、油和水，这些大家家里本来就有。", "Rewrite the front page in plainer words": "现在更简短了。如果想改回旧版措辞，这段对话里还留着。", "Try the new header on small screens": "菜单之前展开在图片后面，一行代码就修好了。", "Make the pictures smaller": "页面体积从 4 MB 降到 600 KB，图片看不出差别。", "Check every link": "有十一个链接失效了，现在都已指向新页面。", "Write the first post": "现在开头先放图片，后面再接正文。", "Fix the dark colours": "之前的灰色在夜间太暗看不清，所以我调亮了两个色阶。", "Render the short films": "先检查了一下：mini 还有 212 GB 可用。14 分钟就完成了。", "Make the renders start by themselves": "它们 23:00 开始，六点前完成，不占用 Pro。", "Look for slow tests": "有三个测试一直在等网络响应，现在改用保存好的响应数据了。", "Speed up the export": "磁盘满了。导出前需要先留出 60 GB 可用空间。", "Name the files by date": "先年、后月、再日，现在文件会自动排好顺序。", "Add the captions": "字幕都留在画面中间 80% 的区域内，手机上不会被裁掉。"}}</script>
+</section>
+
+<section id="cause" data-ground="coral" data-splash aria-labelledby="cause-title">
+  <div class="wrap cause-top">
+    <h2 id="cause-title">是<wbr>模型、<wbr>额度，<wbr>还是 Mac 的<wbr>问题？</h2>
+    <p class="lead">每次对话旁都附有运行时的 Mac 读数：处理器、内存压力、温度、同时运行的 Agent 数以及账号额度。Mac 变慢不必误以为是模型变弱。应用只将它们并排呈现，不擅自下结论。</p>
+  </div>
+  <div class="wrap cause-chats"><p class="small">这三次对话的结果都不理想。选一个查看详情。</p>
+    <div role="group" aria-label="对话"><button type="button" aria-pressed="true" style="--c:var(--renders)"><img src="../media/codex.webp" width="26" height="26" alt="Codex"><b>排查慢测试</b><span>因出错停止</span></button><button type="button" aria-pressed="false" style="--c:var(--website)"><img src="../media/claude.webp" width="26" height="26" alt="Claude"><b>用更平实的语言重写首页</b><span>额度已用完</span></button><button type="button" aria-pressed="false" style="--c:var(--recipes)"><img src="../media/claude.webp" width="26" height="26" alt="Claude"><b>优化长列表滚动流畅度</b><span>原地打转</span></button></div></div>
+  <div class="scene" id="cause-stage" aria-live="polite">
+    <div class="cause-part one" style="--n:1"><ul><li style="--v:8"><b>3/88</b><i></i><span>失败的工具调用</span></li></ul><p><em>模型</em> <strong data-k="model">GPT-6.3 Astra</strong></p></div>
+    <div class="cause-part two" style="--n:1"><ul><li style="--v:31"><b>22% → 31%</b><i></i><span>5 小时额度</span></li></ul><p><em>账号</em> <strong data-k="account">Codex</strong></p></div>
+    <div class="cause-part mac" style="--n:4"><ul><li style="--v:100"><b>100%</b><i></i><span>最高处理器占用</span></li><li style="--v:94"><b>94%</b><i></i><span>最高内存压力</span></li><li style="--v:78"><b>较热</b><i></i><span>最高温度</span></li><li style="--v:83"><b>5</b><i></i><span>同时工作的 Agent</span></li></ul><p><em>Mac</em> <strong data-k="mac">mini</strong> <small>此对话期间整台 Mac 的负载，包含其他任务。</small></p></div>
+  </div>
+  <svg class="over" id="cause-him" aria-hidden="true"></svg>
+</section>
+
+<section id="changed" data-ground="sun" data-splash="mine" aria-labelledby="changed-title">
+  <div class="wrap changed-say"><h2 id="changed-title">用<wbr>自己的<wbr>实际<wbr>工作<wbr>检验<wbr>新<wbr>模型。</h2><p class="lead">它会对比同一项目里在你首次使用某个模型前后的对话：Token 用量、耗时、失败的工具调用以及重试次数。样本太少不足以判断时，会如实说明。前后任务并不相同，应用也会标注其他变化，例如推理强度。</p></div>
+  <div class="wrap changed-words"><p class="changed-answer" role="status" data-say="一般对话少用了 #% 的 Token。" data-few="样本太少，尚难判断：新模型仅有 4 次对话，前后各需至少 10 次。">一般对话少用了 24% 的 Token。</p><p class="small changed-year">前后的任务并不相同。</p><div class="seg changed-many" role="group" aria-label="Opus 5.5"><button type="button" aria-pressed="true">221 次对话</button><button type="button" aria-pressed="false">4 次对话</button></div></div>
+  <div class="scale">
+    <canvas id="changed-piles" aria-hidden="true"></canvas>
+    <p class="read" data-side="before" aria-hidden="true"><b></b><span>每次对话 Token<br>切换前</span></p><p class="read" data-side="after" aria-hidden="true"><b></b><span>每次对话 Token<br>使用 Opus 5.5</span></p>
+    <p class="sr" id="changed-told"></p>
+  </div>
+  <div class="changed-review">
+    <div class="changed-ask"><h3>让 Agent 回顾<wbr>复盘。</h3><p class="lead">它会查看一个月的工作记录，并提出可以尝试的改进。</p></div>
+    <div class="finding">
+      <p class="small">来自 Claude，17:22</p>
+      <h4>5 个小<wbr>任务<br>消耗<wbr>了 <b>39M</b> Token。</h4>
+      <p>建议尝试：这类任务改用更小的模型。</p>
+      <div class="chips" role="group" aria-label="你的回复"><button type="button" data-say="agreed" aria-pressed="false">认同</button><button type="button" data-say="not" aria-pressed="false">无帮助</button></div>
+    </div>
+    <ol class="proof" aria-label="所指的对话">
+      <li style="--v:12.1;--c:var(--renders);--on:#fff"><i></i><p><b>按日期命名文件</b> <em>12.1M</em> <span>Opus 5.5，高推理强度</span></p></li>
+      <li style="--v:13.5;--c:var(--website);--on:var(--on-website)"><i></i><p><b>检查所有链接</b> <em>13.5M</em> <span>Opus 5.5，高推理强度</span></p></li>
+      <li style="--v:3.2;--c:var(--renders);--on:#fff"><i></i><p><b>按日期命名文件</b> <em>3.2M</em></p></li>
+      <li style="--v:7.2;--c:var(--website);--on:var(--on-website)"><i></i><p><b>检查所有链接</b> <em>7.2M</em> <span>Opus 5.5，高推理强度</span></p></li>
+      <li style="--v:3.1;--c:var(--website);--on:var(--on-website)"><i></i><p><b>用更平实的语言重写首页</b> <em>3.1M</em></p></li>
+    </ol>
+  </div>
+  <svg class="over" id="changed-him" aria-hidden="true"></svg>
+</section>
+
+<section id="usage" data-ground="paper" aria-labelledby="usage-title">
+  <div class="wrap usage-head">
+    <div><h2 id="usage-title">Token 都花在了<wbr>哪里。</h2><p class="lead">查看每个项目的消耗，以及换用新模型后带来的变化。</p></div>
+    <div class="seg usage-span" role="group" aria-label="时间范围">
+      <button type="button" data-span="week" aria-pressed="false">7 天</button><button type="button" data-span="year" aria-pressed="true">12 个月</button>
+    </div>
+  </div>
+  <div class="usage-page">
+      <div class="usage-left">
+        <div class="usage-figure"><p class="big" id="usage-sum">9.7B</p><p id="usage-when">1,427 次对话 · 1 月 – 12 月</p></div>
+        <div class="seg usage-cuts" role="group" aria-label="显示方式">
+          <button type="button" data-cut="project" aria-pressed="true">项目</button><button type="button" data-cut="model" aria-pressed="false">模型</button><button type="button" data-cut="effort" aria-pressed="false">推理强度</button><button type="button" data-cut="provider" aria-pressed="false">服务商</button><button type="button" data-cut="account" aria-pressed="false">账号</button><button type="button" data-cut="mac" aria-pressed="false">Mac</button>
+        </div>
+        <ul id="usage-rows">
+          <li class="plain"><i class="dot" style="--c:var(--recipes)"></i><strong>食谱</strong><b>2.9B</b></li>
+          <li class="plain"><i class="dot" style="--c:var(--website)"></i><strong>网站</strong><b>2.4B</b></li>
+          <li class="plain"><i class="dot" style="--c:var(--weather)"></i><strong>天气</strong><b>2.4B</b></li>
+          <li class="plain"><i class="dot" style="--c:var(--renders)"></i><strong>渲染</strong><b>2.1B</b></li>
+        </ul>
+      </div>
+      <div class="usage-right">
+        <div class="usage-shapes">
+          <div class="seg quiet" role="group" aria-label="图表类型">
+            <button type="button" data-shape="bars" aria-pressed="true" aria-label="柱状图"><svg viewBox="0 0 22 18" aria-hidden="true"><path d="M4 15V9M11 15V3M18 15V7" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round"/></svg></button><button type="button" data-shape="line" aria-pressed="false" aria-label="折线图"><svg viewBox="0 0 22 18" aria-hidden="true"><path d="M2 12c3 0 3-8 6-8s3 10 6 10 3-7 6-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button><button type="button" data-shape="sum" aria-pressed="false" aria-label="累计图"><svg viewBox="0 0 22 18" aria-hidden="true"><path d="M2 15c5 0 6-4 9-5s4-6 9-7" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg></button>
+          </div>
+          <button type="button" id="usage-replay" class="round" aria-label="回放"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4.2 9.2A8.6 8.6 0 1 1 3.4 13M4 4.6v4.8h4.8" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M10.2 8.8v6.4l5-3.2z" fill="currentColor"/></svg></button>
+        </div>
+        <svg id="usage-graph" role="slider" tabindex="0" aria-label="Token 用量变化" aria-valuemin="0" aria-valuemax="12" aria-valuenow="12"></svg>
+      </div>
+  </div>
+  <script type="application/json" id="usage-words">{"chats": "次对话", "price": "API 价格估算", "first": "首次使用 Opus 5.5", "efforts": ["高", "中", "低"], "macs": ["Pro", "mini", "Air"]}</script>
+</section>
+
+<section id="replay" data-ground="black" aria-labelledby="replay-title">
+  <div class="wrap replay-top">
+    <h2 id="replay-title">回放<wbr>一次<wbr>对话<wbr>或<wbr>一周<wbr>用量</h2>
+    <div><p class="lead">一键即可将对话或用量图表保存为循环动画或静图，或打开系统共享菜单。按记录的读数回看额度一路升至重置，或观察 Token、子 Agent 和估算费用逐步累加的过程。</p>
+      <button type="button" class="replay-again">重新播放</button></div>
+  </div>
+  <ul class="replay-cards" aria-hidden="true">
+    <li><picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/replay-limit.png"><img src="../media/replay-limit.gif" width="960" height="540" alt="" loading="lazy" decoding="async"></picture></li>
+    <li><picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/replay-flow.png"><img src="../media/replay-flow.gif" width="960" height="540" alt="" loading="lazy" decoding="async"></picture></li>
+    <li><picture><source media="(prefers-reduced-motion: reduce)" srcset="../media/replay-tokens.png"><img src="../media/replay-tokens.gif" width="960" height="540" alt="" loading="lazy" decoding="async"></picture></li>
+  </ul>
+  <div class="wrap replay-small"><p class="small">绝不显示你的对话内容，也不会显示任何对话标题、项目、账号、个人或 Mac 名称。</p><p class="small">任何 Agent 都可以通过 <code>MacAgentHelper replay</code> 生成回放，并展示在回复中。</p></div>
+</section>
+
+<section id="activity" data-ground="paper" aria-labelledby="activity-title">
+  <div class="wrap activity-top">
+    <div><h2 id="activity-title">全年<wbr>活跃<wbr>记录</h2><p class="lead" id="activity-note">这些 Token 按 API 价格估算的金额。套餐另行计费。</p></div>
+    <div class="seg activity-by" role="group" aria-label="全年活跃记录"><button type="button" data-by="tokens" aria-pressed="false">Token</button><button type="button" data-by="cost" aria-pressed="true">API 价格估算</button><button type="button" data-by="chats" aria-pressed="false">对话</button></div>
+  </div>
+  <div class="wrap activity-sums"><p class="big" id="activity-sum">$6,199</p><ul id="activity-facts"><li>API 价格估算</li></ul></div>
+  <div class="activity-slide"><div class="activity-stage"><svg id="activity-grid" role="slider" tabindex="0" aria-label="全年活跃记录" aria-valuemin="0" aria-valuemax="361" aria-valuenow="361"></svg><p class="activity-tip" aria-hidden="true"></p></div></div>
+  <div class="wrap activity-key"><p class="small" aria-hidden="true">少<i></i><i></i><i></i><i></i><i></i>多</p></div>
+</section>
+
+<section id="ask" data-ground="mint" data-splash="mine" aria-labelledby="ask-title">
+  <div class="wrap">
+    <h2 id="ask-title">供<wbr>任何 Agent 随时<wbr>查询</h2>
+    <p class="lead">在装有本应用的 Mac 上，一条命令就能回应任何 Agent 的查询。它会向已添加的 Mac 询问这件事以前是否做过、结果如何。根据各台设备的最新读数，还能看出哪个账号剩余最多、哪台 Mac 还有空间。支持文本或 JSON 输出，数据可导出为 JSON Lines 或 SQLite。</p>
+    <div class="asks chips row" role="group" aria-labelledby="ask-title"><button type="button" aria-pressed="true">哪台 Mac 还有空间？</button><button type="button" aria-pressed="false">这件事以前做过吗？</button><button type="button" aria-pressed="false">哪个账号剩余最多？</button></div>
+  </div>
+  <div class="desk"></div>
+  <div class="replies">
+    <div class="reply"><p class="cmd"><img src="../media/antigravity.webp" width="26" height="26" alt="Antigravity"><code>MacAgentHelper fit --disk 60GB</code></p><p class="ans">mini 放得下 60 GB。</p><p class="why"><span data-mac="pro">Pro 只剩 20 GB 可用。</span> <span data-mac="air">Air 不在线。</span></p></div>
+    <div class="reply"><p class="cmd"><img src="../media/claude.webp" width="26" height="26" alt="Claude"><code>MacAgentHelper history before '签名证书'</code></p><p class="ans">做过，在 4 月 14 日。</p><p class="why">重启后解锁一次钥匙串，之后就能读取了。</p></div>
+    <div class="reply"><p class="cmd"><img src="../media/codex.webp" width="26" height="26" alt="Codex"><code>MacAgentHelper show limits</code></p><p class="ans">“个人”账号还剩 59%。</p><p class="why">它将在周三重置。按目前节奏，大约会有 43% 用不完。</p></div>
+  </div>
+  <p class="sr" id="ask-said" aria-live="polite"></p>
+  <svg class="over" id="ask-stage" aria-hidden="true" data-names="Air / mini / Pro"></svg>
+</section>
+
+<section id="carry" data-ground="paper" aria-labelledby="carry-title">
+  <div class="wrap">
+    <div class="carry-one"><h2 id="carry-title">只<wbr>提供<wbr>信息，<wbr>不发号施令</h2><p class="lead">应用从不启动、指挥或停止任何 Agent。继续使用 Claude Code、Codex、T3 Code 或你自己的脚本即可。它只提供所需的信息，帮助你充分利用各个账号和 Mac。</p></div>
+    <div class="carry-stage" aria-hidden="true"><svg class="over" id="carry-scene"></svg></div>
+    <div class="carry-two"><h2>只在<wbr>你的 Mac 之间，<wbr>通过<wbr>你的 SSH</h2>
+      <div><p>Mac Agent Helper 不含任何追踪或统计分析。搜索另一台 Mac 时，匹配的摘录会通过 SSH 传输；任何返回给在线编程 Agent 的摘录都会被该 Agent 的服务商看到。可选备份与完整未脱敏对话共享彼此独立，后者需要在两台 Mac 上双方同意，且停止共享后已有副本仍会留在原处。</p>
+      <p>已登录的命令行工具查询额度时不会发送提示词；另外，你对话中的任何机密信息都可能进入搜索索引。</p></div></div>
+  </div>
+</section>
+
+<section id="idle" data-ground="paper" aria-labelledby="idle-title">
+  <div class="wrap idle-lay">
+    <div class="idle-say"><h2 id="idle-title">后台<wbr>活动</h2>
+      <p class="lead">菜单关闭时，助手仍会在后台持续检查。使用电池供电或 Mac 温度升高时，检查频率会降低。</p>
+      <p class="lead">窗口关闭时，应用与其后台助手在八分钟内合计占用约一秒的处理器时间。</p></div>
+    <figure class="idle-show"><div class="idle-stage"><svg id="idle-him" class="over" aria-hidden="true"></svg><ul><li style="--v:17.7"><b>18 MB</b><i></i><span>打开窗口前</span></li><li style="--v:66.8"><b>67 MB</b><i></i><span>运行“监测”时</span></li><li style="--v:46.3"><b>46 MB</b><i></i><span>关闭窗口 13 分钟后</span></li></ul></div>
+      <figcaption class="small">应用与后台助手的内存占用总和。2026 年 12 月 29 日在 MacBook Air 上的单次实测。</figcaption></figure>
+    <p class="small idle-but">这些数据来自较早期的测试版本，并非最终发布版。读取大量历史记录时消耗会高得多：在另一台正在使用的 Mac 上打开窗口，两次各一分钟的采样显示内存占用分别为 108 MB 和 118 MB，单个处理器核心占用分别为 47% 和 24%。</p>
+  </div>
+</section>
+
+<section id="extras" data-ground="night" data-splash="mine" aria-labelledby="extras-title">
+  <div class="scene"><svg class="over" id="extras-scene" aria-hidden="true"></svg></div>
+  <div class="film" data-once data-piece="awake" hidden></div>
+  <div class="film" data-once data-piece="speed" hidden></div>
+  <div class="film" data-once data-piece="vpn" hidden></div>
+  <div class="wrap">
+    <h2 id="extras-title">实用的<wbr>菜单<wbr>栏<wbr>附加<wbr>工具</h2>
+    <div class="sky" role="group" aria-labelledby="extras-title">
+      <button type="button" data-x="awake" aria-pressed="true"><svg viewBox="0 0 120 84" aria-hidden="true"><path class="tie" d="M34 32L42 68H74L82 32ZM81 38L98 42L94 56L77 58"/><path class="lit" pathLength="1" d="M34 32L42 68H74L82 32ZM81 38L98 42L94 56L77 58"/><circle cx="34" cy="32" r="4.6" style="--i:0"/><circle cx="42" cy="68" r="3.6" style="--i:1"/><circle cx="74" cy="68" r="3.6" style="--i:2"/><circle cx="82" cy="32" r="4.6" style="--i:3"/><circle cx="98" cy="42" r="3.2" style="--i:4"/><circle cx="94" cy="56" r="3.2" style="--i:5"/><circle cx="49" cy="17" r="2.6" style="--i:6"/><circle cx="58" cy="7" r="3.4" style="--i:7"/><circle cx="68" cy="18" r="2.4" style="--i:8"/></svg><span>防止睡眠</span></button>
+      <button type="button" data-x="speed" aria-pressed="false"><svg viewBox="0 0 120 84" aria-hidden="true"><path class="tie" d="M20 66L27 41L47 26L73 26L93 41L100 66M60 66L81 44"/><path class="lit" pathLength="1" d="M20 66L27 41L47 26L73 26L93 41L100 66M60 66L81 44"/><circle cx="20" cy="66" r="4.4" style="--i:0"/><circle cx="27" cy="41" r="3" style="--i:1"/><circle cx="47" cy="26" r="3.6" style="--i:2"/><circle cx="73" cy="26" r="3" style="--i:3"/><circle cx="93" cy="41" r="3.6" style="--i:4"/><circle cx="100" cy="66" r="4.4" style="--i:5"/><circle cx="60" cy="66" r="5" style="--i:6"/><circle cx="81" cy="44" r="3" style="--i:7"/></svg><span>测速</span></button>
+      <button type="button" data-x="vpn" aria-pressed="false"><svg viewBox="0 0 120 84" aria-hidden="true"><path class="tie" d="M60 8L89 19L86 49L60 76L34 49L31 19ZM47 41L57 51L74 31"/><path class="lit" pathLength="1" d="M60 8L89 19L86 49L60 76L34 49L31 19ZM47 41L57 51L74 31"/><circle cx="60" cy="8" r="4.6" style="--i:0"/><circle cx="89" cy="19" r="3.4" style="--i:1"/><circle cx="86" cy="49" r="3" style="--i:2"/><circle cx="60" cy="76" r="4.6" style="--i:3"/><circle cx="34" cy="49" r="3" style="--i:4"/><circle cx="31" cy="19" r="3.4" style="--i:5"/><circle cx="47" cy="41" r="2.8" style="--i:6"/><circle cx="57" cy="51" r="3.4" style="--i:7"/><circle cx="74" cy="31" r="2.8" style="--i:8"/></svg><span>VPN</span></button>
+    </div>
+    <div class="told" aria-live="polite"><p class="lead" data-x="awake">运行耗时任务时保持 Mac 唤醒。</p><p class="lead" data-x="speed" hidden>查看当前网络的下载和上传速度。</p><p class="lead" data-x="vpn" hidden>在欧洲查看某项 AI 功能的推送情况？</p><p class="small" data-x="vpn" hidden>在允许的情况下，将所选 Agent 的流量经由你自己的 VPN 路由。功能是否可用仍由服务商和账号决定。</p></div>
+  </div>
+</section>
+
+<section id="get" data-ground="day" aria-labelledby="get-title">
+  <div id="get-scene">
+    <svg id="get-bar" class="over" aria-hidden="true" data-menus="访达 / 文件 / 编辑 / 显示 / 前往 / 窗口 / 帮助"></svg>
+    <button id="get-icon" type="button" aria-label="Mac Agent Helper" aria-expanded="true" aria-controls="get-panel"></button>
+    <div id="get-panel" role="group" aria-labelledby="get-today">
+      <p class="get-head"><span class="get-seg" aria-hidden="true"><b>按账号</b><span>按 Mac</span></span><span id="get-week" data-days="# 天后重置">每周已用</span></p>
+      <ul>
+        <li data-days="2" style="--v:41%;--c:var(--get-rust)"><img src="../media/claude.webp" width="24" height="24" alt=""><span>个人</span><i></i><b>41%</b></li>
+        <li data-days="4" style="--v:62%;--c:var(--get-claude)"><img src="../media/claude.webp" width="24" height="24" alt=""><span>工作</span><i></i><b>62%</b></li>
+        <li data-days="6" style="--v:49%;--c:var(--codex)"><img src="../media/codex.webp" width="24" height="24" alt=""><span>Codex</span><i></i><b>49%</b></li>
+      </ul>
+      <p id="get-today"><b>今日 18 次对话</b> · 4 个运行中</p>
+    </div>
+  </div>
+  <div class="wrap">
+    <h2 id="get-title">Mac Agent Helper</h2>
+    <p class="lead">免费开源，支持 Apple silicon 及 macOS 26 或更高版本。</p>
+    <p class="actions" data-ready hidden><a class="pill main" data-get="download" href="https://github.com/amargandhi/mac-agent-helper/releases/latest/download/Mac-Agent-Helper.dmg">下载</a><a class="pill" data-get="repository" href="https://github.com/amargandhi/mac-agent-helper">在 GitHub 上查看</a></p>
+    <p class="actions get-soon" data-soon hidden><b class="pill">即将推出</b></p>
+    <details id="get-stays"><summary><span>无需账号、不经由我们的服务器、不含追踪。<u>查看它会读取什么，以及数据留在何处。</u></span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary>
+      <div class="get-about">
+        <div class="get-short">
+          <p>也不会发送崩溃报告。</p>
+          <p>搜索你历史记录的 Agent 会看到旧对话的简短片段。该 Agent 的开发商也会像接收它读取的其他任何内容一样收到这些片段。</p>
+          <p>保存对话、VPN 和 iCloud 状态在你手动开启前均为关闭。复制完整对话需要你在两台 Mac 上分别启用。</p>
+        </div>
+        <div class="get-more">
+          <details><summary><span>在你的 Mac 上读取什么</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+            <ul>
+              <li>Claude Code、Codex、Antigravity 及其他编程工具各自文件夹中的对话与使用记录。</li>
+              <li>从 Claude 桌面应用仅读取对话编号和文件夹名称，用于判断对话属于哪个账号。如果你导入旧额度记录，还会读取该应用和 CodexBar 保存的历史额度读数。</li>
+              <li>账号名称、套餐和额度。它通过你已有的 <code>claude</code>、<code>codex</code> 和 <code>agy</code> 命令查询，不发送任何提示词。</li>
+              <li>正在运行的 Agent，以及处理器、内存、磁盘、显示器、网络和电源状态。</li>
+              <li>为了查找旧配置：你所用 Agent 的指令、技能和配置文件。</li>
+            </ul>
+            <p>已登录的命令行工具查询额度时不会发送提示词；另外，你对话中的任何机密信息都可能进入搜索索引。</p>
+            <p>macOS 可能会请求访问本地网络以及你选择的文件夹或磁盘。不需要的权限直接拒绝即可。</p>
+</div></details>
+          <details><summary><span>在你的 Mac 上保存什么</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+            <p>设置、读数、复盘记录以及对话文字的搜索索引都保存在 <code>~/Library/Application Support/AgentHelper</code> 中。即使关闭备份，本地索引仍会在你的 Mac 上保留可读的提示词和回复。Agent 所记录的你的需求也会保存在那里，没有过期时间。</p>
+            <p>备份默认关闭；在备份磁盘离线时，你可以选择通过另一台 Mac 中转备份。</p>
+            <p>所选磁盘离线时，副本会暂存在这台 Mac 上等待写入。如果你选择了云盘文件夹，对应云服务商就会持有这些副本。应用会就此发出提醒。</p>
+            <p>保存多少内容由你决定。“全部”会原样保留文件，包括附件、粘贴的文本以及其中的任何密码。“核心”和“精简”会剔除能识别出的登录凭据和密钥，但仍可能有所遗漏。除非你主动排除，否则每个级别都会保存图片。</p>
+            <p>VPN 配置文件的密钥和 iCloud 状态所用的密钥保存在你的钥匙串中。</p>
+</div></details>
+          <details><summary><span>哪些内容会传到你的其他 Mac</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+            <p>仅传给你添加的 Mac，且仅通过你自己的 SSH。</p>
+            <ul>
+              <li>当你或 Agent 询问某件事以前是否做过时，搜索词会发往所有已添加的 Mac；如果指定了某台 Mac，则只发往那一台。返回的是对话标题和简短摘录，双方均不会留存。</li>
+              <li>当你在应用中查看另一台 Mac 的对话时，会传输对话标题。</li>
+              <li>各项读数、额度和 Token 计数，账号、项目和磁盘的名称，你给对话起的名字，以及 Agent 向你汇报或询问的内容。</li>
+              <li>共享完整未脱敏的对话是一个独立选项，默认关闭，需要有人在两台 Mac 上分别启用，关闭后已有副本仍会留在原处。</li>
+              <li>仅在开启 iCloud 状态时传输：其密钥，以及用于确认两台 Mac 是否登录同一 Apple 账户的校验码。</li>
+            </ul>
+</div></details>
+          <details><summary><span>哪些内容会离开你的 Mac</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+
+            <ul>
+              <li>在查找可添加的 Mac 或连接已添加的 Mac 时，会在本地网络中搜索允许 SSH 的 Mac，并尝试连接你 SSH 配置中列出的主机。</li>
+              <li>从 <code>raw.githubusercontent.com</code> 上的 LiteLLM 项目和 <code>models.dev</code> 获取两份公开价格表，不发送任何与你有关的信息。此项可以关闭。</li>
+              <li>在 GitHub 上检查应用新版本，以及更新时下载安装包，不发送任何与你有关的信息。你可以关闭更新检查。</li>
+              <li><code>claude</code>、<code>codex</code> 和 <code>agy</code> 会像平时一样与各自的开发商通信。</li>
+              <li>仅在开启或测试 VPN 时发生：连接你选择的 VPN 服务器，并向 <code>cloudflare.com</code>、各工具开发商官网以及测试时你指定的网站发出简短请求，以检查 IP 地址和所在国家/地区。</li>
+              <li>仅在你主动发起时发生：使用 macOS 自带工具进行网速测试（使用 Apple 的服务器），以及通过 <code>MacAgentHelper can</code> 测试与 <code>github.com</code> 的连接。</li>
+              <li>仅在开启时发生：iCloud 状态会在你的 iCloud 云盘中为每台 Mac 存放一条小小的封装状态记录，离开设备前已完成加密。</li>
+              <li>如果你使用 GitHub 自带的 <code>gh</code> 命令：每天一次，以及在你或 Agent 请求时，它会向 GitHub 查询你的账号在对话涉及或被问及的仓库中拥有哪些权限。它使用自身登录状态发送这些仓库名称，本应用从不读取该登录凭据。当你查看对话的后续结果时，它还会查询相关的拉取请求。</li>
+            </ul>
+            <p>与你打开任何网页一样，网页服务器会看到你的网络 IP 地址。</p>
+</div></details>
+          <details><summary><span>允许 Agent 做什么</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+            <p>你可以在“设置”中选择允许 Agent 做什么。这是助手遵守的规则，并非隔离墙：以你身份运行的程序仍然可以自行读取和修改你的文件。</p>
+</div></details>
+          <details><summary><span>如何移除</span><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m5 7.500 5 5 5-5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg></summary><div>
+            <p>在每台 Mac 上按以下顺序操作。</p>
+            <p>先在“设置”中将迁移过的对话移回原处，再在“设置”>“Agent”中移除 Agent 附加项，然后前往“设置”>“通用”>“移除”（仅限人工操作）。这会移除应用、后台助手和命令行工具。第二个按钮会将设置、读数和搜索索引移入废纸篓。原有对话、已保存的对话、共享副本、等待写入磁盘的副本以及钥匙串中的密钥都会保留。</p>
+</div></details>
+        </div>
+      </div>
+    </details>
+  </div>
+  <svg id="get-hills" aria-hidden="true"></svg>
+</section>
+</main>
+<footer class="end"><div class="wrap"><p>由 @amargandhi 制作。</p><p>本应用并非由 Anthropic、OpenAI、Google 或 Apple 制作、审核或背书。Claude、Codex、Antigravity、Mac 及其他名称归其各自所有者所有，在此仅用于说明本应用支持的对象。页面中的所有对话、账号和数字均为示例。</p><p class="end-at">amargandhi.github.io/mac-agent-helper</p></div></footer>
+</body>
+</html>

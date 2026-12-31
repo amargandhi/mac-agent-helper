@@ -3,6 +3,7 @@
    Every figure is added up from the chats in kit/year.js; the week's providers are the ones of the app's own page. */
 import { Mah, Spring, toy, el, clamp, mix, n, quiet, chance, RAD } from '../kit/mah.js';
 import year from '../kit/year.js';
+import { t as word, root, count } from '../kit/words.js';
 
 const MONTHS = year.months, FIRST = year.days[year.MODEL].date, P = 265; // 265 points: 264 can be cut in 6 and in 11
 const total = v => v.reduce((a, b) => a + b, 0);
@@ -20,11 +21,11 @@ const data = words => {
   const p = (id, name) => ({ id, name, c: id, icon: id }), all = [p('claude', 'Claude'), p('codex', 'Codex'), p('antigravity', 'Antigravity')];
   const CUTS = {
     provider: all,
-    project: ['Website', 'Recipes', 'Weather', 'Renders'].map(id => ({ id, name: id, c: id.toLowerCase() })),
+    project: ['Website', 'Recipes', 'Weather', 'Renders'].map(id => ({ id, name: word(id), c: id.toLowerCase() })),
     model: [['Opus 5.5', 'claude', 'claude'], ['GPT-6.3 Astra', 'codex', 'codex'], ['Sonnet 5', 'peach', 'claude'], ['Gemini 3.5 Pro', 'antigravity', 'antigravity'], ['Opus 5', 'rust', 'claude']].map(([id, c, icon]) => ({ id, name: id, c, icon, first: id == 'Opus 5.5' })),
     mac: words.macs.map((id, i) => ({ id, name: id, c: ['usage-1', 'usage-2', 'usage-3'][i] })),
     effort: words.efforts.map((id, i) => ({ id, name: id, c: ['usage-1', 'usage-2', 'usage-3'][i] })),
-    account: [['Work', 'claude', 'claude'], ['codex', 'codex', 'codex'], ['Personal', 'peach', 'claude'], ['antigravity', 'antigravity', 'antigravity']].map(([id, c, icon]) => ({ id, name: { codex: 'Codex', antigravity: 'Antigravity' }[id] || id, c, icon }))
+    account: [['Work', 'claude', 'claude'], ['codex', 'codex', 'codex'], ['Personal', 'peach', 'claude'], ['antigravity', 'antigravity', 'antigravity']].map(([id, c, icon]) => ({ id, name: { codex: 'Codex', antigravity: 'Antigravity' }[id] || word(id), c, icon }))
   };
   const build = (N, at, day) => {
     const list = chats.filter(c => at(c) >= 0), sum = Array(N).fill(0), count = Array(N).fill(0); for (const c of list) count[at(c)]++;
@@ -43,8 +44,8 @@ const data = words => {
     return { N, cuts, sum, count };
   };
   return {
-    week: { ...build(7, c => c.d - 355, true), name: d => year.week.dates[d], range: d => `22 – ${year.week.dates[d]}`, ticks: [0, 3, 6], tick: d => year.week.dates[d] },
-    year: { ...build(12, c => year.month(c.d)), name: d => MONTHS[d], range: d => d ? `${MONTHS[0].slice(0, 3)} – ${MONTHS[d].slice(0, 3)}` : MONTHS[0], ticks: [0, 3, 6, 9, 11], all: true, tick: d => MONTHS[d].slice(0, 3), first: FIRST.getUTCMonth() - 1 + FIRST.getUTCDate() / 30 }
+    week: { ...build(7, c => c.d - 355, true), name: d => year.week.dates[d], range: d => word('22 – {date}', { date: year.week.dates[d] }), ticks: [0, 3, 6], tick: d => year.week.dates[d] },
+    year: { ...build(12, c => year.month(c.d)), name: d => MONTHS[d], range: d => d ? `${year.short(0)} – ${year.short(d)}` : MONTHS[0], ticks: [0, 3, 6, 9, 11], all: true, tick: d => year.short(d), first: FIRST.getUTCMonth() - 1 + FIRST.getUTCDate() / 30 }
   };
 };
 
@@ -108,7 +109,7 @@ export default section => {
     const old = new Map(rows.map(q => [q.row.id, q.num.v]));
     rows = [...R0()].sort((a, b) => total(b.v) - total(a.v)).map(row => {
       const li = document.createElement('li'), b = document.createElement('button'); b.type = 'button'; b.setAttribute('aria-pressed', 'false'); if (!row.icon) b.className = 'plain';
-      b.innerHTML = `<i class="dot" style="--c:var(--${row.c})"></i>${row.icon ? `<img src="media/${row.icon}.webp" width="26" height="26" alt="">` : ''}<strong></strong><b></b><span></span>`;
+      b.innerHTML = `<i class="dot" style="--c:var(--${row.c})"></i>${row.icon ? `<img src="${root}media/${row.icon}.webp" width="26" height="26" alt="">` : ''}<strong></strong><b></b><span></span>`;
       b.querySelector('strong').textContent = row.name; li.append(b); b.onclick = () => choosePick(row.i);
       return { row, li, b, value: b.querySelector('b'), under: b.querySelector('span'), num: new Spring(old.get(row.id) || 0, .4) };
     });
@@ -116,7 +117,7 @@ export default section => {
   };
   const upTo = (v, f, from) => { const i = Math.floor(f); let s = 0; if (from && i == Math.floor(from)) return v[i + 1] * Math.max(0, (f - from) / (i + 1 - from)); for (let d = 0; d <= i && d < v.length; d++) s += v[d]; return s + (i + 1 < v.length ? v[i + 1] * (f - i) : 0); };
   const figure = jump => {
-    const N = S.N, d = day; put(whenE, d == null ? `${comma(total(S.count))} ${words.chats} · ${S.range(N - 1)}` : `${S.count[d]} ${words.chats} · ${S.name(d)}`);
+    const N = S.N, d = day; put(whenE, d == null ? `${word('{n} chats', { n: count(total(S.count)) })} · ${S.range(N - 1)}` : `${word('{n} chats', { n: S.count[d] })} · ${S.name(d)}`);
     big.go(d == null ? total(S.sum) : S.sum[d], .4); if (jump) big.set(big.to);
     for (const q of rows) { q.num.go(d == null ? total(q.row.v) : q.row.v[d], .4); if (jump) q.num.set(q.num.to); }
     say();
@@ -124,7 +125,7 @@ export default section => {
   const say = () => { svg.setAttribute('aria-valuemax', S.N); svg.setAttribute('aria-valuenow', day ?? S.N); svg.setAttribute('aria-valuetext', `${day == null ? S.range(S.N - 1) : S.name(day)}: ${fmt(big.to)}. ${rows.map(q => `${q.row.name} ${fmt(q.num.to)}`).join(', ')}`); };
   const counted = f => { // while he rides: everything up to where he is
     big.set(upTo(S.sum, f)); for (const q of rows) q.num.set(upTo(q.row.v, f, q.row.first && S.first)); const d = Math.min(S.N - 1, Math.floor(f + .5));
-    put(whenE, `${comma(total(S.count.slice(0, d + 1)))} ${words.chats} · ${d ? S.range(d) : S.name(0)}`);
+    put(whenE, `${word('{n} chats', { n: count(total(S.count.slice(0, d + 1))) })} · ${d ? S.range(d) : S.name(0)}`);
   };
 
   /* --- the shapes: every change goes out from him like a wave --- */

@@ -7,6 +7,7 @@ import Y from '../kit/year.js';
 import { R, squ, chatCard, tint } from '../kit/props.js';
 import { one } from '../kit/enter.js';
 import heaps from './find-stops.js';
+import { t, root, lang, local } from '../kit/words.js';
 const { Mah, Spring, clamp, mix, n, el, quiet, sharp, css, colour } = B, G = 3200, ease = p => p * p * (3 - 2 * p);
 export default section => {
   const $ = s => section.querySelector(s), W = JSON.parse($('#find-words').textContent);
@@ -19,11 +20,11 @@ export default section => {
   const all = cols.flat(), peak = Math.max(...cols.map(l => l.reduce((s, b) => s + b.h + 3, 0)));
   for (const b of all) { const i = sign.indexOf(b.c); b.line = i < 0 ? W.lines[b.c.title] : W.signing[i]; b.mac = b.c.found ? 'Pro' : MACS[(b.d * 7 + b.c.title.length) % 3]; b.text = ''; }
   // A name (of an agent, a project, a Mac) is a filter: all its chats, never a quote.
-  const NAMES = [...Object.entries(Y.names).map(([id, name]) => ({ name, head: W.agent, is: b => b.c.a == id })), ...Y.projects.map(p => ({ name: p.name, head: W.project, p, is: b => b.c.p == p })), ...MACS.map(name => ({ name, head: W.mac, is: b => b.mac == name }))];
+  const NAMES = [...Object.entries(Y.names).map(([id, name]) => ({ name, head: W.agent, is: b => b.c.a == id })), ...Y.projects.map(p => ({ name: t(p.name), head: W.project, p, is: b => b.c.p == p })), ...MACS.map(name => ({ name, head: W.mac, is: b => b.mac == name }))];
   const star = { 'signing certificate': all.find(b => b.c.found), 'wind arrows': all.filter(b => b.c.title == 'Fix the wind arrows' && b.d > 30 && b.d < 235).sort((a, b) => b.c.tokens - a.c.tokens)[0] };
 
   // The example has few titles and many chats: only the largest chat of each title in a quarter answers to its words, so a search finds a handful.
-  { const best = {}; for (const b of all) if (!b.c.match) { const k = b.c.title + (b.d / 91 | 0); if (!best[k] || b.c.tokens > best[k].c.tokens) best[k] = b; } for (const b of [...Object.values(best), ...all.filter(b => b.c.match), star['wind arrows']]) b.text += ` ${b.c.title} ${b.line}`.toLowerCase(); }
+  { const best = {}; for (const b of all) if (!b.c.match) { const k = b.c.title + (b.d / 91 | 0); if (!best[k] || b.c.tokens > best[k].c.tokens) best[k] = b; } for (const b of [...Object.values(best), ...all.filter(b => b.c.match), star['wind arrows']]) b.text += ` ${t(b.c.title)} ${b.line}`.toLowerCase(); }
 
   /* ---- the state */
   svg.replaceChildren(); const cutter = el('rect', { x: -4000, y: -4000, width: 12000 }, el('clipPath', { id: 'find-ground' }, el('defs', {}, svg))), den = el('g', { 'clip-path': 'url(#find-ground)' }, svg), mah = new Mah(den, .56, 9); mah.flat = true; const hat = el('g', {}, mah.lidG), flyer = el('g', {}, svg);
@@ -40,22 +41,22 @@ export default section => {
 
   /* ---- words */
   const E = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
-  const picture = c => { const i = E('img'); i.src = `media/${c.a}.webp`; i.alt = ''; i.width = i.height = 24; return i; }, dot = p => { const e = E('i', 'dot'); e.style.background = `var(--${p.c})`; return e; }, tokens = c => `${c.tokens.toFixed(1)}M ${W.tokens}`;
+  const picture = c => { const i = E('img'); i.src = `${root}media/${c.a}.webp`; i.alt = ''; i.width = i.height = 24; return i; }, dot = p => { const e = E('i', 'dot'); e.style.background = `var(--${p.c})`; return e; }, tokens = c => t('{n} tokens', { n: c.tokens.toFixed(1) + 'M' });
   const about_ = $('.find-lead'), stopped = about_.textContent, heading = ([a, b]) => { about_.textContent = a == W.stops[0] ? stopped : W.lead; if (head.textContent == a && slot.textContent == b) return; head.textContent = a; slot.textContent = b; fit(); }, fit = () => { const h = slot.parentNode; h.style.fontSize = ''; const k = Math.min(...[head, slot].map(e => e.clientWidth / e.scrollWidth)); if (k < .995) h.style.fontSize = `calc(var(--h2) * ${Math.max(.46, k * .98).toFixed(3)})`; }, tone = p => section.style.setProperty('--c', p ? `var(--${p.c})` : 'var(--website)');
-  const monthHead = d => heading([W.month[0], W.month[1].replace('#', Y.months[Y.month(d)])]);
+  const monthHead = d => heading(W.month.map(x => x.replace('#', Y.months[Y.month(d)])));
   const today = () => clamp(Math.floor(pos.v), 0, Y.DAYS - 1);
   let roof = -999; const leap = (most, hat = 0) => clamp(surface() - (196 + hat) * s - roof, 12 * s / .56, most * s / .56); // on a phone the words are right over him: no higher than there is room
   const about = b => { if (filter && b) b = null; any.firstElementChild.hidden = !b; if (b) any.querySelector('span').textContent = b.mac; clear_ = -99; roof = -999; const y = e => e.getBoundingClientRect().bottom - field.getBoundingClientRect().top; if (any.parentNode == answer) clear_ = y(any); else if (said.lastElementChild) roof = y(said.lastElementChild); roof = Math.max(roof, y(form)); };
   const plain = () => { // the day under his feet; while he travels only the date counts
     const d = today(), b = cols[d].at(-1); monthHead(d); let when = said.querySelector(':scope > .find-when'); said.classList.toggle('going', !!flight); if (flight && when) { when.textContent = Y.say(d); return; }
     if (!flight) tone(b?.c.p); said.ariaLive = 'off'; const out = [when = E('p', 'find-when', Y.say(d))];
-    if (b) { const f = E('p', 'find-facts'); f.append(dot(b.c.p), E('span', '', b.c.p.name), picture(b.c), E('span', '', Y.names[b.c.a]), E('span', '', tokens(b.c)), E('span', '', b.c.result)); out.push(E('h3', '', b.c.title), E('p', 'find-line', b.line), f); } else out.push(E('h3', 'off', W.off));
+    if (b) { const f = E('p', 'find-facts'); f.append(dot(b.c.p), E('span', '', t(b.c.p.name)), picture(b.c), E('span', '', Y.names[b.c.a]), E('span', '', tokens(b.c)), E('span', '', t(b.c.result))); out.push(E('h3', '', t(b.c.title)), E('p', 'find-line', b.line), f); } else out.push(E('h3', 'off', W.off));
     said.replaceChildren(...out); any.classList.remove('wait'); about(); fieldText();
   };
   const card = (b, words = b.line, quoted = true) => { // the line that mattered. It is there for a reader at once, and seen when he brings it
     const a = E('article', 'find-card'), top = E('header'), line = E('blockquote'), look = hits ? input.value.trim().split(/\s+/).filter(Boolean) : [], bit = E('i', 'find-bit'); bit.style.background = `var(--${b.c.p.c})`;
-    top.append(bit, E('b', '', b.c.title), picture(b.c), E('span', '', Y.say(b.d))); a.append(top);
-    const re = look.length && new RegExp(`(${[look.join(' '), ...look].map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi'); if (quoted) line.append('“'); for (const t of re ? words.split(re) : [words]) line.append(re && look.concat(look.join(' ')).some(x => x.toLowerCase() == t.toLowerCase()) ? E('mark', '', t) : t); if (quoted) line.append('”');
+    top.append(bit, E('b', '', t(b.c.title)), picture(b.c), E('span', '', Y.say(b.d))); a.append(top);
+    const re = look.length && new RegExp(`(${[look.join(' '), ...look].map(x => x.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')).join('|')})`, 'gi'); if (quoted) line.append(lang == 'ja' ? '「' : '“'); for (const t of re ? words.split(re) : [words]) line.append(re && look.concat(look.join(' ')).some(x => x.toLowerCase() == t.toLowerCase()) ? E('mark', '', t) : t); if (quoted) line.append(lang == 'ja' ? '」' : '”');
     a.append(line); return a;
   };
   // All the chats of one name: how many, and the latest of them.
@@ -70,7 +71,7 @@ export default section => {
     if (piles.on) return; const seen = []; if (live && !quiet.matches) over(w, d => { const bw = Math.max(zoom.v - 4, 2), x = at(d) - bw / 2, g = grow(d); let y = ground + key[d].o - key[d].l; if (x < -bw || x > w) return; for (const q of cols[d]) { const hh = size(q) * g; y -= hh; seen.push([q, x, y, bw, Math.max(1, hh), !hits || hits.has(q) ? colours[q.c.p.c] : DULL]); y -= room(q) * g; } });
     ask = 'stops'; hits = null; filter = null; told = null; unhold(); act = null; flight = null; speed = 0; turn = null; theta = 0; pit.set(0); hump.set(0); mah.g.style.display = ''; hover = null; tip.hidden = true; said.replaceChildren(); section.classList.add('find-piled'); { const b = field.getBoundingClientRect(); stage.size(b.width, b.height); } about(); room_(); field.tabIndex = -1; piles.enter(seen, colours); };
   const unpile = () => { if (!piles.on) return; piles.leave(); fly_ = null; flyer.replaceChildren(); field.tabIndex = 0; lead.set(0); lead.v = mah.x - MIDDLE(); mah.lastG = mah.y; if (!quiet.matches) { rise.set(0); rise.go(1, .8); } };
-  const fieldText = () => { const d = aim ?? today(), b = told || cols[d].at(-1); field.setAttribute('aria-valuenow', d); field.setAttribute('aria-valuetext', `${Y.say(d)}${b ? ', ' + b.c.title : ''}`); };
+  const fieldText = () => { const d = aim ?? today(), b = told || cols[d].at(-1); field.setAttribute('aria-valuenow', d); field.setAttribute('aria-valuetext', `${Y.say(d)}${b ? ', ' + t(b.c.title) : ''}`); };
 
   /* ---- asking */
   let typing = 0; const letters = v => { count.value = v; clear.hidden = !input.value; const q = input.value.trim().toLowerCase(); tries.forEach(b => b.setAttribute('aria-pressed', b.textContent.toLowerCase() == q)); };
@@ -81,14 +82,15 @@ export default section => {
     const named = NAMES.find(x => x.name.toLowerCase() == q); if (named) return [all.filter(named.is), named]; const parts = q.split(/\s+/).map(x => { const k = NAMES.find(y => y.name.toLowerCase() == x); return k ? k.is : b => b.text.includes(x); }), found = all.filter(b => parts.every(f => f(b)));
     const start = !found.length && q.length > 2 && NAMES.find(x => x.name.toLowerCase().startsWith(q)); return start ? [all.filter(start.is), start] : [found, null];
   };
-  const stopWord = q => q.length > 3 && [...Y.stops.map(x => x[0]), W.stops[0]].some(x => x.toLowerCase().split(' ').some(y => y.length > 3 && y.startsWith(q)));
+  const LETTERS = /^(zh|ja|ko)/.test(lang) ? 1 : 3, stopWord = q => q.length > LETTERS && [...Y.stops.map(x => t(x[0])), W.stops[0]].some(x => LETTERS == 1 ? x.toLowerCase().includes(q) : x.toLowerCase().split(' ').some(y => y.length > 3 && y.startsWith(q)));
+  const tried = q => local ? Object.keys(star).find(k => t(k).toLowerCase() == q) : q; // the two tries that are searches, whatever the language calls them
   const search = (go = true) => { // every letter dims what does not match, a pause sends him off
     clearTimeout(typing); const text = input.value.trim(), q = text.toLowerCase(); if (!q) { month(); zoom.go(near, .7); return; }
     const [found, named] = light(q); if (q == STOPS || go && !found.length && stopWord(q)) { letters(''); heading(W.stops); pile(); return; } unpile();
     filter = named; ask = 'search'; hits = new Set(found); letters(found.length == 1 ? W.one : found.length ? W.many.replace('#', found.length) : '');
-    const known = W.asks[q]; heading(known ? known.head : named ? named.head.map(x => x.replace('#', named.name)) : [W.about[0], W.about[1].replace('#', text)]); if (!go) { if (!told || !hits.has(told)) { unhold(); told = null; said.replaceChildren(); about(); if (below()) come(); } return; }
+    const known = W.asks[tried(q)]; heading(known ? known.head : named ? named.head.map(x => x.replace('#', named.name)) : W.about.map(x => x.replace('#', text))); if (!go) { if (!told || !hits.has(told)) { unhold(); told = null; said.replaceChildren(); about(); if (below()) come(); } return; }
     if (!found.length) { unhold(); told = null; tone(); said.replaceChildren(E('h3', 'off', W.none)); any.classList.add('wait'); about(); if (below()) come(); if (!quiet.matches) { mah.look(-15, 3); mah.cue(330, () => mah.look(15, 3)); mah.cue(700, () => mah.look(0, 0)); mah.cue(760, () => mah.blink()); } return; }
-    const best = named ? found.at(-1) : star[q] || (hits.has(told) ? told : found.reduce((a, b) => Math.abs(b.d - pos.v) < Math.abs(a.d - pos.v) ? b : a)); if (best != told || !(act || held)) fetch_(best, named);
+    const best = named ? found.at(-1) : star[tried(q)] || (hits.has(told) ? told : found.reduce((a, b) => Math.abs(b.d - pos.v) < Math.abs(a.d - pos.v) ? b : a)); if (best != told || !(act || held)) fetch_(best, named);
   };
   input.addEventListener('input', () => { mine(); search(false); nod(); clearTimeout(typing); typing = setTimeout(search, input.value.trim() ? 380 : 0); });
   // The film typed the words that stand there. Whoever takes the field gets it empty; the answer stays until something else is asked.
@@ -230,7 +232,7 @@ export default section => {
   // The pointer plays the days like keys, and says which chat it is on. Touch one and he fetches it.
   const point = (x, y) => {
     const hit = x == null ? null : block(x, y), d = x == null ? -1 : day(x); if (key[d] && hover?.d != d && Math.abs(d + .5 - pos.v) * zoom.v > 60 * s) key[d].v -= 150; hover = x == null ? null : { d, b: hit }; tip.hidden = !hit; field.classList.toggle('hit', !!hit);
-    if (hit) { tip.textContent = hit.c.title; let up = 0; for (const b of cols[d]) { up += size(b) + room(b); if (b == hit) break; } tip.style.transform = `translate(${n(clamp(at(d), 150, w - 150))}px, ${n(ground - up - 42)}px) translateX(-50%)`; }
+    if (hit) { tip.textContent = t(hit.c.title); let up = 0; for (const b of cols[d]) { up += size(b) + room(b); if (b == hit) break; } tip.style.transform = `translate(${n(clamp(at(d), 150, w - 150))}px, ${n(ground - up - 42)}px) translateX(-50%)`; }
   };
   // The strip: tap and he hops there, slide and the year runs along with you.
   names_.append(...Y.months.map(m => E('span', '', m))); const dayAt = e => clamp((e.clientX - strip.getBoundingClientRect().left) / wide2 * Y.DAYS, 0, Y.DAYS - .01); let sliding = null;
@@ -245,7 +247,7 @@ export default section => {
   if (quiet.matches) ask = 'month'; else { said.replaceChildren(); any.firstElementChild.hidden = true; }
   // The dates belong to the blocks and move with them: each Monday, what was found in its colour, and the day he stands on.
   const calendar = (found, a, b, z) => {
-    const see = clamp((z - 12) / 8) * clamp(rise.v * 2 - 1); if (see <= 0) return; c.textAlign = 'center'; const y = ground + 23, taken = [], put = (d, x, fill, weight) => { const wide = 34; if (taken.some(q => Math.abs(q - x) < wide * 2) || x < wide || x > w - wide) return; taken.push(x); c.fillStyle = fill; c.font = `${weight} 15px ${font}`; c.fillText(Y.say(d).split(' ').slice(1).join(' '), x, y); };
+    const see = clamp((z - 12) / 8) * clamp(rise.v * 2 - 1); if (see <= 0) return; c.textAlign = 'center'; const y = ground + 23, taken = [], put = (d, x, fill, weight) => { const wide = 34; if (taken.some(q => Math.abs(q - x) < wide * 2) || x < wide || x > w - wide) return; taken.push(x); c.fillStyle = fill; c.font = `${weight} 15px ${font}`; c.fillText(Y.dayMonth(d), x, y); };
     c.globalAlpha = see; for (const [d, x, fill] of found.sort((p, q) => (q[0] == told?.d) - (p[0] == told?.d))) put(d, x, fill, 600); if (ask == 'month') { const d = told ? told.d : today(); put(d, at(d), colours.fg, 600); }
     if (ask != 'search') for (let d = a; d <= b; d++) if (Y.days[d].date.getUTCDay() == 1) put(d, at(d), colours.dim, 400); c.globalAlpha = 1;
   };
@@ -263,7 +265,7 @@ export default section => {
     size(W_, H_) {
       w = W_; h = H_; c = sharp(canvas, w, h); near = w < 700 ? 21 : clamp(w / 52, 26, 46); s = w < 700 || innerHeight <= 520 && w < 1000 ? .46 : clamp(w / 2150, .58, 1.04); mah.s = s; ground = h - 34; cutter.setAttribute('height', n(4000 + ground + 1.5)); mah.x = MIDDLE();
       const narrow = matchMedia('(max-width: 699px), (max-width: 900px) and (max-aspect-ratio: 1/1)').matches; if (narrow != (any.parentNode == section)) narrow ? strip.after(any) : answer.append(any); any.classList.toggle('wrap', narrow); const b = strip.getBoundingClientRect(); wide2 = b.width || 1000; m2 = sharp(mini, wide2, 26); clear_ = narrow ? -99 : any.getBoundingClientRect().bottom - field.getBoundingClientRect().top; roof = form.getBoundingClientRect().bottom - field.getBoundingClientRect().top;
-      [...names_.children].forEach((e, i) => e.textContent = Y.months[i].slice(0, w < 700 ? 1 : 3)); high.set(tall = scale()); fit();
+      [...names_.children].forEach((e, i) => e.textContent = w < 700 ? Y.letter(i) : Y.short(i)); high.set(tall = scale()); fit();
       if (!live) { zoom.set(near); if (!quiet.matches) away(); if (quiet.matches) { live = true; rise.set(1); input.value = tries[0].textContent; search(); } } else if (!flight) zoom.go(near, .4); if (piles.on) { about(); room_(); return; } mah.y = act ? mah.y : surface(); mah.lastG = mah.y;
     },
     // By itself, once: the days grow, he comes up through them, stamps, and what stopped the agents falls into four heaps.

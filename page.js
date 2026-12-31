@@ -1,6 +1,7 @@
 /* The page around the sections: starts each toy when it is near, the bar at the top, the buttons, the tab icon.
    For looking: ?only=find shows one section. ?test lets a script step the clock (window.__step). */
 import { quiet, splash, stand } from './kit/mah.js';
+import { root } from './kit/words.js';
 const release = window.release || {}, main = document.getElementById('main'), only = new URLSearchParams(location.search).get('only');
 if (only) for (const s of [...main.children]) if (s.id != only) s.remove();
 const sections = [...main.children];
@@ -52,4 +53,4 @@ for (const e of document.querySelectorAll('[data-soon]')) e.hidden = !!release.a
 
 // He shuts his eyes in the tab while you are away.
 const icon = document.querySelector('link[rel=icon][type="image/svg+xml"]');
-document.addEventListener('visibilitychange', () => { icon.href = document.hidden ? 'media/asleep.svg' : 'media/icon.svg'; });
+document.addEventListener('visibilitychange', () => { icon.href = root + (document.hidden ? 'media/asleep.svg' : 'media/icon.svg'); });

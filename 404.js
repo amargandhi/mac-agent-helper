@@ -1,5 +1,7 @@
 /* He is the nought. He goes up on a 4 to look for the page, does not see it, and comes back. Touch him or a 4. */
 import { Mah, Spring, el, toy, quiet } from './kit/mah.js';
+// An address under /ja/ and so on: the page speaks that language and leads back to it.
+{ const lang = Object.keys(window.missingPage || {}).find(k => location.pathname.split('/').includes(k)); if (lang) { const [title, line, back] = window.missingPage[lang], a = document.querySelector('a'); document.documentElement.lang = lang; document.title = `${title} · Mac Agent Helper`; document.querySelector('h1').textContent = line; a.textContent = back; a.href = `./${lang}/`; } }
 const svg = document.querySelector('svg'), four = [...svg.querySelectorAll('text')], S = 1.46, FLOOR = 432, X = [183, 500, 817];
 document.getElementById('him').remove(); const m = new Mah(svg, S, 17); m.x = X[1]; m.y = FLOOR; const sink = four.map(() => new Spring(0, .32, .45)); let at = 1, busy = false, seen = false;
 const cap = (() => { const c = document.createElement('canvas').getContext('2d'), s = getComputedStyle(four[0]); c.font = `${s.fontWeight} ${s.fontSize} ${s.fontFamily}`; return c.measureText('4').actualBoundingBoxAscent; })(), TOP = FLOOR - cap;
