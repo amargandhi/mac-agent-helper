@@ -60,5 +60,5 @@ export default section => {
     }
   });
   live = true; const start = () => { hit(mah.x, 700); splashes(mah.x, spot().y); begin(); };
-  if (!quiet.matches) { mah.g.style.visibility = 'hidden'; enter(section, { way: 'drop', place: () => { const q = spot(), b = stage.offsetTop; return { x: q.x, y: q.y + b, s }; }, done(him) { mah.g.style.visibility = ''; mah.take(him); const q = spot(); mah.x = q.x; mah.y = q.y; mah.s = s; mah.landed(1.1, 0); start(); } }); } void seen;
+  if (!quiet.matches) { mah.g.style.visibility = 'hidden'; enter(section, { way: 'drop', place: () => { const q = spot(), b = stage.offsetTop; return { x: q.x + stage.offsetLeft, y: q.y + b, s }; }, done(him) { mah.g.style.visibility = ''; mah.take(him); const q = spot(); mah.x = q.x; mah.y = q.y; mah.s = s; mah.landed(1.1, 0); start(); } }); } void seen;
 };

@@ -10,7 +10,7 @@ const BEFORE = new Map(sections.map(s => [s, s.previousElementSibling?.dataset.g
 for (const s of sections) if ('splash' in s.dataset && BEFORE.get(s) && !quiet.matches && 'IntersectionObserver' in window) {
   const g = document.createElement('i'); g.className = 'ground'; g.setAttribute('aria-hidden', 'true'); g.dataset.ground = s.dataset.ground; s.prepend(g); s.dataset.ground = BEFORE.get(s); s.classList.add('dry');
   // Only if his script has not come at all: then the ground comes without him, and he stands in his place later.
-  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting && e.intersectionRect.height > innerHeight * .3) { io.disconnect(); setTimeout(() => s.entering || splash(s), 1500); } }, { threshold: [.05, .17, .3, .5] }); io.observe(s);
+  const io = new IntersectionObserver(([e]) => { if (e.isIntersecting) { io.disconnect(); setTimeout(() => s.entering || splash(s), 1500); } }); io.observe(s);
 }
 
 // Each section has one module, s/<id>.js, with export default section => {}. It is fetched a screen before it is seen.

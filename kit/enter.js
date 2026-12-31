@@ -20,13 +20,21 @@ const him = s => [...s?.querySelectorAll('.mah') || []].filter(g => g.mah && !g.
 const where = m => { const c = m.g.parentNode.getScreenCTM?.(); return c ? { x: c.a * m.x + c.c * (m.y + m.oy) + c.e, y: c.b * m.x + c.d * (m.y + m.oy) + c.f, s: m.s * Math.hypot(c.a, c.b) } : null; };
 
 // For a section that needs no spreading ground (get): he is not there before he has gone out of the window in the section above. Then he drops in. Scroll back up to the other one and he has gone from here again.
-export const late = (section, land) => {
+export const late = (section, land, scene) => {
   const m = him(section), old = him(section.previousElementSibling); if (!m || !old || quiet.matches) return; let away = false, first = land;
   const look = () => {
-    const p = where(him(section.previousElementSibling) || old); if (!p || (away ? p.y >= 60 : p.y <= 110)) return; away = !away; section.classList.toggle('him-away', away);
+    // In a tall window the previous scene may never scroll out of sight.
+    // Hand over once the final menu fits, and reverse it on the way back.
+    const ready = scene && scene.getBoundingClientRect().bottom <= innerHeight;
+    if (scene) section.previousElementSibling.classList.toggle('handed-over', ready);
+    const p = where(him(section.previousElementSibling) || old);
+    const hide = !ready && p && p.y > (away ? 60 : 110);
+    if (!p || hide === away) return;
+    away = hide; section.classList.toggle('him-away', away);
     if (away) m.gone(true); else { m.back(-(m.y + 20 * m.s), first); first = null; }
   };
   look(); addEventListener('scroll', look, { passive: true });
+  if (scene) addEventListener('resize', look);
 };
 
 // For a section that brings him itself (find): as soon as he is to be seen here, he goes from the section before, and comes back there when this one is out of sight.
@@ -118,8 +126,19 @@ export default (section, { way = 'drop', place, landed, sheet, done }) => {
     size() {},
     step(dt) {
       if (phase == 'done') return; const y = top();
-      if (phase == 'wait') { if (y < innerHeight * .75 && y > -section.offsetHeight) { if (way == 'climb' && y < -innerHeight * .3) splash(section, 0, 0, true); section.classList.contains('dry') ? go() : there(); } return; }
-      if (way == 'climb' && y < innerHeight * .12 && /crouch|peek/.test(phase)) splash(section, mah.x || section.offsetWidth * .6, innerHeight - y); // past in a hurry: the colour does not wait for him
+      // Keep the entrance within one heading's scroll distance on tall screens.
+      // A jump to a section can pass the whole approach in a single frame.
+      const visible = innerHeight - y;
+      if (phase == 'wait') {
+        if (visible < Math.min(180, innerHeight * .25) || y <= -section.offsetHeight) return;
+        if (y < -innerHeight * .3) splash(section, 0, 0, true);
+        section.classList.contains('dry') ? go() : there();
+      }
+      // Keep the jump, but reveal the content as soon as the reader reaches it.
+      // The night scene draws its own moving edge.
+      if (way != 'blind' && section.classList.contains('dry') && visible >= Math.min(520, innerHeight * .65)) {
+        splash(section, mah.x || section.offsetWidth * .6, Math.min(visible, section.offsetHeight), y <= 0);
+      }
       if (phase == 'crouch' && from?.m) { const q = where(from.m), b = section.getBoundingClientRect(); if (q) { mah.x = q.x - b.left; mah.y = q.y - b.top; } }
       if (phase == 'peek') { peek.deep.step(dt); mah.y = Math.min(innerHeight - y, section.offsetHeight) + peek.deep.v; }
       if (phase == 'fall' || phase == 'ride') { const e = edge(); if (last != null) speed += ((e - last) / dt - speed) * Math.min(1, dt * 9); last = e;

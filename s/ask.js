@@ -155,8 +155,8 @@ export default section => {
   const t = toy(section, {
     size(w, h) {
       if (Math.abs(w - W) < 1 && Math.abs(h - H) < 1) return; W = w; H = h; const b = section.getBoundingClientRect(), wrap = title.getBoundingClientRect(), side = wrap.left - b.left, list = asks.getBoundingClientRect(), low = h <= 520 && w >= 560 || h <= 700 && w >= 1000, phone = !low && w < 760; mode = low ? 'low' : phone ? 'phone' : 'wide';
-      const L = low ? w * .475 : phone ? 14 : side, R = low ? w - side * .8 : phone ? w - 14 : w - side, top = low ? 62 : list.bottom - b.top + (phone ? 10 : 32), wide = Math.max(R - L, low || phone ? 0 : Math.min(w * .86, 1900)), x0 = (L + R - wide) / 2, band = low ? 44 : phone ? 84 : clamp(h * .11, 92, 124);
-      floor = h - band; land.setAttribute('y', n(floor)); land.setAttribute('width', n(w)); land.setAttribute('height', n(band + 4)); section.style.setProperty('--band', band + 'px'); section.style.setProperty('--wide', (low ? R - L : phone ? w - 36 : Math.min(w - side - 60, 1640)) + 'px'); section.style.setProperty('--label', (phone ? 116 : low ? 100 : 260) + 'px');
+      const L = low ? w * .475 : phone ? 14 : side, R = low ? w - side * .8 : phone ? w - 14 : w - side, top = low ? 62 : list.bottom - b.top + (phone ? 10 : 32), wide = R - L, x0 = (L + R - wide) / 2, band = low ? 44 : phone ? 84 : clamp(h * .11, 92, 124);
+      floor = h - band; land.setAttribute('y', n(floor)); land.setAttribute('width', n(w)); land.setAttribute('height', n(band + 4)); section.style.setProperty('--band', band + 'px'); section.style.setProperty('--wide', (low ? R - L : phone ? w - 36 : R - L) + 'px'); section.style.setProperty('--label', (phone ? 116 : low ? 100 : 260) + 'px');
       // as large as the width and the tallest answer allow
       const upright = h > w * 1.2, above = k => phone || upright || k == mini, gaps = low ? [8, 6] : phone ? [10, 8] : [14, 16], tall = [];
       const shape = phone ? { units: 672, gap: -9 } : { units: 690 + 2 * (low ? 16 : 34), gap: 0 }, big = phone ? .9 : 1.15; let s = wide / shape.units, m = Math.min(phone ? .92 : low ? .8 : 1.32, big * s);

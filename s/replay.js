@@ -3,5 +3,5 @@ import { quiet } from '../kit/mah.js';
 export default section => {
   const again = section.querySelector('.replay-again'), imgs = [...section.querySelectorAll('.replay-cards img')];
   const show = () => { again.hidden = quiet.matches; }; show(); quiet.addEventListener?.('change', show);
-  again.addEventListener('click', () => { for (const i of imgs) { const s = i.currentSrc || i.src; i.src = ''; i.src = s.replace(/[?#].*$/, '') + '?' + Date.now(); } });
+  again.addEventListener('click', () => { for (const i of imgs) { const s = i.currentSrc || i.src; i.src = ''; i.src = s.startsWith('data:') ? s : s.replace(/[?#].*$/, '') + '?' + Date.now(); } });
 };

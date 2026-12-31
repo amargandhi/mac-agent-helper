@@ -21,7 +21,7 @@ export default ({ section, field, mah, all, why, name, tokens, projects, show })
   /* The heaps are as large as the place allows: a is how steep they are. In layers, one for each project. */
   const layout = () => {
     const small = w < 700, wide = small ? w - 24 : Math.min(w * .915, 1400), gap = clamp(w * .045, 8, 80), root = H.map(h => Math.sqrt(h.mine.length)), him = 172 * s; fig = clamp(w * .05, 36, 84); let a = small ? 1.6 : 1.25;
-    do { a -= .05; cw = Math.min(56, (wide - gap * 3) / root.reduce((p, q) => p + Math.ceil(q / (a * .74)), 0)); ch = cw * (small ? .62 : .5); } while (a > .25 && !root.every((q, i) => Math.ceil(a * q) * ch + fig * TALL + him < ground - (small ? Math.max(clear, roof) : i >= 2 ? clear : roof) - 4 - UNDER - OVER));
+    do { a -= .05; cw = clamp((wide - gap * 3) / root.reduce((p, q) => p + Math.ceil(q / (a * .74)), 0), 4, 56); ch = cw * (small ? .62 : .5); } while (a > .25 && !root.every((q, i) => Math.ceil(a * q) * ch + fig * TALL + him < ground - (small ? Math.max(clear, roof) : i >= 2 ? clear : roof) - 4 - UNDER - OVER));
     const cols = root.map(q => Math.ceil(q / (a * .74))); let x = (w - cols.reduce((p, q) => p + q * cw, 0) - gap * 3) / 2;
     H.forEach((h, i) => {
       const N = cols[i], c = Array(N).fill(0), like = c.map((_, j) => a * root[i] * (1 - Math.abs((j + .5) / N * 2 - 1) ** 2.3) ** .8 + r() * .5);

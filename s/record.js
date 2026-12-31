@@ -42,5 +42,18 @@ export default section => {
   });
   toy(macs, { size(w, h) { macs.setAttribute('viewBox', `0 0 ${w} ${h}`); base = h - 34; const all = 236 + 176 + 236, gap = clamp(w * .06, 14, 46); k = Math.min((w - gap * 2 - 24) / all, (h - 60 - 34) / 140); let x = (w - all * k - gap * 2) / 2; for (const m of set) { m.x = x + m.w * k / 2; m.g.innerHTML = m.draw(m.x, base, k, 1); x += m.w * k + gap; } floor.setAttribute('d', `M0 ${n(base)}H${n(w)}`); names.forEach((t, i) => { t.setAttribute('x', n(set[i].x)); t.setAttribute('y', h - 8); }); big.set(clamp(k * .56, .26, .5)); mah.s = big.v; full = big.v; if (!busy && !on) { const p = spot(at); mah.x = p.x; mah.y = p.y; } }, step() {}, draw() {} });
   const p = spot(0); mah.x = p.x; mah.y = p.y; seated = true; if (quiet.matches) return; rows.forEach(r => r.classList.add('waits')); late(section);
-  const io = new IntersectionObserver(es => { if (!es.at(-1).isIntersecting) return; io.disconnect(); setTimeout(film, 250); }, { rootMargin: '0px 0px -34% 0px' }); io.observe($('#record-list')); // nobody may find an empty list
+  // Start as the Macs arrive. If the reader scrolls straight to the table,
+  // show every row even when a jump is paused out of view.
+  const io = new IntersectionObserver(entries => {
+    for (const e of entries) {
+      if (e.isIntersecting) film();
+      else if (e.boundingClientRect.bottom <= 0) {
+        rows.forEach(r => r.classList.remove('waits'));
+        io.disconnect();
+        break;
+      }
+    }
+  });
+  io.observe($('#record-macs'));
+  io.observe($('#record-list'));
 };

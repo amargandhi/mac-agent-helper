@@ -41,8 +41,14 @@ export default section => {
     const bs = getComputedStyle(box); svg.setAttribute('viewBox', `0 0 ${w} ${h}`); L = parseFloat(bs.paddingTop); B = parseFloat(bs.rowGap); u = B / 80; small = B * .72 / 186;
     told = ''; time(); clock.wide = hour.getBBox().width || 100; clock.g.querySelector('.get-hit').setAttribute('x', -clock.wide - 11); clock.g.querySelector('.get-hit').setAttribute('width', clock.wide + 22);
     // He is the first one beside the notch, the others follow him to the edge of the screen.
-    const mw = 192 * small, nw = (tight ? 150 : 190) * u, pad = Math.max(14, Math.min(w * .02, 46)), nx = tight ? w / 2 - mw / 2 - 15 * u - nw : w / 2 - nw / 2; slot = { x: tight ? w / 2 : nx + nw + 26 * u + mw / 2, y: L + B * .855 };
-    const from = slot.x + mw / 2; let row = tight ? [moon, wifi, battery, clock] : signs, gap; for (;;) { const wide = row.reduce((t, s) => t + s.wide * u, 0); gap = (w - pad - from - wide) / row.length; if (gap >= 12 * u || row.length < 3) break; row = row.filter(s => s != (row.includes(control) ? control : row.includes(find) ? find : battery)); }
+    const mw = 192 * small, nw = (tight ? 150 : 190) * u, pad = Math.max(14, Math.min(w * .02, 46), side - 64), nx = tight ? w / 2 - mw / 2 - 15 * u - nw : w / 2 - nw / 2; slot = { x: tight ? w / 2 : nx + nw + 26 * u + mw / 2, y: L + B * .855 };
+    const from = slot.x + mw / 2, row = tight ? [moon, wifi, battery, clock] : signs.slice();
+    const space = () => (w - pad - from - row.reduce((t, s) => t + s.wide * u, 0)) / row.length;
+    let gap = space();
+    while (gap < 12 * u && row.length > 2) {
+      row.splice(-2, 1); // Drop the sign before the clock, keeping the moon and clock.
+      gap = space();
+    }
     gap = Math.min(gap, 40 * u); let x = w - pad; for (const s of signs) s.g.style.display = row.includes(s) ? '' : 'none'; for (const s of [...row].reverse()) { s.x = s == clock ? x : x - s.wide * u / 2; x -= s.wide * u + gap; } shutX = Math.max(slot.x, moon.x - 40 * u); seen1 = row;
     // the black edge of the screen, with the notch
     const nh = L + B * .84, r = 26 * u, q = 15 * u, k = 9 * u;
@@ -202,6 +208,6 @@ export default section => {
     then(260, () => { rest.room.go(1); battery.dx.speed += 14; then(150, () => { moon.dy.speed += 60; }); });
     const dir = Math.sign(slot.x - seat.x) || 1; then(400, () => { mah.lookAt(slot.x, slot.y); mah.gx.go(clamp(mah.gx.to * 1.5, -16, 16), .1); mah.gy.go(-13, .1); }); then(640, () => say({ gap: [14, .26, .8], rot: [7 * dir, .28], sy: [1.04, .26], dx: [6 * dir, .26] })); then(900, blink); goHome(1090);
   }
-  const io = new IntersectionObserver(es => { const e = es.at(-1); if (e.intersectionRatio > .82 || e.intersectionRect.height > innerHeight * .74) { io.disconnect(); start(); } }, { threshold: [0, .3, .5, .7, .83, 1] }); io.observe(box); late(section, sink); // one of him: he drops in when he has gone out of sight in the night above
+  const io = new IntersectionObserver(es => { const e = es.at(-1); if (e.intersectionRatio > .82 || e.intersectionRect.height > innerHeight * .74) { io.disconnect(); start(); } }, { threshold: [0, .3, .5, .7, .83, 1] }); io.observe(box); late(section, sink, box);
   quiet.addEventListener?.('change', () => { if (quiet.matches && film != 'done') { film = 'wait'; mah.drop(); fly = null; start(); } });
 };

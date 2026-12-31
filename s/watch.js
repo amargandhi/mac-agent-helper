@@ -55,7 +55,8 @@ export default section => {
 
   if (quiet.matches || !section.animate) quietly(); else { clear(); place(REST); show('rest'); }
   if (innerWidth <= 760) slide.scrollLeft = now == 'rest' ? 330 : 140;
-  const io = new IntersectionObserver(es => { if (es.at(-1).intersectionRatio > .6 || es.at(-1).intersectionRect.height > innerHeight * .62) { io.disconnect(); seen = true; for (const k of ['picked', 'stopped']) img(k).loading = 'eager'; img('live').decode?.().catch(() => {}).then(begin); } }, { threshold: [.2, .4, .6, .8, 1] });
+  // Observe the visible frame. On a phone most of the 900px picture is off to the side.
+  const io = new IntersectionObserver(es => { if (es.at(-1).isIntersecting) { io.disconnect(); seen = true; for (const k of ['picked', 'stopped']) img(k).loading = 'eager'; img('live').decode?.().catch(() => {}).then(begin); } });
   toy(win, {
     size() {},
     step(dt) {
@@ -75,5 +76,5 @@ export default section => {
       mah.draw();
     }
   });
-  io.observe(win); late(section, () => { landed = true; begin(); }); if (!section.classList.contains('him-away')) landed = true; // up in the menu bar he is out of sight at once, and then nobody has to land here
+  io.observe(slide); late(section, () => { landed = true; begin(); }); if (!section.classList.contains('him-away')) landed = true; // up in the menu bar he is out of sight at once, and then nobody has to land here
 };
