@@ -5,10 +5,17 @@ import Foundation
 /// Without an address nothing is ever asked and nothing about updates shows.
 public struct UpdateSource: Sendable, Equatable {
     public let feed: URL, key: Data
+    /// Only the installed, signed bundle can opt in. An invalid pin is not an absent pin.
+    public let mlDSA65Key: Data?
     public init?(_ info: [String: Any]?) {
         guard let a = (info?["SUFeedURL"] as? String)?.trimmingCharacters(in: .whitespaces), let u = URL(string: a), let h = u.host()?.lowercased(), u.user() == nil, u.password() == nil,
               u.scheme == "https" || u.scheme == "http" && Self.isLocal(h),
               let k = (info?["SUPublicEDKey"] as? String).flatMap({ Data(base64Encoded: $0) }), k.count == 32 else { return nil }
+        if let pin = info?["AgentHelperMLDSA65PublicKey"] {
+            guard let text = pin as? String, let raw = Data(base64Encoded: text),
+                  (try? MLDSA65.PublicKey(rawRepresentation: raw)) != nil else { return nil }
+            mlDSA65Key = raw
+        } else { mlDSA65Key = nil }
         feed = u; key = k
     }
     static func isLocal(_ host: String) -> Bool { host == "127.0.0.1" }
@@ -25,6 +32,7 @@ public struct UpdateSource: Sendable, Equatable {
 /// One version in the feed.
 public struct UpdateItem: Codable, Sendable, Equatable {
     public var build: String, version: String, url: String, length: Int64, signature: String
+    public var mlDSA65Signature: String?
     public var minimumSystem: String?, published: Date?
     public var agents: [String] = []          // what changed for agents, a few short lines
     public init(build: String, version: String, url: String, length: Int64, signature: String, minimumSystem: String? = nil, published: Date? = nil, agents: [String] = []) {
@@ -47,6 +55,17 @@ public enum UpdateFeed {
         guard let s = Data(base64Encoded: signature), s.count == 64, let k = try? Curve25519.Signing.PublicKey(rawRepresentation: key) else { return false }
         return k.isValidSignature(s, for: d)
     }
+    /// Both signatures cover the exact ZIP. A copy without a pin must still be
+    /// able to install the first release that carries one. Once pinned, omission
+    /// of the second signature must never restore the earlier policy.
+    public static func holds(_ item: UpdateItem, _ zip: Data, source: UpdateSource) -> Bool {
+        guard holds(item.signature, zip, key: source.key) else { return false }
+        guard let raw = source.mlDSA65Key else { return true }
+        guard let text = item.mlDSA65Signature, let signature = Data(base64Encoded: text),
+              let key = try? MLDSA65.PublicKey(rawRepresentation: raw) else { return false }
+        return key.isValidSignature(signature, for: zip)
+    }
+
     /// What the signature covers. Nothing outside it is ever read.
     public static func signed(_ d: Data, key: Data) throws -> Data {
         let start = Data("<!-- sparkle-signatures:\n".utf8), end = Data("-->".utf8)
@@ -62,8 +81,14 @@ public enum UpdateFeed {
         let r = Reader(), body = try signed(d, key: source.key), p = XMLParser(data: body); p.shouldProcessNamespaces = true; p.shouldResolveExternalEntities = false; p.delegate = r
         guard p.parse(), !r.odd else { throw no("The list of versions could not be read.") }
         guard r.apps.contains(app) else { throw no("The list of versions is for another app.") }
-        return r.items.filter { UpdateBuild.number($0.build) != nil && $0.length > 0 && $0.length <= mostBytes && source.allows(URL(string: $0.url)) && runs($0.minimumSystem, on: system) }
+        let newest = r.items.filter { UpdateBuild.number($0.build) != nil && $0.length > 0 && $0.length <= mostBytes && source.allows(URL(string: $0.url)) && runs($0.minimumSystem, on: system) }
             .max { UpdateBuild.isNewer($1.build, than: $0.build) }
+        if source.mlDSA65Key != nil, let newest {
+            guard let text = newest.mlDSA65Signature, Data(base64Encoded: text)?.count == 3309 else {
+                throw no("The signature of the list of versions is wrong.")
+            }
+        }
+        return newest
     }
     static func runs(_ least: String?, on v: OperatingSystemVersion) -> Bool {
         guard let least else { return true }; let p = least.split(separator: ".").map { Int($0) }
@@ -80,7 +105,12 @@ public enum UpdateFeed {
             words = ""; depth += 1; readingVersion = name == "shortVersionString" && ns == Self.sparkle
             if name == "item", ns?.isEmpty != false { item = UpdateItem(build: "", version: "", url: "", length: 0, signature: ""); isPlain = true }
             // Files inside other elements are the small steps from one version to the next, which we do not use.
-            if name == "enclosure", item != nil, depth == 4 { item!.url = a["url"] ?? ""; item!.length = a["length"].flatMap { Int64($0) } ?? 0; item!.signature = a["sparkle:edSignature"] ?? "" }
+            if name == "enclosure", item != nil, depth == 4 {
+                item!.url = a["url"] ?? ""
+                item!.length = a["length"].flatMap { Int64($0) } ?? 0
+                item!.signature = a["sparkle:edSignature"] ?? ""
+                item!.mlDSA65Signature = a["agentbar:mlDSA65Signature"]
+            }
         }
         func parser(_ p: XMLParser, foundCharacters s: String) { if readingVersion || words.utf8.count < 20_000 { words += s } }
         func parser(_ p: XMLParser, foundInternalEntityDeclarationWithName name: String, value: String?) { odd = true; p.abortParsing() }

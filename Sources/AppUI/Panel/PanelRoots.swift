@@ -92,7 +92,7 @@ extension AppRoots {
     /// How wide each state of the panel would like to be, and how wide it is. One wider part pushes every row aside.
     public static var widths: [(name: String, wants: CGFloat, has: CGFloat)] {
         PanelPreview.allCases.map { p in
-            let s = p.store, v = PanelMiddle(store: s).environment(\.panelSizes, .init(isCompact: s.picture.layout.isCompact, isShort: s.isShort)).font(PanelLook.name)
+            let s = p.store, v = PanelMiddle(store: s).environment(\.panelSizes, .init(isCompact: s.framePart.layout.isCompact, isShort: s.isShort)).font(PanelLook.name)
             return (p.rawValue, NSHostingController(rootView: v).sizeThatFits(in: .init(width: s.width, height: 4000)).width, s.width)
         }
     }

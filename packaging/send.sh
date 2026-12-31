@@ -12,7 +12,7 @@ mac=$2
 launch=$3
 report_options "${@:4}"
 host=$2
-sshArgs=(-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 -o ForwardAgent=no -o ClearAllForwardings=yes)
+sshArgs=(-o 'KexAlgorithms=^mlkem768x25519-sha256,sntrup761x25519-sha512' -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 -o ForwardAgent=no -o ClearAllForwardings=yes)
 folder=''
 folderName='^/tmp/agenthelper\.[a-zA-Z0-9]{8}$'
 clear_there() { within $lookSeconds ssh $sshArgs "$host" "rm -rf -- $folder" </dev/null >/dev/null 2>&1 || warn "Could not clear $folder on that Mac."; }
@@ -36,7 +36,8 @@ print "os $(sw_vers -productVersion) $(uname -m)"
 print "id $(ioreg -rd1 -c IOPlatformExpertDevice | awk -F\" "/IOPlatformUUID/ {print \$4}")"
 launchctl print gui/$UID >/dev/null 2>&1 && print desktop
 [[ -x /usr/bin/jq && -x /usr/bin/lockf ]] && print tools
-for a in {/Applications,$HOME/Applications}/{Mac\ Agent\ Helper,Agent\ Helper}.app; do [[ -d $a ]] && print "build $(plutil -extract CFBundleVersion raw $a/Contents/Info.plist)"; done
+for a in {/Applications,$HOME/Applications}/{Mac\ Agent\ Helper,Agent\ Helper}.app; do [[ -d $a ]] && print "build $(plutil -extract CFBundleVersion raw $a/Contents/Info.plist)" &&
+    print "commit $(plutil -extract AgentHelperCommit raw $a/Contents/Info.plist 2>/dev/null) $(plutil -extract AgentHelperCommitTime raw $a/Contents/Info.plist 2>/dev/null)"; done
 print "free $(df -k /tmp | awk "NR == 2 {print \$4}")"
 print "folder $(mktemp -d /tmp/agenthelper.XXXXXXXX)"
 true'
@@ -61,7 +62,8 @@ os=${there[os]:-}
 [[ -n ${there[desktop]:-} ]] || fail 'Nobody is signed in on that Mac. Sign in at its desktop first.' signed_out
 [[ -n ${there[tools]:-} ]] || fail 'That Mac is missing jq or lockf, which macOS 26 has. Update it first.' old_macos
 fromBuild=${there[build]:-}
-if (( ! replaceNewer )) && [[ $fromBuild == <-> && $toBuild == <-> ]] && (( fromBuild > toBuild )); then
+if (( ! replaceNewer )) && newer_there "$fromBuild" "$toBuild" "${there[commit]:-}" "$(commit_of "$sourceApp")"; then
+    [[ $newerBy == commit ]] && fail "The app installed there was built from a later commit than this one, so nothing was sent. Use the newer one, or add --replace-newer." newer
     fail "A newer version is installed there, $fromBuild. This one is $toBuild, so nothing was sent. Use the newer one, or add --replace-newer." newer
 fi
 [[ -n $folder && ${there[free]:-} == <-> ]] && (( there[free] > size * 4 + 51200 )) || fail "Not enough free space on that Mac. Free about $((size * 4 / 1024 + 50)) MB there." space

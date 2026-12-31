@@ -1,3 +1,4 @@
+import AppKit
 import Foundation
 import SwiftUI
 import Testing
@@ -9,6 +10,100 @@ import HelperCore
         var b = PanelPicture.Graph.Bar(id: id, name: id, provider: .claude, hue: Hue.of(.claude))
         b.meter = "week"; b.share = share; b.resetsAt = resets
         return b
+    }
+
+    @Test func deliberateHorizontalDragsTurnOnePageAndResistTheEnds() {
+        var drag = WeekDrag(.init(width: -10, height: 2))
+        drag.move(-52, width: 320, page: 1, count: 3)
+        #expect(drag.offset == -52)
+        #expect(drag.step(.init(width: -52, height: 1), width: 320) == 0)
+        #expect(drag.step(.init(width: -75, height: 5), width: 320) == 1)
+        #expect(drag.step(.init(width: 700, height: 5), width: 320) == -1)
+        #expect(drag.step(.init(width: 95, height: 90), width: 320) == 0)
+        #expect(drag.step(.init(width: 3, height: 1), width: 320) == 0)
+        drag.move(-200, width: 320, page: 2, count: 3)
+        #expect((-24..<0).contains(drag.offset))
+        drag.move(200, width: 320, page: 0, count: 3)
+        #expect((0..<24).contains(drag.offset))
+        let vertical = WeekDrag(.init(width: 2, height: 10))
+        #expect(vertical.step(.init(width: -150, height: 10), width: 320) == 0)
+    }
+
+    @Test func draggingThePlotPagesWithoutOpeningItAndClickingStillOpensIt() async throws {
+        // AppKit's enhanced accessibility tree belongs to this test process alone.
+        await #expect(processExitsWith: .success) { try await WeekPagesTests.checkInput() }
+    }
+
+    private static func checkInput() async throws {
+        NSApplication.shared.finishLaunching()
+        _ = AXUIElementSetAttributeValue(AXUIElementCreateApplication(getpid()), "AXEnhancedUserInterface" as CFString, kCFBooleanTrue)
+        let store = PanelPreview.graphWeekly.store, pager = store.weekPagers[0]
+        let bars = try #require(store.graph?.bars)
+        let graph = WeekPages(store: store, bars: bars, slot: 0, opensOnLines: true)
+        let window = NSWindow(contentRect: .init(x: -9000, y: -9000, width: 340, height: 220),
+                              styleMask: .borderless, backing: .buffered, defer: false)
+        window.isReleasedWhenClosed = false
+        defer { window.close() }
+        window.contentView = NSHostingView(rootView: graph.frame(width: 340, height: 220))
+        window.orderFrontRegardless()
+        window.contentView?.layoutSubtreeIfNeeded()
+        try await Task.sleep(for: .milliseconds(300))
+        let start = try #require(pager.page)
+        try #require(start > 0 && start + 1 < pager.count)
+        func elements(_ root: AnyObject) -> [AnyObject] {
+            (root.accessibilityChildren?() ?? []).flatMap { [$0 as AnyObject] + elements($0 as AnyObject) }
+        }
+        var number = 0
+        func mouse(_ type: NSEvent.EventType, _ x: CGFloat) async throws {
+            number += 1
+            let event = try #require(NSEvent.mouseEvent(with: type, location: .init(x: x, y: 105), modifierFlags: [],
+                timestamp: ProcessInfo.processInfo.systemUptime, windowNumber: window.windowNumber,
+                context: nil, eventNumber: number, clickCount: 1, pressure: 1))
+            window.sendEvent(event)
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        func drag(_ from: CGFloat, to: CGFloat) async throws {
+            try await mouse(.leftMouseDown, from)
+            for i in 1...5 { try await mouse(.leftMouseDragged, from + (to - from) * CGFloat(i) / 5) }
+            try await mouse(.leftMouseUp, to)
+            try await Task.sleep(for: .milliseconds(450))
+        }
+        try await drag(240, to: 90)
+        try #require(pager.page == start + 1 && store.pressed == nil)
+        try await drag(40, to: 300)
+        try #require(pager.page == start && store.pressed == nil)
+        try await drag(180, to: 155)
+        try #require(pager.page == start && store.pressed == nil)
+        let control = try #require(elements(window).first { [$0.accessibilityTitle?(), $0.accessibilityLabel?()].contains(GraphWords.kind(.week)) })
+        try #require(control.accessibilityPerformIncrement?() == true)
+        try await Task.sleep(for: .milliseconds(450))
+        try #require(pager.page == start + 1)
+        let dot = try #require(elements(window).first { $0.accessibilityRole?() == .button && [$0.accessibilityTitle?(), $0.accessibilityLabel?()].contains(say("Panel.graph.weekLines")) })
+        try #require(dot.accessibilityPerformPress?() == true)
+        try await Task.sleep(for: .milliseconds(450))
+        try #require(pager.page == start)
+        try await mouse(.leftMouseDown, 180)
+        try await mouse(.leftMouseUp, 180)
+        try #require(store.pressed == .graph)
+    }
+
+    @Test func arrowsMoveOnlyTheSelectedPlotAndNeverWrap() throws {
+        let store = PanelPreview.graphSet.store, pager = store.weekPagers[1]
+        pager.count = 3
+        pager.page = 0
+        for _ in store.stops where store.cursor != .otherGraph(1) { store.press(.next) }
+        try #require(store.cursor == .otherGraph(1))
+        store.press(.left)
+        #expect(pager.page == 0)
+        store.press(.right)
+        #expect(pager.page == 1)
+        pager.step(1)
+        store.press(.right)
+        #expect(pager.page == 2 && store.weekPagers[0].page == nil)
+        store.press(.left)
+        #expect(pager.page == 1 && store.cursor == .otherGraph(1))
+        pager.count = 1
+        #expect(pager.page == 0)
     }
 
     @Test func pagesStandInTheOrderTheirLimitsResetSoonestFirst() {

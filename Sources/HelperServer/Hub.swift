@@ -130,7 +130,7 @@ actor Hub {
         runFacts = services.history as? any RunFacting
         let c = await ctx.config.value
         localLive = LiveFeed(c.macID); config = c; macID = c.macID; source = try await NeedStore.installation(ctx.db); needs = NeedStore(db: ctx.db, mac: c.macID, source: source); requests = RequestLog(db: ctx.db); blockedStore = BlockedStore(db: ctx.db, mac: c.macID); setupStore = SetupStore(ctx.db); reviewStore = ReviewStore(db: ctx.db); links = LinkLog(db: ctx.db, mac: c.macID)
-        try await needs.prepare(); try await requests.prepare(); try await blockedStore.prepare(); try await reviewStore.prepare(); let used = try await !ctx.db.run("SELECT 1 FROM sample LIMIT 1").isEmpty; try await setupStore.prepare(existing: c.startedNew != true || used); watched = try await setupStore.choices()["drives.watch"]
+        try await needs.prepare(); try await requests.prepare(); try await blockedStore.prepare(); try await reviewStore.prepare(); let used = try await !ctx.db.run("SELECT 1 FROM sample LIMIT 1").isEmpty; try await setupStore.prepare(existing: c.startedNew != true || used); if try await KeepFreeDefault.settle(ctx.config, ctx.db, store: setupStore) { config = await ctx.config.value }; watched = try await setupStore.choices()["drives.watch"]
         try await ctx.db.run("CREATE TABLE IF NOT EXISTS server_drive(id TEXT PRIMARY KEY, name TEXT NOT NULL, label TEXT, mac TEXT NOT NULL, seen REAL NOT NULL, spare REAL)")
         try await links.prepare(); tests = try await links.lastTests()
         for r in try await ctx.db.run("SELECT id,name,label FROM server_drive") { if let id = r["id"]?.string { driveNames[id] = r["label"]?.string ?? r["name"]?.string } }
@@ -990,12 +990,43 @@ actor Hub {
     func thin() async throws {
         await saveForReading()
         let old = Date().addingTimeInterval(-14 * 86400).timeIntervalSince1970
-        try await ctx.db.run("""
-            DELETE FROM sample WHERE rowid IN (SELECT id FROM (SELECT rowid AS id, value IS NULL AS gap, lag(value IS NULL) OVER (PARTITION BY series ORDER BY at,rowid) AS before,
-              row_number() OVER (PARTITION BY series, CAST(at/3600 AS INTEGER) ORDER BY at DESC,rowid DESC) AS n FROM sample WHERE at<?) WHERE gap=before AND n>1)
-            """, [.real(old)])
+        try await ctx.db.transaction { try Self.thinSamples(before: old, $0) }
         try await requests.prune(); try await blockedStore.prune(); try await reviewStore.prune(); try await links.prune()
         await backUp()
+    }
+    /// The same as going through every reading older than `old` each time, but only from where the last pass ended: from the hour of its mark in
+    /// `kv.samples.thinned`, or from the hour of the oldest reading added since, if that is earlier (one that was put back, or one another Mac read).
+    /// So the work grows with what came in since, not with all that was ever kept.
+    ///
+    /// Why that is the same: a reading is taken away only when it says what the one before it said (a gap or not) and is not the last of its hour,
+    /// so what is left keeps every change and the last of each hour, and a second pass over it takes nothing more. Before the window nothing
+    /// changed, so nothing there would go. In it, the last reading before it says what the first one in it follows; it is in an earlier hour and is never taken.
+    /// The mark keeps the newest row too. If that row is not there as it was (the file was put back, or rows were numbered again), every
+    /// reading is gone through once more. The only other writer that takes readings away, `tokens/…` from history, keeps one row an hour, which is never taken.
+    static func thinSamples(before old: Double, _ d: isolated Database) throws {
+        let key = "samples.thinned"
+        var from: Double?
+        if let m = try d.get(key)?.split(separator: ";", maxSplits: 4, omittingEmptySubsequences: false), m.count == 5, let to = Double(m[0]), let id = Int64(m[1]), let at = Double(m[2]),
+           let top = try d.run("SELECT at, series, value IS NULL gap FROM sample WHERE rowid=?", [.int(id)]).first,
+           top["at"]?.double == at, top["series"]?.string == String(m[4]), top["gap"]?.int.map(String.init) == String(m[3]) {
+            let added = try d.run("SELECT min(at) at FROM sample WHERE rowid>?", [.int(id)]).first?["at"]?.double
+            from = (min(to, added ?? to) / 3600).rounded(.down) * 3600
+        }
+        let thinned = "SELECT id FROM (SELECT id, at, value IS NULL AS gap, lag(value IS NULL) OVER (PARTITION BY series ORDER BY at,id) AS before, row_number() OVER (PARTITION BY series, CAST(at/3600 AS INTEGER) ORDER BY at DESC,id DESC) AS n FROM w) WHERE gap=before AND n>1"
+        if let from {
+            // Each series from the index, its readings in the window, and the one just before it.
+            try d.run("""
+                WITH RECURSIVE s(x) AS (SELECT min(series) FROM sample UNION ALL SELECT (SELECT min(series) FROM sample WHERE series>s.x) FROM s WHERE s.x IS NOT NULL),
+                w(id, series, at, value) AS (SELECT rowid, series, at, value FROM sample WHERE series IN (SELECT x FROM s) AND at>=?1 AND at<?2
+                  UNION ALL SELECT p.rowid, p.series, p.at, p.value FROM s CROSS JOIN sample p WHERE p.rowid=(SELECT rowid FROM sample WHERE series=s.x AND at<?1 ORDER BY at DESC,rowid DESC LIMIT 1))
+                DELETE FROM sample WHERE rowid IN (\(thinned) AND at>=?1)
+                """, [.real(from), .real(old)])
+        } else {
+            try d.run("WITH w(id, series, at, value) AS (SELECT rowid, series, at, value FROM sample WHERE at<?) DELETE FROM sample WHERE rowid IN (\(thinned))", [.real(old)])
+        }
+        if let top = try d.run("SELECT rowid id, at, series, value IS NULL gap FROM sample ORDER BY rowid DESC LIMIT 1").first, let id = top["id"]?.int, let at = top["at"]?.double, let series = top["series"]?.string {
+            try d.set(key, "\(old);\(id);\(at);\(top["gap"]?.int ?? 0);\(series)")
+        } else { try d.run("DELETE FROM kv WHERE k=?", [.text(key)]) }
     }
     /// A small checked copy a day of what no chat file can give back, beside the database. Read over a connection of its own, so nobody waits for it.
     func backUp() async {

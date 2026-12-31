@@ -27,6 +27,20 @@ import HelperCore
         d.keeps = false; d.shape = .each; d.keeps = true; #expect(d.place(r) == Self.ssd && d.far["mini"] == "/Volumes/Archive/AgentHistory"); d.shape = .one; #expect(d.place(r) == Self.nas)
         #expect(try JSONDecoder().decode(SetupDraft.self, from: JSONEncoder().encode(d)) == d)
     }
+    @Test func aReserveDoesNotChangeTheFreeSpaceShown() throws {
+        let gb: Int64 = 1_000_000_000, need = 12 * gb
+        let facts = PlacesFacts(guide: SetupGuide(memory: nil), store: SettingsStore(model: AppModel.preview(.calm)), r: r)
+        for minimum in [15 * gb, 5 * gb] {
+            var place = Spot(value: Self.own, kind: .internal, title: nil, drive: nil, medium: nil, free: 9 * gb, floor: minimum)
+            #expect(facts.isShut(place, need: need))
+            let detail = try #require(facts.detail(place, need: need))
+            for amount in [9 * gb, minimum, need] { #expect(detail.contains(Figures.bytes(amount))) }
+            #expect(!detail.contains(Figures.bytes(Int64(0))))
+            place.free = minimum + need
+            #expect(!facts.isShut(place, need: need))
+        }
+    }
+
     @Test func thePlacesAreOneForEachDrive() throws {
         let all = Spot.all(r, [disk, work, unas]); #expect(all.map(\.kind) == [.network, .external, .internal] && all.map(\.title) == ["UNAS", "Work SSD", nil])
         #expect(all[1].isSmall(for: 500_000_000_000) && !all[1].isSmall(for: 21_000_000_000) && !all[1].isSmall(for: nil))
@@ -46,6 +60,29 @@ import HelperCore
         #expect(draft(.each) { $0.place = Self.ssd }.far("mini", r, there: far, spot: mine, drives: []) == .ask(["history.on": true, "history.place": .string(Self.own), "history.every_h": 6]))
         var same = far; for (id, v) in ["history.on": JSONValue.bool(true), "history.place": .string(Self.own), "history.every_h": 6] { same.fields[try #require(same.fields.firstIndex { $0.id == id })].value = v }
         #expect(draft(.each) { $0.place = Self.ssd }.far("mini", r, there: same, spot: mine, drives: []) == .same); #expect(draft(.each) { $0.keeps = false }.far("mini", r, there: far, spot: mine, drives: []) == .same)
+    }
+    /// The mini mounted the NAS by its Bonjour name, this Mac by its address: the same share, so it can reach it. 30 December 2026.
+    @Test func theSameShareByAnotherNameIsReached() throws {
+        let spot = try #require(Spot.all(r, [disk, work, unas]).first { $0.kind == .network }), d = draft(.one) { $0.shared = Self.nas }
+        var there = PreviewData.drive("net:nas-1._smb._tcp.local/DRIVE", "Archive", nil, .network, 24000, 11200); there.mountPath = "/Volumes/Archive-1"
+        #expect(spot.path(on: [disk, there]) == "/Volumes/Archive-1/AgentHelper")
+        #expect(d.far("mini", r, there: far, spot: spot, drives: [disk, there]) == .ask(["history.on": true, "history.place": "/Volumes/Archive-1/AgentHelper", "history.every_h": 6]))
+        // Another share on the same NAS is not it. Two shares of that name there, and it cannot be told which.
+        let other = PreviewData.drive("net:unas/media", "Media", nil, .network, 24000, 11200)
+        #expect(spot.path(on: [disk, other]) == nil && d.far("mini", r, there: far, spot: spot, drives: [disk, other]) == .unreached)
+        var twin = PreviewData.drive("net:192.0.2.9/drive", "drive", nil, .network, 24000, 50); twin.mountPath = "/Volumes/drive-2"
+        #expect(spot.path(on: [disk, there, twin]) == nil)
+        // Found in review: another server with a share of that name and another size is another drive, so nothing is asked of that Mac.
+        var elsewhere = PreviewData.drive("net:nas-2.local/drive", "drive", nil, .network, 100, 50); elsewhere.mountPath = "/Volumes/drive"
+        #expect(spot.path(on: [disk, elsewhere]) == nil && d.far("mini", r, there: far, spot: spot, drives: [disk, elsewhere]) == .unreached)
+        // A drive on that Mac's own disk with the same last word is not a share.
+        #expect(spot.path(on: [PreviewData.drive("drive", "drive", nil, .external, 100, 50)]) == nil)
+    }
+    /// On the storage page that NAS is one drive open on both Macs, not two.
+    @Test func theSameShareByAnotherNameIsOneDriveOnTheStoragePage() {
+        let bonjour = PreviewData.drive("net:nas-1._smb._tcp.local/DRIVE", "Archive", nil, .network, 24000, 11200), media = PreviewData.drive("net:unas/media", "Media", nil, .network, 24000, 11200)
+        let now = Date(), f = FleetSnapshot(me: "pro", macs: [MacSnapshot(id: "pro", title: "Pro", takenAt: now, drives: [disk, unas, media]), MacSnapshot(id: "mini", title: "Mini", takenAt: now, drives: [disk, bonjour])], accounts: [], needs: [], events: [])
+        #expect(StoragePicture.shared(PanelFacts(f, now: now), now).map(\.id) == ["net|net:unas/drive", "net|net:unas/media"])
     }
 
     // MARK: Finish
@@ -164,7 +201,7 @@ import HelperCore
         #expect(SetupGuide.nextSave(6, noon) == c.date(from: DateComponents(year: 2026, month: 12, day: 27, hour: 18)) && SetupGuide.nextSave(24, noon) == c.date(from: DateComponents(year: 2026, month: 12, day: 28)) && SetupGuide.nextSave(0, noon) == nil)
         var plan = HistoryPlan(); plan.hours = 6; #expect(SetupGuide.nextSave(6, noon) == plan.slot(after: noon))
         let s = SettingsStore(model: .preview(.calm), preview: .three); func words(_ d: SetupDraft) -> String? { SetupGuide(page: .ask(.access), draft: d).promise(s, noon) }
-        #expect(words(draft(.one) { $0.shared = Self.nas })?.contains("UNAS") == true); #expect(words(draft(.one) { $0.shared = Self.nas; $0.everyHours = 0 }) == SetupWord.finishAsked("UNAS")); #expect(words(SetupDraft()) == SetupWord.finishNone)
+        #expect(words(draft(.one) { $0.shared = Self.nas })?.contains("UNAS") == true); #expect(words(draft(.one) { $0.shared = Self.nas; $0.everyHours = 0 }) == SetupWord.finishAsked(SetupWord.inFolder("UNAS", "AgentHelper"))); #expect(words(SetupDraft()) == SetupWord.finishNone)
     }
     @Test func aNewMacStartsAtRunTasks() { #expect(SettingsPreview.first.report?.access.level == "tasks" && SettingsPreview.upgraded.report?.access.level == "today") }
     @Test func onlyWhatMacOSLeavesIsLeft() {

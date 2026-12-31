@@ -158,6 +158,7 @@ private enum FrozenAccess {
             ["block_if_down": .null], ["block_if_down": false], ["block_if_down": true, "action": "status"],
             ["libraryRootID": .null], ["libraryRootID": "test"],
             ["force": "true"], ["force": "false"], ["force": true], ["force": false],
+            ["from": "/x/helper.sqlite"], ["from": .null],
             ["action": "name", "kind": "drive"], ["action": "name", "kind": "project"],
             ["action": "name", "kind": "chat"], ["action": "name", "kind": "other"]
         ]
@@ -174,7 +175,7 @@ private enum FrozenAccess {
         "catalogue show": .agent(.read), "catalogue check": .agent(.read), "catalogue history": .agent(.read), "setup-set": .agent(.read), "history-set": .agent(.read), "chat-ended": .agent(.read),
         // Run tasks
         "hold": .agent(.tasks), "here": .agent(.tasks), "report": .agent(.tasks), "blocked": .agent(.tasks), "backup": .agent(.tasks), "carry-set send": .agent(.tasks), "carry-set stop": .agent(.tasks), "sync": .agent(.tasks), "speed-test": .agent(.tasks), "setup-set step": .agent(.tasks), "setup-set done": .agent(.tasks), "setup-set ask": .agent(.tasks), "setup-set decline": .agent(.tasks),
-        "limit-import-old": .agent(.tasks), "review-save": .agent(.tasks), "export-file": .agent(.tasks),      // a new file with a name of its own, so nothing is lost
+        "limit-import-old": .agent(.tasks), "limit-import-old from": .person, "review-save": .agent(.tasks), "export-file": .agent(.tasks),      // a new file with a name of its own, so nothing is lost
         "restore": .agent(.tasks),          // to a new folder only, so nothing is lost
         // Where chats are shown, and nothing else: no count changes, every one of them can be undone, and a person's choice stands. A name is as strict as it was before
         "organise": .agent(.tasks), "organise name": .agent(.manage), "organise name drive": .agent(.today),
@@ -218,6 +219,7 @@ private enum FrozenAccess {
         if verb == "vpn", args["block_if_down"] != nil, args["block_if_down"] != .null { return rows["vpn direct"] }
         if verb == "set", args["libraryRootID"] != nil { return rows["set libraryRootID"] }
         if verb == "sync", on("force") == true { return rows["sync force"] }
+        if verb == "limit-import-old", args["from"] != nil, args["from"] != .null { return rows["limit-import-old from"] }
         if verb == "organise", args["action"] == "name", args["kind"] == "drive" { return rows["organise name drive"] }
         if verb == "organise", args["action"] == "name", args["kind"] == "project" || args["kind"] == "chat" { return rows["organise"] }
         let action = args["action"]?.string.map { Text.safe($0, max: 200) } ?? ["vpn": "status", "catalogue": "show", "blocked": "list", "mailbox": "show", "update": "check"][verb]

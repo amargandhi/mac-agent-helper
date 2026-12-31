@@ -28,6 +28,7 @@ import HelperCore
     }
     private func run() {
         guard !isRunning else { return }; isRunning = true
+        AppRoots.applyLoginDefault()
         windows.setupSaved = { [weak self] in self?.status.arrive(from: $0) }
         _ = status; _ = notifier
         SettingsLinker.opener = { [weak self] tab in self?.windows.showSettings(tab: tab, inWindow: true) }
@@ -64,7 +65,7 @@ import HelperCore
         UserDefaults.standard.set(at.timeIntervalSince1970, forKey: key)
         Task { if await AppRoots.isLeftToPerson(model) { windows.showSettings(tab: "setup") } }
     }
-    /// Opens Settings at Setup once, unless setup is already done on this Mac.
+    /// Opens Settings at Setup at each launch until set-up is done on this Mac, or answers of it are kept: then History and General offer to go on.
     private func firstRun() {
         guard !checkedFirstRun else { return }
         checkedFirstRun = true
@@ -72,10 +73,9 @@ import HelperCore
         guard !UserDefaults.standard.bool(forKey: key) else { return }
         Task {
             let done = (try? await model.send("config"))?.data?["setupDone"]?.bool ?? false   // no answer: show Setup, which says why
-            UserDefaults.standard.set(true, forKey: key)
-            if !done { windows.showSettings(tab: "setup") }
+            if AppRoots.isFirstRunSettled(done: done) { UserDefaults.standard.set(true, forKey: key) } else { windows.showSettings(tab: "setup") }
         }
     }
-    /// Straight after a first install.
-    private func openSetup() { checkedFirstRun = true; UserDefaults.standard.set(true, forKey: "firstRunShown"); windows.showSettings(tab: "setup") }
+    /// Straight after a first install. Not marked as shown: a set-up that was opened and left with nothing kept opens again next time.
+    private func openSetup() { checkedFirstRun = true; windows.showSettings(tab: "setup") }
 }

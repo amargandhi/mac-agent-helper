@@ -41,7 +41,8 @@ struct UsageRelease: Identifiable, Equatable {
 
     struct Mark: Equatable, Identifiable {
         let index: Int, date: Date
-        var names: [String]
+        var models: [UsageRelease]
+        var names: [String] { models.map(\.name) }
         var id: Int { index }
         var label: String { names.joined(separator: " · ") }
     }
@@ -61,9 +62,9 @@ struct UsageRelease: Identifiable, Equatable {
                   date >= first, date < end,
                   let index = bars.firstIndex(where: { c.isDate($0.from, inSameDayAs: date) }) else { continue }
             if result.last?.index == index {
-                result[result.count - 1].names.append(release.name)
+                result[result.count - 1].models.append(release)
             } else {
-                result.append(Mark(index: index, date: date, names: [release.name]))
+                result.append(Mark(index: index, date: date, models: [release]))
             }
         }
         return result
@@ -78,38 +79,6 @@ struct UsageRelease: Identifiable, Equatable {
         // A date suffix is an alias. A further version component is a different release.
         guard let next = actual.dropFirst(expected.count).first else { return true }
         return next.first?.isNumber != true || next.count >= 4
-    }
-}
-
-/// The rules use the same slots as the pointer and keyboard. On dense charts, names are in the list and the reading.
-struct UsageReleaseRules: View {
-    let marks: [UsageRelease.Mark], stops: [Double]
-    var body: some View {
-        GeometryReader { proxy in
-            let width = proxy.size.width
-            let xs = marks.map { width * CGFloat(stops[$0.index]) }
-            ForEach(Array(marks.enumerated()), id: \.element.id) { i, mark in
-                let x = xs[i]
-                Path { path in
-                    path.move(to: CGPoint(x: x, y: 0))
-                    path.addLine(to: CGPoint(x: x, y: proxy.size.height))
-                }.stroke(.secondary.opacity(0.65), style: StrokeStyle(lineWidth: 1, dash: [3, 4]))
-                Circle().fill(Color.secondary).frame(width: 5, height: 5).position(x: x, y: 0)
-                if Self.fits(i, xs, width) {
-                    let first = mark.names[0].replacingOccurrences(of: "Claude ", with: "")
-                    Text(verbatim: first + (mark.names.count > 1 ? " +\(mark.names.count - 1)" : ""))
-                        .font(.caption2.weight(.medium)).lineLimit(1).padding(.horizontal, 4).padding(.vertical, 2)
-                        .background(.regularMaterial, in: .rect(cornerRadius: 4))
-                        .frame(width: min(116, width)).position(x: min(max(58, x), width - 58), y: 13)
-                }
-            }
-        }.allowsHitTesting(false).accessibilityHidden(true)
-    }
-
-    static func fits(_ index: Int, _ xs: [CGFloat], _ width: CGFloat) -> Bool {
-        guard width >= 160, xs.count <= 4 else { return false }
-        let centres = xs.map { min(max(58, $0), width - 58) }
-        return centres.indices.allSatisfy { $0 == index || abs(centres[$0] - centres[index]) >= 120 }
     }
 }
 

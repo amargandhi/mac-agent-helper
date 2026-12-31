@@ -18,12 +18,17 @@ struct EndedProgramsTests {
                             ended: { gone.contains($0.pid) }, counters: { gone.contains($0) ? .ended : unread.contains($0) ? .unread : .read(self.use(1)) })
     }
 
-    @Test func aProgramThatEndedLeavesTheListWholeAndOneThatRefusesDoesNot() async throws {
+    /// A child that keeps its counters closed, such as top or sudo, or another user's, hides only its own part: the list stays whole. 30 December 2026.
+    /// The agent itself closed still leaves it unknown.
+    @Test func aProgramThatEndedOrRefusesLeavesTheListWhole() async throws {
         for child in [p(900_002, agent), p(900_002, agent, uid: me + 1)] {
             let ended = try #require(await look([child], gone: [child.pid])), refused = try #require(await look([child], unread: [child.pid]))
             #expect(ended.complete && ended.runs.map(\.pid) == [agent] && ended.runs.first?.load?.processes == 1)
-            #expect(!refused.complete && refused.runs.map(\.pid) == [agent])
+            #expect(refused.complete && refused.runs.map(\.pid) == [agent] && refused.runs.first?.load?.processes == 2)
+            // Found in review: the closed one is said, so its figures read as partial and it is never called quiet.
+            #expect(refused.runs.first?.load?.unread == 1 && ended.runs.first?.load?.unread == nil)
         }
+        #expect(await look([p(900_002, agent)], unread: [agent])?.complete != true)
     }
     /// Node starts Claude, so each one is asked how it was started. Most are a build's own and end at once.
     @Test func aShortNodeThatEndedBeforeItCouldBeAskedRulesItselfOut() async {

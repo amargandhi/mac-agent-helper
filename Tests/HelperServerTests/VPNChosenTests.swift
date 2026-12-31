@@ -24,6 +24,44 @@ import HelperCore
         // The older ways still work, and each replaces the other.
         #expect(await r.ask("vpn", ["action": "configure", "vendors": .array(["openai"])]).error == nil); let p5 = await proxy(r); #expect(p5.by == "vendors")
     }
+    /// The owner's words, 30 December 2026: "it should be traffic to a destination that the agent can send". An agent names providers by their own names or by their agents', and reads them back.
+    @Test func anAgentChoosesProviders() async throws {
+        let r = try await SetupRig(.tasks); defer { r.done() }
+        #expect(await r.ask("vpn", ["action": "choose", "only": "claude"]).error == nil); #expect(await proxy(r).providers == ["anthropic"])
+        let a = await r.ask("vpn", ["action": "choose", "apps": .object(["t3": true]), "providers": .object(["gemini": true, "codex": false])]); #expect(a.error == nil, "\(String(describing: a.error))")
+        let p = await proxy(r); #expect(p.providers == ["anthropic", "google"] && p.through == ["claude", "claude-app", "t3"] && p.by == "chosen")
+        #expect(try await r.value("vpn.vendors") == .array(["anthropic", "google"]))
+        for bad: [String: JSONValue] in [["providers": .object(["mistral": true])], ["providers": .object(["google": "yes"])], ["providers": .array(["google"])], ["only": "claude", "providers": .object(["google": true])]] { #expect(await r.ask("vpn", ["action": "choose"].merging(bad) { $1 }).error?.code == .usage, "\(bad)") }
+        #expect(await proxy(r).providers == ["anthropic", "google"])
+        // The change is listed with who made it, and the owner can undo it (vpn.vendors itself needs Today access, as when the way of routing changes).
+        let c = try #require(try await r.report().changes.first); #expect(c.fields.map(\.field).contains("vpn.vendors"), "\(c)")
+        let back = await r.ask("setup-set", ["action": "undo", "id": .string(c.id)], as: Rig.app); #expect(back.error == nil, "\(String(describing: back.error))"); #expect(await proxy(r).providers == ["anthropic"])
+    }
+    /// The settings field for providers sets the destinations while each app has its own yes or no, and leaves the way of choosing as it is.
+    @Test func providersThroughTheSettings() async throws {
+        let r = try await SetupRig(.manage); defer { r.done() }; #expect(await r.set(["vpn.through": .array(["claude", "t3"])]).error == nil)
+        let a = await r.set(["vpn.vendors": .array(["openai"])]); #expect(a.error == nil, "\(String(describing: a.error))")
+        let p = await proxy(r); #expect(p.by == "chosen" && p.providers == ["openai"] && p.through == ["claude", "t3"]); #expect(try await r.value("vpn.by") == "chosen")
+    }
+    /// Found in review: the providers chosen before `vpn configure --vendors` must not come back when the settings choose apps again. What the vendors covered goes through.
+    @Test func backToChosenAfterVendors() async throws {
+        let r = try await SetupRig(.manage); defer { r.done() }
+        #expect(await r.ask("vpn", ["action": "choose", "only": "claude"]).error == nil); #expect(await proxy(r).providers == ["anthropic"])
+        #expect(await r.ask("vpn", ["action": "configure", "vendors": .array(["openai"])]).error == nil); #expect(await proxy(r).by == "vendors")
+        let a = await r.set(["vpn.through": .array(["codex"])]); #expect(a.error == nil, "\(String(describing: a.error))")
+        let p = await proxy(r); #expect(p.by == "chosen" && p.through == ["codex"] && p.providers == ["openai"] && p.web == VPNVendor.openai.sites, "\(p)")
+        // `vpn.by` chosen by itself: the apps start from what the vendors covered too, not from the older list.
+        #expect(await r.ask("vpn", ["action": "configure", "vendors": .array(["openai"])]).error == nil)
+        let alone = await r.set(["vpn.by": "chosen"]); #expect(alone.error == nil, "\(String(describing: alone.error))")
+        let q = await proxy(r); #expect(q.by == "chosen" && q.through?.contains("codex") == true && q.through?.contains("claude") != true && q.providers == ["openai"], "\(q)")
+        // Found in review: a list named with `vpn.by` counts even when it is the same as the older one.
+        #expect(await r.set(["vpn.through": .array(["claude"])]).error == nil)
+        #expect(await r.ask("vpn", ["action": "configure", "vendors": .array(["openai"])]).error == nil)
+        let same = await r.set(["vpn.by": "chosen", "vpn.through": .array(["claude"]), "vpn.vendors": .array(["anthropic"])]); #expect(same.error == nil, "\(String(describing: same.error))")
+        let s = await proxy(r); #expect(s.by == "chosen" && s.through == ["claude"] && s.providers == ["anthropic"], "\(s)")
+        // A list given in the same change is kept as given.
+        #expect(await r.ask("vpn", ["action": "configure", "vendors": .array(["openai"])]).error == nil); #expect(await r.set(["vpn.through": .array(["codex"]), "vpn.vendors": .array(["google"])]).error == nil); #expect(await proxy(r).providers == ["google"])
+    }
     /// The same choices in the list of all settings.
     @Test func throughTheSettings() async throws {
         let r = try await SetupRig(.manage); defer { r.done() }; let a = await r.set(["vpn.through": .array(["claude", "com.example.editor"]), "vpn.sites": .array(["Claude.ai"])]); #expect(a.error == nil, "\(String(describing: a.error))")
@@ -42,5 +80,8 @@ import HelperCore
         #expect(t.contains("Apps through the VPN: Claude Code (claude).") && t.contains("Websites through the VPN in browsers: claude.ai.") && t.contains { $0.hasPrefix("3 more apps") } && t.contains { $0.contains("administrator") }, "\(t)")
         var s = ProxyStatus(state: .on, provider: nil, domains: [], exitIP: nil, checkedAt: nil, blockIfDown: true, covers: [], message: ""); s.vpn = VPNReport(on: true, proven: true, checkedAt: nil, traffic: .init("vpn", ""), listening: true, returned: nil, state: .on, note: nil, todo: nil, by: "chosen", ifDown: "stop", apps: [], vendors: [], exit: nil, checks: [], desktop: nil, engine: .init("ready"), outage: nil); s.vpn?.choices = c
         #expect(s.scope == "Covers Claude Code, and claude.ai in browsers, but not in Google Chrome. Everything else goes direct.", "\(s.scope)")
+        var withProviders = c; withProviders.providers = [.init(.anthropic, through: true), .init(.openai, through: false), .init(.google, through: true)]; #expect(Say.vpnChoices(withProviders).first == "Providers using the VPN from every chosen app: Anthropic (anthropic), Google (google). Others go direct.")
+        s.vpn?.choices?.providers = [.init(.anthropic, through: true), .init(.openai, through: false), .init(.google, through: true)]; #expect(s.scope == "Covers Claude Code to Anthropic and Google, and claude.ai in browsers, but not in Google Chrome. Everything else goes direct.", "\(s.scope)")
+        s.vpn?.choices?.providers = VPNVendor.allCases.map { .init($0, through: false) }; #expect(s.scope.hasPrefix("Covers Claude Code to chosen websites only, and claude.ai"), "\(s.scope)")
     }
 }

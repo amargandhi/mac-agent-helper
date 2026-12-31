@@ -110,6 +110,33 @@ struct InstallTests {
         #expect(try mac.settled() == Mac.oldName)
     }
 
+    /// Made-up commits: a is older than b. Between different commits their times decide, whatever the build numbers say.
+    private static let a = String(repeating: "a", count: 40), b = String(repeating: "b", count: 40)
+    private static func commit(_ id: String, _ time: String) -> [String: String] { ["AgentHelperCommit": id, "AgentHelperCommitTime": time] }
+
+    @Test func anOlderCommitBuiltLaterStays() throws {
+        let mac = try Mac(); defer { mac.clear() }
+        try mac.deploy(made(mac, "b", build: "202701030000", keys: Self.commit(Self.b, "1798948800")))
+        let before = try mac.events()
+        let older = try made(mac, "a", build: "202701040000", keys: Self.commit(Self.a, "1798862400"))
+        let refused = try deploy(mac, older)
+        #expect(refused.code == 4 && refused.lines.first?.reason == "newer" && refused.lines.first?.error?.hasPrefix("The installed app was built from a later commit than this one") == true && refused.lines.last?.result == "unchanged", "\(refused.lines)")
+        #expect(try mac.events() == before && mac.info(mac.app(), "AgentHelperCommit") == Self.b)
+        #expect(try deploy(mac, older, more: ["--replace-newer"]).code == 0 && mac.info(mac.app(), "AgentHelperCommit") == Self.a)
+        // The newer commit goes on, even with a smaller number from a wrong clock, and so does the same commit with changes not yet committed.
+        #expect(try deploy(mac, made(mac, "c", build: "202701020000", keys: Self.commit(Self.b, "1798948800"))).code == 0 && mac.info(mac.app(), "AgentHelperCommit") == Self.b)
+        #expect(try deploy(mac, made(mac, "d", build: "202701020000", keys: Self.commit(Self.b + "-dirty", "1798948800"))).code == 0)
+    }
+
+    /// 1.0.0 has no commit in it, and a build without one meets only the build numbers, as before.
+    @Test func withoutACommitTheNumbersDecide() throws {
+        let mac = try Mac(); defer { mac.clear() }
+        try mac.deploy(made(mac, "old", build: "202612302112"))
+        #expect(try deploy(mac, made(mac, "new", build: "202612310930", keys: Self.commit(Self.b, "1798709400"))).code == 0)
+        let back = try deploy(mac, made(mac, "back", build: "202612302039"))
+        #expect(back.code == 4 && back.lines.first?.reason == "newer" && back.lines.first?.error?.hasPrefix("A newer version is installed") == true, "\(back.lines)")
+    }
+
     /// Nothing is stopped for an update that cannot go ahead, or while the helper is in the middle of something.
     @Test(arguments: [["SYNCING": "1"]: "busy", ["STORES": #"[{"phase":"copying"}]"#]: "busy", ["FULL": "1"]: "space", ["SOCKET_BYTES": "20"]: "in_the_way", ["LOGIN_ITEM": "held"]: "login_items"])
     func whatStandsInTheWayIsSaidFirst(_ env: [String: String], _ reason: String) throws {
@@ -136,14 +163,15 @@ struct InstallTests {
     // MARK: Who signed it
 
     /// A copy of the app with these notes in it, see `codesign` in SimulatedMac.sh.
-    private func made(_ mac: Mac, _ folder: String, build: String? = nil, _ notes: [String: String] = [:]) throws -> URL {
+    private func made(_ mac: Mac, _ folder: String, build: String? = nil, keys: [String: String] = [:], _ notes: [String: String] = [:]) throws -> URL {
         let copy = mac.home.appending(path: "\(folder)/Mac Agent Helper.app"), info = copy.appending(path: "Contents/Info.plist")
         try files.createDirectory(at: copy.deletingLastPathComponent(), withIntermediateDirectories: true)
         try files.copyItem(at: Mac.newApp, to: copy)
         for (name, text) in notes { try Data(text.utf8).write(to: copy.appending(path: "Contents/Resources/\(name)")) }
-        if let build {
+        if build != nil || !keys.isEmpty {
             var all = try #require(try PropertyListSerialization.propertyList(from: Data(contentsOf: info), format: nil) as? [String: Any])
-            all["CFBundleVersion"] = build
+            if let build { all["CFBundleVersion"] = build }
+            all.merge(keys) { $1 }
             try PropertyListSerialization.data(fromPropertyList: all, format: .xml, options: 0).write(to: info)
         }
         let sign = Process(); sign.executableURL = URL(fileURLWithPath: "/usr/bin/codesign")
@@ -340,6 +368,17 @@ struct InstallTests {
         let (code, lines) = try run(mac, "tools/install.sh", ["--on", "test-mac"], env: ["REMOTE_SAYS": says])
         #expect(code == 4 && lines.map(\.stage) == ["connect", "total"] && lines.first?.reason == reason && lines.last?.result == "unchanged")
         #expect(!files.fileExists(atPath: mac.home.appending(path: "incoming").path) && !files.fileExists(atPath: mac.app().path))
+    }
+
+    /// The Mac there has a newer commit. Its number is smaller, and still nothing is sent.
+    @Test func nothingIsSentOverANewerCommit() throws {
+        let mac = try Mac(); defer { mac.clear() }
+        let older = try made(mac, "a", build: "202701040000", keys: Self.commit(Self.a, "1798862400"))
+        let refused = try run(mac, "packaging/send.sh", [older.path, "test-mac", "no"], env: ["REMOTE_SAYS": "build 202701030000\\ncommit \(Self.b) 1798948800"])
+        #expect(refused.code == 4 && refused.lines.first?.reason == "newer" && refused.lines.first?.error?.hasPrefix("The app installed there was built from a later commit than this one") == true && refused.lines.last?.result == "unchanged", "\(refused.lines)")
+        #expect(!files.fileExists(atPath: mac.home.appending(path: "incoming").path))
+        let without = try run(mac, "packaging/send.sh", [older.path, "test-mac", "no"], env: ["REMOTE_SAYS": "build 202701030000\\ncommit  "])
+        #expect(without.code == 0, "\(without.lines)")
     }
 
     @Test func aMacWithSeveralNamesIsTriedInTurn() throws {

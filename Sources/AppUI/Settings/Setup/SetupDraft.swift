@@ -77,6 +77,13 @@ struct Spot: Identifiable, Equatable, Codable {
     /// The folder on its drive, so that another Mac finds the same one where the drive is mounted there.
     var tail = ""
     var isReadOnly = false
+    /// Its drive's size, the second sign that a share another Mac names otherwise is this one.
+    var total: Int64? = nil
+    /// The folder's own name when the place is a folder on another drive, not the drive itself: the title alone named only the drive (install run, 30 December 2026).
+    var folder: String? {
+        guard kind != .internal, let last = tail.split(separator: "/").last, !last.isEmpty else { return nil }
+        return HelperCore.Text.safe(String(last), max: 40)
+    }
     var id: String { value }
     var symbol: String { kind == .internal ? "folder" : Symbols.drive(kind, medium) }
     /// What copies may use there: the free space without the part that is always kept free.
@@ -106,11 +113,11 @@ struct Spot: Identifiable, Equatable, Codable {
             if kind == .internal, let name = path?.split(separator: "/").dropFirst().first, path?.hasPrefix("/Volumes/") == true { return Spot(value: v, kind: .external, title: HelperCore.Text.safe(String(name), max: 40), drive: nil, medium: nil, free: nil) }
             return Spot(value: v, kind: kind, title: kind == .internal ? nil : title, drive: nil, medium: nil, free: nil) }
         let tail = m == "/" ? path : String(path.dropFirst(m.count))
-        return Spot(value: v, kind: d.kind, title: d.kind == .internal ? nil : HelperCore.Text.safe(d.label ?? d.name, max: 40), drive: d.id, medium: d.medium, free: d.knownFree, floor: d.keepFreeBytes, tail: tail, isReadOnly: d.readOnly == true)
+        return Spot(value: v, kind: d.kind, title: d.kind == .internal ? nil : HelperCore.Text.safe(d.label ?? d.name, max: 40), drive: d.id, medium: d.medium, free: d.knownFree, floor: d.keepFreeBytes, tail: tail, isReadOnly: d.readOnly == true, total: d.spaceKnown == false ? nil : d.totalBytes)
     }
-    /// The same folder as another Mac sees it. Nil: that Mac does not have the drive now.
+    /// The same folder as another Mac sees it. Nil: that Mac does not have the drive now. A network share may have another ID there.
     func path(on drives: [DriveInfo]) -> String? {
-        guard let drive, let m = drives.first(where: { $0.id.lowercased() == drive.lowercased() })?.mountPath, m != "/" else { return nil }
+        guard let drive, let m = DriveIdentity.sameShare(drive, size: total, in: drives)?.mountPath, m != "/" else { return nil }
         return m + tail
     }
 }

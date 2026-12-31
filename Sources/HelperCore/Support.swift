@@ -26,6 +26,13 @@ public struct ProxyConfig: Codable, Sendable, Equatable {
     public var without: [String]? = nil   // when by is chosen: browsers that go direct, though `web` has sites
     public var web: [String]? = nil       // when by is chosen: websites that go through the VPN in browsers
     public var fileFrom: String? = nil    // the country the VPN file is for, as its server's name says. Two letters
+    /// When by is chosen: the providers (VPNVendor ids) whose sites go through the VPN, from every chosen app. nil: from 1.0.0, when each chosen app took its own providers.
+    public var providers: [String]? = nil
+    /// The providers that go through, by destination. Settings from 1.0.0 have no list, and get the providers of the apps they chose, so that nothing changes for them: "Claude only" is Anthropic.
+    public var chosenProviders: [VPNVendor] {
+        if let p = providers { return VPNVendor.allCases.filter { p.contains($0.id) } }
+        let apps = (through ?? []).compactMap(VPNApp.init); return VPNVendor.allCases.filter { v in apps.contains { $0.vendors.contains(v) } }
+    }
     /// Each app and each website has its own yes or no.
     public var isChosen: Bool { by == "chosen" }
     public var routesByApp: Bool { by.map { $0 == "apps" } ?? (kind == "none") }
@@ -36,7 +43,7 @@ public struct Config: Codable, Sendable {
     public var peers: [PeerSpec] = []
     public var accountNames: [String: String] = [:]          // account id -> owner's name
     public var driveLabels: [String: DriveLabel] = [:]
-    public var defaultKeepFreeGB: Double = 15
+    public var defaultKeepFreeGB: Double = 5
     public var roots: [StorageRoot] = []
     public var storeRoots: [String: String] = [:]            // store id -> root id; missing = original place
     public var extraClaudeConfigDirs: [String] = []          // more signed-in Claude accounts

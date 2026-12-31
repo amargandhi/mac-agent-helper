@@ -203,6 +203,19 @@ import HelperFacts
         #expect(line(s) { $0.macs[0].backup!.lastFinished = nil }.saved == PanelWords.notSavedYet)
         let waits = line(s) { $0.macs[0].backup!.health = .warning; $0.macs[0].backup!.message = "Waiting for the drive." }; #expect(waits.level == .fast && waits.detail == "Pro · Waiting for the drive.")
     }
+    /// Saving off because the first set-up was left says so; any save under way, first or later, is "Saving now".
+    @Test func aLeftSetUpAndAFirstSaveSayWhatTheyAre() throws {
+        let s = PanelPreview.busy.store
+        func facts(left: Bool = false, _ change: (inout FleetSnapshot) -> Void) -> PanelPicture.History { var f = s.model.fleet!; change(&f); var p = PanelFacts(f); p.setupLeft = left; return p.history(s.model.today) }
+        let stopped: (inout FleetSnapshot) -> Void = { f in for i in f.macs.indices { f.macs[i].backup?.message = BackupStatus.stoppedWords } }
+        let left = facts(left: true, stopped); #expect(left.saved == ChatWords.offSetupLeft && left.isSetupLeft && left.isOff && left.detail == SettingsWords.resumeDetail)
+        let off = facts(stopped); #expect(off.saved == PanelWords.notSaved && !off.isSetupLeft)
+        let n = s.model.fleet!.macs.reduce(0) { $0 + ($1.backup?.sources.reduce(0) { $0 + $1.saved } ?? 0) }; #expect(n > 0)
+        let first = facts { f in for i in f.macs.indices { f.macs[i].backup?.running = true; f.macs[i].backup?.lastFinished = nil } }
+        // Nothing tells a first save from a later one, so both say Saving now.
+        #expect(first.saved == PanelWords.savingNow)
+        #expect(facts { $0.macs[0].backup?.running = true }.saved == PanelWords.savingNow)
+    }
     @Test func aCountIsOnlyWhatWasCounted() {
         #expect(PanelWords.chatsToday(0, all: false) == nil && PanelWords.chatsToday(0, all: true) == "No chats today" && PanelWords.chatsToday(1, all: true) == "1 chat today" && PanelWords.chatsToday(4, all: false) == "At least 4 chats today")
         let s = PanelPreview.busy.store; s.model.today!.coverage.macs[1].state = .lastKnown; #expect(line(s) { _ in }.chats == "At least 18 chats today"); s.model.today = nil; #expect(line(s) { _ in }.chats == nil)

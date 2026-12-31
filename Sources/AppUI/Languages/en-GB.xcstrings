@@ -1747,6 +1747,28 @@
     }
    }
   },
+  "Chart.earlier": {
+   "comment": "Providers, Tokens: tooltip and VoiceOver name of the icon button under the zoomed chart that moves to earlier times",
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Move earlier"
+     }
+    }
+   }
+  },
+  "Chart.later": {
+   "comment": "Providers, Tokens: tooltip and VoiceOver name of the icon button under the zoomed chart that moves to later times",
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Move later"
+     }
+    }
+   }
+  },
   "Chart.more.button.accounts": {
    "localizations": {
     "en-GB": {
@@ -2073,6 +2095,50 @@
      "stringUnit": {
       "state": "translated",
       "value": "Week of %1$@: %2$@ used, %3$@ unused"
+     }
+    }
+   }
+  },
+  "Chart.resetZoom": {
+   "comment": "Providers, Tokens: tooltip and VoiceOver name of the icon button under the chart that shows the whole range again",
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Reset zoom"
+     }
+    }
+   }
+  },
+  "Chart.zoomHelp": {
+   "comment": "Providers, Tokens: VoiceOver hint of the chart, and the extra line of the zoom-in tooltip",
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Pinch or Option-scroll to zoom at the pointer, two-finger scroll sideways to move, or double-click to reset."
+     }
+    }
+   }
+  },
+  "Chart.zoomIn": {
+   "comment": "Providers, Tokens: tooltip and VoiceOver name of the icon button under the chart that zooms in",
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zoom in"
+     }
+    }
+   }
+  },
+  "Chart.zoomOut": {
+   "comment": "Providers, Tokens: tooltip and VoiceOver name of the icon button under the chart that zooms out",
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Zoom out"
      }
     }
    }
@@ -12715,7 +12781,7 @@
     "en-GB": {
      "stringUnit": {
       "state": "translated",
-      "value": "Terminal app used when opening an account from the menu. Automatic picks the one you use most."
+      "value": "Terminal app used when opening an account from the menu. Automatic picks the app you set for shell scripts, the terminal running longest, or the one you use most."
      }
     }
    }
@@ -15505,7 +15571,40 @@
     "en-GB": {
      "stringUnit": {
       "state": "translated",
-      "value": "Everything not switched on connects directly."
+      "value": "Switched-on apps use the VPN only for services chosen above. Everything else connects directly."
+     }
+    }
+   }
+  },
+  "Field.vpn.vendor.anthropic": {
+   "comment": "Settings, VPN page, card AI services: name of the switch for Anthropic’s sites. Also the VoiceOver name of the switch",
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Claude (Anthropic)"
+     }
+    }
+   }
+  },
+  "Field.vpn.vendor.google": {
+   "comment": "Settings, VPN page, card AI services: name of the switch for Google’s AI sites. Also the VoiceOver name of the switch",
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gemini, Antigravity (Google)"
+     }
+    }
+   }
+  },
+  "Field.vpn.vendor.openai": {
+   "comment": "Settings, VPN page, card AI services: name of the switch for OpenAI’s sites. Also the VoiceOver name of the switch",
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Codex, ChatGPT (OpenAI)"
      }
     }
    }
@@ -15516,7 +15615,7 @@
     "en-GB": {
      "stringUnit": {
       "state": "translated",
-      "value": "Providers"
+      "value": "AI services"
      }
     }
    }
@@ -15527,7 +15626,7 @@
     "en-GB": {
      "stringUnit": {
       "state": "translated",
-      "value": "Providers whose sites go through the VPN, for apps started with it and desktop apps."
+      "value": "Only switched-on services use the VPN in apps you choose below. Others connect directly, even in the same app."
      }
     }
    }
@@ -17524,6 +17623,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "The app could not save changes to ~/.ssh/authorized_keys on this Mac. The file is unchanged."
+     }
+    }
+   }
+  },
+  "Helper.link.card_unread": {
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "One or more cards from other Macs in iCloud Drive could not be read yet, as they may not have downloaded to this Mac. The app asked iCloud for them and will try again on its own."
      }
     }
    }
@@ -25307,7 +25416,7 @@
     "en-GB": {
      "stringUnit": {
       "state": "translated",
-      "value": "Swipe left or right for each account"
+      "value": "Swipe, drag or use arrow keys to view each account"
      }
     }
    }
@@ -28288,6 +28397,26 @@
      "stringUnit": {
       "state": "translated",
       "value": "Kept until %1$@"
+     }
+    }
+   }
+  },
+  "Saving.firstUnderway": {
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "First save in progress (%1$d saved)"
+     }
+    }
+   }
+  },
+  "Saving.offSetupLeft": {
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Saving is off until you finish set-up."
      }
     }
    }
@@ -35387,17 +35516,6 @@
     }
    }
   },
-  "Settings.vpn.onlyClaude": {
-   "comment": "Settings, VPN page.",
-   "localizations": {
-    "en-GB": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "Use VPN for Claude only"
-     }
-    }
-   }
-  },
   "Settings.vpn.restore": {
    "comment": "Settings, VPN page.",
    "localizations": {
@@ -36541,6 +36659,26 @@
     }
    }
   },
+  "Setup.leftEarly.body": {
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Nothing is saved yet. Your choices are kept. Finish set-up to start saving."
+     }
+    }
+   }
+  },
+  "Setup.leftEarly.title": {
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Set-up is not finished"
+     }
+    }
+   }
+  },
   "Setup.macs.ask": {
    "comment": "Title of the page with the other Macs. At most 40 characters.",
    "localizations": {
@@ -36966,6 +37104,16 @@
     }
    }
   },
+  "Setup.place.inFolder": {
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ › %2$@"
+     }
+    }
+   }
+  },
   "Setup.place.noNAS": {
    "localizations": {
     "en-GB": {
@@ -37002,6 +37150,17 @@
      "stringUnit": {
       "state": "translated",
       "value": "Only %1$@ free, needs %2$@"
+     }
+    }
+   }
+  },
+  "Setup.place.smallWithMinimum": {
+   "comment": "Set-up, place picker: row when the space left after the minimum kept free is not enough. 1: real free space. 2: minimum kept free. 3: size of the first save",
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ free, needs %3$@ plus %2$@ kept free"
      }
     }
    }
@@ -37155,6 +37314,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "%1$@ cannot reach %2$@ now, so each will ask on its own screen where to save."
+     }
+    }
+   }
+  },
+  "Setup.waitingHelper": {
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Still waiting for a reply from the background helper."
      }
     }
    }
@@ -39410,6 +39579,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "%1$@: supported countries"
+     }
+    }
+   }
+  },
+  "VPN.import.osRefused": {
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "macOS did not let the helper open the VPN file. Nothing was added."
      }
     }
    }

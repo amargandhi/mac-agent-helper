@@ -121,7 +121,8 @@ struct OverviewPicture: Equatable {
         // What the card on top asks about is said there. Answered or put off, it comes back in its place here.
         let above = Set(needs.compactMap { $0.chat?.id ?? $0.item?.chat })
         chats = lines.filter { !above.contains($0.id) }.prefix(max(3, 8 - agents.count)).sorted { $0.date > $1.date }
-        if let l = reads.copies.map({ SavingLine($0.value, problem: $0.problem, now: now) }), l.level == .fast, l.act == .save { saving = l }
+        let setupLeft = !m.isPreview && SetupGuide.isLeft(done: m.me?.setup?.done)
+        if let l = reads.copies.map({ SavingLine($0.value, problem: $0.problem, now: now, setupLeft: setupLeft) }), l.level == .fast, l.act == .save || l.act == .setup { saving = l }
         limitRows = OverviewLimits.ordered(p.accounts)
         // In the order of the Accounts page, from the same source.
         let ranked = AllowanceFacts.ordered(p.accounts); accounts = p.phase(ranked); isLeft = p.panel.limits == .left; column = isLeft ? PanelWords.leftColumn : PanelWords.usedColumn

@@ -191,6 +191,9 @@ struct ChildJournal: Sendable {
 }
 
 extension ChildExit {
+    static func sshArguments(at authority: String, host: String) -> [String] {
+        SSHDefaults.keyExchange + ["-N", "-D", authority, "-oBatchMode=yes", "-oConnectTimeout=6", "-oExitOnForwardFailure=yes", "-oServerAliveInterval=15", "-oServerAliveCountMax=2", "-oControlMaster=no", "-oControlPath=none", "-oForkAfterAuthentication=no", "-oClearAllForwardings=no", "--", host]
+    }
     /// Through another Mac the owner can already reach. ssh cannot ask for a password on its local port, so that port is open to other programs on this Mac.
     /// It opens the port only once the other Mac has let it in, and its command line shows the number to everybody here. So an answer on the port proves nothing: it has to be ssh that waits there.
     static func ssh(hosts: @escaping @Sendable () -> [String], journal: ChildJournal) -> ChildExit {
@@ -199,7 +202,7 @@ extension ChildExit {
             guard let host = turn.pick(hosts()) else { throw Failure(.notMet, "The Mac to go through is not set up any more.", fix: "Choose another in the main window → VPN.") }
             let at = try Destination("127.0.0.1", Socket.listener(0).1), mine = ProcessInfo.processInfo.environment.filter { ["HOME", "PATH", "USER", "LOGNAME", "SSH_AUTH_SOCK", "TMPDIR"].contains($0.key) }
             let own = Mutex<pid_t>(0)
-            return Start(path: "/usr/bin/ssh", arguments: ["-N", "-D", at.authority, "-oBatchMode=yes", "-oConnectTimeout=6", "-oExitOnForwardFailure=yes", "-oServerAliveInterval=15", "-oServerAliveCountMax=2", "-oControlMaster=no", "-oControlPath=none", "-oForkAfterAuthentication=no", "-oClearAllForwardings=no", "--", host],
+            return Start(path: "/usr/bin/ssh", arguments: sshArguments(at: at.authority, host: host),
                          environment: mine, files: [:], started: { c in own.withLock { $0 = c.pid } }, isReady: { guard Sockets.listening(own.withLock { $0 }).contains(at.authority) else { return false }; turn.worked(host); return true }, connect: { let s = try Socket.dial(at); try Ask.socks(s, $0, nil); return s })
         }
     }

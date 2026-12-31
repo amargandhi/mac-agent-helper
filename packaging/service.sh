@@ -392,6 +392,26 @@ check_paths() {
 }
 
 build_of() { plutil -extract CFBundleVersion raw "$1/Contents/Info.plist"; }
+# The commit the app at $1 was built from and the commit's time, as "COMMIT TIME". Nothing for a build from before tools/bundle.sh wrote them (1.0.0).
+commit_of() {
+    local c t
+    c=$(plutil -extract AgentHelperCommit raw "$1/Contents/Info.plist" 2>/dev/null) &&
+        t=$(plutil -extract AgentHelperCommitTime raw "$1/Contents/Info.plist" 2>/dev/null) && print -r -- "$c $t"
+    return 0
+}
+# Is the build that is there newer than the one that came? $1 and $2 are their build numbers, $3 and $4 their commits as commit_of gives them.
+# Between two different commits their times decide, so an older commit built later, or on a Mac with a wrong clock, never counts as newer.
+# A build from changes not yet committed has its commit with -dirty, and counts as that commit. Without both commits the build numbers decide, as before.
+# newerBy says which decided, commit or build, so the refusal can say why.
+newer_there() {
+    local -a from=(${=3}) to=(${=4}); newerBy=build
+    if (( $#from == 2 && $#to == 2 )) && [[ $from[1] =~ '^[0-9a-f]{40}(-dirty)?$' && $to[1] =~ '^[0-9a-f]{40}(-dirty)?$' &&
+          ${from[1]%-dirty} != "${to[1]%-dirty}" && $from[2] == <-> && $to[2] == <-> && $from[2] != "$to[2]" ]]; then
+        newerBy=commit; (( from[2] > to[2] ))
+        return
+    fi
+    [[ $1 == <-> && $2 == <-> ]] && (( $1 > $2 ))
+}
 
 # What macOS says about our login job: on, held (switched off in Login Items), off or unknown. Asked by the command in the app at $1.
 job_status() {

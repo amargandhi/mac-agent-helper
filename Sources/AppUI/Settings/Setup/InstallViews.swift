@@ -37,11 +37,16 @@ struct Welcome: View {
             openInstalled()
         }
         .task {
-            guard !isStill else { return }; need = await InstallNeed.now()
+            guard !isStill else { return }
+            let initial = await InstallNeed.now()
+            guard !Task.isCancelled else { return }
+            if InstalledCopy.shouldHandOver(initial, isOpen: InstalledCopy.isOpen) { return close() }
+            need = initial
             // An agent may install it meanwhile, from the line on this screen. Then the installed one opens and this copy goes. When this is the installed one, no other opens and it goes on by itself.
-            while need == .install || need == .repair, !isWaiting, !Task.isCancelled {
+            while need == .install || need == .repair || need == .same, !isWaiting, !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(2), tolerance: .milliseconds(400)); guard run == nil, !Task.isCancelled else { continue }
-                if need == .install, InstalledCopy.isOpen { return close() }
+                if InstalledCopy.shouldHandOver(need, isOpen: InstalledCopy.isOpen) { return close() }
+                if need == .same { continue }
                 if await InstalledCopy.isPutRight(InstallNeed.atLaunch(), answers: answers, isHeld: HelperApproval.isNeeded), run == nil { return close() }
             }
         }

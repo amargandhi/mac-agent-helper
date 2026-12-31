@@ -79,7 +79,7 @@ struct SetupPick: View {
         func place(_ s: Spot, need: Int64?, on mac: String?) -> Place {
             let small = s.isSmall(for: need), only = of == .all && s.kind != .network
             let note = only ? SetupWord.only(f.myTitle) : small || s.isReadOnly ? f.detail(s, need: need) ?? SetupWord.small : s.kind == .network ? SetupSay.pickNetwork : s.kind == .external ? mac == nil ? SetupSay.pickPlugged : nil : SetupSay.pickHere
-            return Place(spot: s, title: f.title(s, on: mac), note: note, free: small ? nil : s.room.map { SettingsWords.free($0) }, level: small ? .fast : .calm, isShut: only || small || s.isReadOnly)
+            return Place(spot: s, title: f.title(s, on: mac), note: note, free: small ? nil : s.free.map { SettingsWords.free($0) }, level: small ? .fast : .calm, isShut: only || small || s.isReadOnly)
         }
         switch of {
         case .mine: return f.spots.map { place($0, need: f.need, on: nil) }
@@ -180,8 +180,29 @@ struct SetupUnfinished: View {
     let guide: SetupGuide, finish: () -> Void, close: () -> Void
     @Environment(SettingsStore.self) private var store
     var body: some View {
+        if guide.isLeaving { leaving } else { done }
+    }
+    /// What the page says when closing was asked before Finish.
+    static let leavingWords = (title: SetupWord.leftEarlyTitle, body: SetupWord.leftEarlyBody)
+    /// Closing was asked before Finish: nothing is saved yet, the answers are kept, and the person can go back or still close.
+    private var leaving: some View {
+        SetupPage(Self.leavingWords.title, Self.leavingWords.body, small: true) { EmptyView() } foot: {
+            FootButton(SettingsWords.done, action: close); FootButton(SettingsWords.resumeSetUp, isMain: true) { guide.goOn() }
+        }
+    }
+    @ViewBuilder private var done: some View {
         let mac = Dictionary((guide.known + store.peers).map { ($0.id, $0) }) { $1 }, bad = !guide.failed.isEmpty || guide.endFailure != nil, lost = !guide.lost.isEmpty || guide.endFailure?.code == .unconfirmed
         SetupPage(lost ? SettingsWords.changeUnconfirmed : bad ? SettingsWords.setupPartly : SettingsWords.almostDone, SettingsWords.inSettings, small: true) {
+            if guide.alertsOff {
+                SetupCard {
+                    SetupRow(SetupSay.alerts, store.system.alerts == .on ? nil : say("Notice.exception")) {
+                        Image(systemName: "bell").foregroundStyle(PanelLook.quiet).frame(width: 24)
+                    } end: {
+                        if store.system.alerts == .on { DoneMark(SettingsWords.done) }
+                        else { RowButton(SettingsWords.open) { SystemSettings.openAlertSettings() }.accessibilityLabel(SettingsWords.openNotifications) }
+                    }
+                }
+            }
             if !guide.failed.isEmpty || !guide.warnings.isEmpty {
                 SetupCard {
                     ForEach(SetupStep.allCases.filter { guide.saved.contains($0) || guide.failed[$0] != nil }) { s in

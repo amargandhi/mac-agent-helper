@@ -19,6 +19,8 @@ import (
 
 const (
 	maxSettings = 4096
+	keyPairSize = 64
+	sharedEnd   = keyPairSize + 1 + 32 // NUL, raw preshared key, NUL
 	maxStreams  = 32
 	connectTime = 9 * time.Second
 	idleTime    = 15 * time.Minute
@@ -110,14 +112,22 @@ func run(socket net.Conn, server netip.AddrPort) bool {
 	defer clear(buf[:])
 	n, err := io.ReadFull(os.Stdin, buf[:])
 	os.Stdin.Close()
-	if err != io.ErrUnexpectedEOF || n <= 64 {
+	if err != io.ErrUnexpectedEOF || n <= keyPairSize {
 		return false
 	}
-	p := settings(string(buf[64:n]))
+	// A NUL cannot start a server address. Old engines reject this extension.
+	offset := keyPairSize
+	if buf[offset] == 0 {
+		if n <= sharedEnd+1 || buf[sharedEnd] != 0 {
+			return false
+		}
+		offset = sharedEnd + 1
+	}
+	p := settings(string(buf[offset:n]))
 	if p == nil || p.server != server {
 		return false
 	}
-	stack := p.start(socket, buf[:64])
+	stack := p.start(socket, buf[:offset])
 	clear(buf[:])
 	if stack == nil || !timeout.Stop() {
 		return false

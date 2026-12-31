@@ -109,7 +109,7 @@ struct SetupPicture: Sendable {
         case "vpn.sites": return .array((c.proxy.web ?? []).map(JSONValue.string))
         case "vpn.browsers_off": return .array((c.proxy.without ?? []).map(JSONValue.string))
         case "vpn.apps": return c.proxy.apps.map { .array($0.map(JSONValue.string)) }
-        case "vpn.vendors": return .array(VPNVendor.chosen(in: c.proxy.domains).map { .string($0.rawValue) })
+        case "vpn.vendors": return .array((c.proxy.isChosen ? c.proxy.chosenProviders : VPNVendor.chosen(in: c.proxy.domains)).map { .string($0.rawValue) })      // with a yes or no for each app: the providers that go through from every chosen app
         case "vpn.if_down": return c.proxy.blockIfDown ? "stop" : "direct"
         case "awake.mode": return c.awakeMode == .timed ? .string("until " + (c.awakeUntil ?? .distantPast).formatted(.iso8601)) : .string(c.awakeMode.rawValue)
         case "menubar.sections": return Wire.value(panel.sections)
@@ -246,7 +246,7 @@ extension Router {
         do {
             let p = try await setupPictureForGlance(), left = p.left, main = SetupFields.all.filter(\.main); var going = p.progress; going?.left = left.filter { $0.who == "person" }
             let mine = try await hub.setupStore.history(limit: 10, agentsSince: Date().addingTimeInterval(-7 * 86400))
-            var g = SetupGlance(access: p.access.rawValue, chosen: main.count - main.filter { p.by($0) == nil }.count, total: main.count, left: left, progress: going, agentChanges: mine, asked: p.asked.flatMap { $0.isOpen ? $0 : nil }); g.chats = p.chats[p.mac]
+            var g = SetupGlance(access: p.access.rawValue, chosen: main.count - main.filter { p.by($0) == nil }.count, total: main.count, left: left, progress: going, agentChanges: mine, asked: p.asked.flatMap { $0.isOpen ? $0 : nil }); g.chats = p.chats[p.mac]; g.done = p.config.setupDone
             await hub.setSetup(g, watch: p.kept["drives.watch"])
         } catch { await hub.log("setting", "The set-up could not be read: \(Text.safe("\(error)", max: 100))") }
     }

@@ -159,6 +159,8 @@ extension Router {
         var todo = want.filter { k, v in let s = SetupFields.byID[k]!; return Self.part(old.value(s), of: s, like: v ?? nil) != v || old.marks[k] == nil || k == "history.on" && old.kept[k] == nil }
         // Another kind of VPN starts empty, so a server or file named with it counts even when it is the same as before.
         if todo["vpn.kind"] != nil { for k in ["vpn.server", "vpn.file"] { if let v = want[k] { todo[k] = .some(v) } } }
+        // Another way of choosing rebuilds the lists it covers, so lists named with it count even when they are the same as before (found in review).
+        if todo["vpn.by"] != nil { for k in ["vpn.through", "vpn.sites", "vpn.browsers_off"] { if let v = want[k] { todo[k] = .some(v) } } }
         // What to keep holds for the readable folders only when it was chosen with the level or after it, so choosing the same again then is a choice too.
         if undoing == nil, let level = todo["history.level"] != nil ? Date.distantFuture : old.marks["history.level"]?.at { for k in HistoryPlan.narrowing { if let v = want[k], (old.marks[k]?.at ?? .distantPast) < level { todo[k] = .some(v) } } }
         // A stored choice may differ even when the switch looks the same.
@@ -281,12 +283,13 @@ extension Router {
         try await checkCloud(want, new("history.place")?.string, new("history.level")?.string, p, who, undoing: undoing)
         if let v = want["awake.mode"], let t = v?.string, t.hasPrefix("until ") { guard let d = try? Date(String(t.dropFirst(6)), strategy: .iso8601), d > Date() else { throw bad("awake.mode: that time has passed.") } }
         if want.keys.contains(where: { $0.hasPrefix("vpn.") && SetupFields.byID[$0]?.inUse == true }) {
-            // Choosing providers or apps means routing by them, and clears the other.
-            if !undoing, (want["vpn.vendors"] == nil) != (want["vpn.apps"] == nil) {
+            // Choosing providers or apps means routing by them, and clears the other. With a yes or no for each app, providers are the destinations that go through, and nothing else changes.
+            let staysChosen = (want["vpn.by"] ?? nil)?.string.map { $0 == "chosen" } ?? (p.value(SetupFields.byID["vpn.by"]!) == "chosen"), onlyProviders = staysChosen && want["vpn.apps"] == nil
+            if !undoing, !onlyProviders, (want["vpn.vendors"] == nil) != (want["vpn.apps"] == nil) {
                 let by = want["vpn.apps"] == nil ? "vendors" : "apps", other = by == "apps" ? "vpn.vendors" : "vpn.apps", mine = new("vpn." + by)
                 if want["vpn.by"] == nil, p.value(SetupFields.byID["vpn.by"]!) != .string(by) { want["vpn.by"] = .some(.string(by)) }
                 if new("vpn.by") == .string(by), !Self.macs(mine).isEmpty, !Self.macs(p.value(SetupFields.byID[other]!)).isEmpty { want[other] = .some(.array([])) }
-            } else if !undoing, want["vpn.vendors"] != nil, !Self.macs(new("vpn.vendors")).isEmpty, !Self.macs(new("vpn.apps")).isEmpty { throw bad("Choose providers or apps for the VPN, not both.", "MacAgentHelper setup vpn") }
+            } else if !undoing, !onlyProviders, want["vpn.vendors"] != nil, !Self.macs(new("vpn.vendors")).isEmpty, !Self.macs(new("vpn.apps")).isEmpty { throw bad("Choose providers or apps for the VPN, not both.", "MacAgentHelper setup vpn") }
             // A yes or no for each app and website replaces the older ways, and the older ways replace it.
             let single = ["vpn.through", "vpn.sites", "vpn.browsers_off"].contains { want.keys.contains($0) }
             if !undoing, single, want["vpn.by"] == nil, new("vpn.by") != "chosen" { want["vpn.by"] = .some("chosen") }
@@ -382,9 +385,18 @@ extension Router {
             if let k = text("vpn.kind"), k != c.kind { c.kind = k; c.endpoint = nil; c.secretFile = nil }
             if has("vpn.server") { c.endpoint = text("vpn.server") }; if has("vpn.file") { c.secretFile = text("vpn.file") }
             if c.kind == "ssh", let e = c.endpoint { c.endpoint = try await peerID(e) }
-            if has("vpn.vendors") { c.domains = Self.domains(c.domains, vendors: Self.macs(todo["vpn.vendors"] ?? nil).compactMap { $0.string.flatMap(VPNVendor.init) }) }
+            if has("vpn.vendors") { let v = Self.macs(todo["vpn.vendors"] ?? nil).compactMap { $0.string.flatMap(VPNVendor.init) }; if (text("vpn.by") ?? c.by) == "chosen" { c.providers = VPNVendor.allCases.filter(v.contains).map(\.id) } else { c.domains = Self.domains(c.domains, vendors: v) } }
             if has("vpn.apps") { let a = Self.macs(todo["vpn.apps"] ?? nil).compactMap(\.string); c.apps = a.isEmpty ? nil : a }; if let b = text("vpn.by") { c.by = b }
             func names(_ k: String) -> [String] { Self.macs(todo[k] ?? nil).compactMap(\.string) }
+            if has("vpn.through"), was.proxy.isChosen, c.providers == nil { c.providers = was.proxy.chosenProviders.map(\.id) }       // settings from 1.0.0 keep their providers when the apps change
+            // Back to a yes or no for each app after another way of choosing: the providers start from what that way covered, as with `vpn choose`, not from a list left over from before it
+            if !was.proxy.isChosen, c.isChosen {
+                if !has("vpn.vendors") { c.providers = was.proxy.routesByApp ? VPNVendor.allCases.map(\.id) : VPNVendor.chosen(in: c.domains).map(\.id) }
+                if !has("vpn.sites") { c.web = was.proxy.routesByApp ? [] : c.domains }
+                // Found in review: `vpn.by` chosen by itself kept an older list of apps, so an app the vendors covered went direct
+                if !has("vpn.through") { c.through = was.proxy.routesByApp ? c.apps ?? [] : VPNApp.allCases.filter { a in a.vendors.contains { VPNVendor.chosen(in: c.domains).contains($0) } }.map(\.id) }
+                if !has("vpn.browsers_off") { c.without = nil }
+            }
             if has("vpn.through") { c.through = names("vpn.through") }; if has("vpn.sites") { c.web = names("vpn.sites") }; if has("vpn.browsers_off") { let a = names("vpn.browsers_off"); c.without = a.isEmpty ? nil : a }
             if let d = text("vpn.if_down") { c.blockIfDown = d == "stop" }
             let on = (todo["vpn.on"] ?? nil)?.bool ?? (was.proxy.enabled && c.kind != "none")

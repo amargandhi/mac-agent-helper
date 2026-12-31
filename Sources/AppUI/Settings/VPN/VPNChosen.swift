@@ -3,7 +3,7 @@ import SwiftUI
 import HelperCore
 import struct SwiftUI.Text
 
-/// A yes or no for each website and each app. One switch is one change, and the helper lists it with who made it.
+/// A yes or no for each provider, each website and each app. One switch is one change, and the helper lists it with who made it.
 struct ChosenCards: View {
     let r: JSONValue
     var target: SettingsAim = .here
@@ -14,6 +14,7 @@ struct ChosenCards: View {
     private var choices: JSONValue? { r["choices"].flatMap { $0 == .null ? nil : $0 } }
     var body: some View {
         if let c = choices {
+            if let p = c["providers"]?.items { providersCard(p) }
             appsCard(c)
             // Until macOS has the administrator's yes no website goes through, so the wanted ones are only named. Their switches come with the yes, when they do something.
             let waits = Self.waits(c), wanted = (c["sites"]?.items ?? []).filter { $0["through"]?.bool == true }.compactMap { $0["id"]?.string }.map { HelperCore.Text.safe($0, max: 60) }
@@ -33,10 +34,20 @@ struct ChosenCards: View {
                 ForEach(apps, id: \.["id"]) { app($0) }
                 CardFoot {
                     if every == nil, (c["more"]?.double ?? 0) > 0 { ActButton(ChosenWords.moreApps, key: "vpn.more") { let d = await store.run("vpn.more", "vpn-apps", target.args.merging(["all": true]) { $1 }, reloads: false)?.data; Motion.run(Motion.move) { every = d } } }
-                    ActButton(ChosenWords.onlyClaude, key: "vpn.only") { _ = await choose("vpn.only", ["only": "claude"]) }
                 }
-                if let p = store.problems["vpn.only"] ?? store.problems["vpn.more"] { ProblemNote(p).padding(.horizontal, SettingsLook.pad) }
+                if let p = store.problems["vpn.more"] { ProblemNote(p).padding(.horizontal, SettingsLook.pad) }
             }
+    }
+    /// By destination: a provider's sites go through from every chosen app, so one app can send Anthropic through and OpenAI direct. A helper before 1.0.1 has no list.
+    private func providersCard(_ all: [JSONValue]) -> some View {
+        SettingsCard(ChosenWords.providers, note: ChosenWords.providersWhat) {
+            ForEach(all, id: \.["id"]) { p in
+                let id = p["id"]?.string ?? "", title = ChosenWords.provider(id) ?? p.words("title", max: 30) ?? HelperCore.Text.safe(id, max: 30)
+                SettingsLine(title, keys: ["vpn.provider/\(id)"], icon: { if let x = VPNIcon.provider(id) { ProviderIcon(provider: x, size: PanelLook.icon) } else { LineSymbol("building.2") } }) {
+                    HelperSwitch(title, value: p["through"]?.bool == true) { await choose("vpn.provider/\(id)", ["providers": .object([id: .bool($0)])]) }
+                }
+            }
+        }
     }
     /// macOS lets browsers ask us only after an administrator has said yes, once.
     @ViewBuilder private func permission(_ s: String?, _ sites: [String]) -> some View {
@@ -118,9 +129,11 @@ struct AppPicture: View {
 }
 enum ChosenWords {
     static let apps = say("Field.vpn.through"), appsWhat = say("Field.vpn.through.what"), sites = say("Field.vpn.sites"), whileAway = say("Settings.vpn.whileAway")
-    static let onlyClaude = say("Settings.vpn.onlyClaude"), moreApps = say("Settings.vpn.moreApps"), addSite = say("Settings.vpn.addSite"), fromTerminal = say("Settings.vpn.fromTerminal"), waits = say("VPN.waits")
+    static let providers = say("Field.vpn.vendors"), providersWhat = say("Field.vpn.vendors.what"), moreApps = say("Settings.vpn.moreApps"), addSite = say("Settings.vpn.addSite"), fromTerminal = say("Settings.vpn.fromTerminal"), waits = say("VPN.waits")
     static let allow = say("Settings.vpn.allow"), allowWhat = say("Settings.vpn.allow.what"), restore = say("Settings.vpn.restore"), restoreWhat = say("Settings.vpn.restore.what")
     static let test = say("Settings.vpn.test"), rest = say("Settings.vpn.test.rest"), testGood = say("Settings.vpn.test.good"), testBad = say("Settings.vpn.test.bad")
+    /// A provider by the products people know it for, with the company. Nil: one this version does not know, which keeps the helper's name.
+    static func provider(_ id: String) -> String? { switch id { case "anthropic": say("Field.vpn.vendor.anthropic"); case "openai": say("Field.vpn.vendor.openai"); case "google": say("Field.vpn.vendor.google"); default: nil } }
     /// The country in the reader's language.
     static func country(_ code: String?) -> String { code.flatMap { Language.current.locale.localizedString(forRegionCode: $0) } ?? SettingsWords.unknown }
     static func way(_ route: String?, _ code: String?) -> String {

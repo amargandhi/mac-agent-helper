@@ -94,6 +94,49 @@ import Foundation
         let ev = await b.engine.round(listed: [])
         #expect(ev.map(\.kind).sorted { $0.rawValue < $1.rawValue } == [.cardRewritten, .waiting])      // a card nobody approved yet waits
         #expect(await b.engine.status().macs.map(\.id) == [a.uuid])
+        #expect(await b.engine.problems().contains("link.card_unread"))         // the placeholder and the large file are said, not dropped
+    }
+
+    /// Files iCloud holds but this Mac does not have the bytes of (dataless), as on the mini on 30 December 2026.
+    final class Cloud: @unchecked Sendable {
+        private let l = NSLock(); private var away: Set<String> = [], asked: [String] = []
+        func evict(_ u: URL) { l.withLock { _ = away.insert(u.lastPathComponent) } }
+        func bringBack() { l.withLock { away = [] } }
+        func isDataless(_ u: URL) -> Bool { l.withLock { away.contains(u.lastPathComponent) } }
+        func fetch(_ u: URL) { l.withLock { asked.append(u.lastPathComponent) } }
+        var fetched: [String] { l.withLock { asked } }
+    }
+    @Test func aCardOnlyInICloudIsFetchedAndSaidThenRead() async throws {
+        let w = try World(), cloud = Cloud(); let a = try await w.mac("Mac mini")
+        let b = try await w.mac("MacBook Pro") { $0.isDataless = { cloud.isDataless($0) }; $0.fetch = { cloud.fetch($0) } }
+        _ = await a.engine.round(listed: [])
+        cloud.evict(a.card)
+        #expect(!(await b.engine.round(listed: []).map(\.kind).contains(.waiting)))
+        let p1 = await b.engine.problems(), m1 = await b.engine.status().macs
+        #expect(cloud.fetched == [a.card.lastPathComponent] && p1.contains("link.card_unread") && m1.isEmpty)
+        // Downloaded by the next round: it is read, and waits for the owner.
+        cloud.bringBack()
+        #expect(await b.engine.round(listed: []).map(\.kind) == [.waiting])
+        let p2 = await b.engine.problems(), m2 = await b.engine.status().macs
+        #expect(!p2.contains("link.card_unread") && m2.map(\.id) == [a.uuid])
+        // Taken away again later: what is known of it stays.
+        cloud.evict(a.card)
+        #expect(await b.engine.round(listed: []).isEmpty)
+        let p3 = await b.engine.problems(), m3 = await b.engine.status().macs
+        #expect(m3.map(\.id) == [a.uuid] && p3.contains("link.card_unread"))
+    }
+    @Test func thisMacsOwnCardOnlyInICloudIsNotRewritten() async throws {
+        let w = try World(), cloud = Cloud()
+        let a = try await w.mac("Mac mini") { $0.isDataless = { cloud.isDataless($0) }; $0.fetch = { cloud.fetch($0) } }
+        _ = await a.engine.round(listed: [])
+        let written = try Data(contentsOf: a.card)
+        cloud.evict(a.card)
+        for _ in 0..<3 { w.clock.advance(60); #expect(!(await a.engine.round(listed: []).map(\.kind).contains(.cardRewritten))) }
+        #expect(try Data(contentsOf: a.card) == written && cloud.fetched.allSatisfy { $0 == a.card.lastPathComponent } && !cloud.fetched.isEmpty)
+        // An hour on it is written again as usual, still without saying somebody changed it.
+        w.clock.advance(3600)
+        #expect(!(await a.engine.round(listed: []).map(\.kind).contains(.cardRewritten)))
+        #expect(try Data(contentsOf: a.card) != written)
     }
 
     @Test func remoteLoginOffAndOldCardsShowInTheState() async throws {

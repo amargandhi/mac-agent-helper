@@ -182,7 +182,7 @@ private struct ChatFoot: View {
             // While something can be put back, the line is for that.
             let isPlain = chats.moved == nil && chats.cleared == nil
             if isPlain {
-                let gaps = f.gap.map { ChatGaps(words: $0, notes: f.notes).fixedSize() }, saving = chats.saving.map { s in SavingMark(line: s, turnOn: { store.openSettings("storage") }) { store.go(.saved) }.fixedSize() }
+                let gaps = f.gap.map { ChatGaps(words: $0, notes: f.notes).fixedSize() }, saving = chats.saving.map { s in SavingMark(line: s, turnOn: { store.openSettings("storage") }, open: { store.go(.saved) }, goOn: { store.openSettings("setup") }).fixedSize() }
                 // Both whole, or the first of them whole: what is missing matters more than when it was last saved.
                 ViewThatFits(in: .horizontal) { HStack(spacing: 10) { gaps; saving }; if let gaps { gaps } else { saving } }
             }

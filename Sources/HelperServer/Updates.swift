@@ -18,7 +18,12 @@ actor Updates {
     init(base: URL, info: [String: Any]? = Bundle.main.infoDictionary, app: URL? = Bundle.main.bundleURL, hands: UpdateHands = RealUpdateHands()) {
         folder = base.appending(path: "updates", directoryHint: .isDirectory); source = UpdateSource(info); self.hands = hands
         build = info?["CFBundleVersion"] as? String ?? "0"; version = Text.safe(info?["CFBundleShortVersionString"] as? String ?? HelperServer.version, max: .max); self.app = app.flatMap { $0.pathExtension == "app" ? $0 : nil }
-        if source != nil, let d = try? Data(contentsOf: folder.appending(path: "state.json")), d.count < 1_000_000, let s = try? Wire.decoder().decode(State.self, from: d) { state = s }
+        if source != nil, let d = try? Data(contentsOf: folder.appending(path: "state.json")), d.count < 1_000_000, let s = try? Wire.decoder().decode(State.self, from: d) {
+            state = s
+            // A previous helper may have checked only Ed25519. The ZIP was
+            // discarded after extraction, so never inherit its approval.
+            if source?.mlDSA65Key != nil { state.ready = nil }
+        }
     }
     nonisolated var zip: URL { folder.appending(path: "new.zip") }
     nonisolated var log: URL { folder.appending(path: "installer.jsonl") }
@@ -83,7 +88,7 @@ actor Updates {
     private func start() throws { try change { $0.ready = nil }; try FileManager.default.createDirectory(at: place, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700]) }
     private func kept(_ i: UpdateItem) throws { try change { $0.ready = i } }
     /// The same signed bytes and the same expected bundle versions.
-    static func same(_ a: UpdateItem, _ b: UpdateItem) -> Bool { a.build == b.build && a.version == b.version && a.signature == b.signature && a.length == b.length }
+    static func same(_ a: UpdateItem, _ b: UpdateItem) -> Bool { a.build == b.build && a.version == b.version && a.signature == b.signature && a.mlDSA65Signature == b.mlDSA65Signature && a.length == b.length }
     /// What to send to another Mac: the installed app once it is that version, or else the checked copy.
     func copy(of i: UpdateItem) async throws -> URL { if i.build == build, let app { return app }; return try await ready(i) }
     /// A retry after a slow download joins the same handover, including the copy for rollback.

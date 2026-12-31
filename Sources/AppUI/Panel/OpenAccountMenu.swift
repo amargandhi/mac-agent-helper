@@ -67,7 +67,7 @@ enum OpenWords {
     /// What is known about this account on that Mac.
     func known(_ id: String, on mac: String?) -> OpenPlace? { mac.flatMap { places[Self.key(id, $0)] } }
     private func loadTerminals(_ model: AppModel) async {
-        let found = await Task.detached(priority: .userInitiated) { Terminals.installed() }.value; if found != terminals { terminals = found }
+        let found = await Task.detached(priority: .userInitiated) { Terminals.found() }.value; if found != terminals { terminals = found }
         if let c = try? await model.send("config").data { chosen = c["terminal"]?.string }
     }
     private func place(_ id: String, mac: String, _ model: AppModel) async throws -> OpenPlace {
@@ -148,10 +148,10 @@ enum OpenWords {
         guard let provider = provider(id) else { return }
         let macs = OpenAccountStore.macs(id, s.model), usual = o.usual(id, on: macs.map(\.id), under: under), me = s.model.me?.id
         let mac = OpenAccountStore.mac(usual.mac, id, s.model), there = o.known(id, on: mac?.id)
-        let title = o.terminal?.title ?? OpenWords.terminal, ready = mac != nil && !s.picture.down && !o.busy.contains(id) && (there == nil || there?.tool != nil)
+        let title = o.terminal?.title ?? OpenWords.terminal, ready = mac != nil && !s.framePart.down && !o.busy.contains(id) && (there == nil || there?.tool != nil)
         func start(_ project: String?, _ carryOn: Bool, on: String? = usual.mac) { o.open(id, OpenChoice(mac: on, project: project, carryOn: carryOn), s, shown: on ?? mac?.id) }
 
-        m.add(PanelWords.rename, enabled: !s.picture.down) { Renaming.shared.open = PanelStore.nameKey(under.map { .signedIn(mac: $0, account: id) } ?? .account(id)) }
+        m.add(PanelWords.rename, enabled: !s.framePart.down) { Renaming.shared.open = PanelStore.nameKey(under.map { .signedIn(mac: $0, account: id) } ?? .account(id)) }
         m.addItem(.separator())
         m.add(OpenWords.inTerminal(title), note: mac == nil ? OpenWords.notHere : there != nil && there?.tool == nil ? OpenWords.noTool(provider, mac!.title) : OpenWords.place(mac?.id == me ? nil : mac?.title, usual.project.map(short), usual.carryOn), enabled: ready) { start(usual.project, usual.carryOn) }
         let last = there?.projects.first { $0.chats }
@@ -162,7 +162,7 @@ enum OpenWords {
         if there == nil { list.add(OpenWords.looking, enabled: false) {} } else if there?.projects.isEmpty == true { list.add(OpenWords.noProjects, enabled: false) {} }
         m.add(OpenWords.project, enabled: ready, menu: list) {}
         if macs.count > 1 {
-            let on = PanelMenu(); for x in macs { on.add(x.title, on: x.id == mac?.id, enabled: !s.picture.down) { start(nil, false, on: x.id) } }     // a folder on one Mac may not be on another
+            let on = PanelMenu(); for x in macs { on.add(x.title, on: x.id == mac?.id, enabled: !s.framePart.down) { start(nil, false, on: x.id) } }     // a folder on one Mac may not be on another
             m.add(OpenWords.on, menu: on) {}
         }
         let apps = AccountApp.all(for: provider, on: there)
@@ -171,7 +171,7 @@ enum OpenWords {
         m.add(OpenWords.copy, enabled: ready) { o.copy(id, usual, s, shown: mac?.id) }
         let which = PanelMenu(); which.add(OpenWords.automatic(Terminals.pick(nil, from: o.terminals)?.title), on: o.chosen == nil) { o.choose(terminal: "auto", for: id, s) }
         for t in o.terminals { which.add(t.title, on: o.chosen == t.word) { o.choose(terminal: t.word, for: id, s) } }
-        m.add(OpenWords.terminal, enabled: !s.picture.down, menu: which) {}
+        m.add(OpenWords.terminal, enabled: !s.framePart.down, menu: which) {}
         if ProviderPage.byID[provider.rawValue] != nil { m.addItem(.separator()); m.add(say("Status.page"), note: StatusPages.shared.note(provider.rawValue)) { StatusPages.open(provider.rawValue) } }
     }
     static func short(_ path: String) -> String { let h = NSHomeDirectory(); return Text.safe(path.hasPrefix(h + "/") ? "~" + path.dropFirst(h.count) : path, max: 60) }
@@ -219,7 +219,7 @@ struct PanelOpenButtons: View {
     var body: some View {
         if OpenAccount.isAccount(account) {
             HStack(spacing: 4) {
-                if !store.picture.down, !OpenAccountStore.macs(account, store.model).isEmpty { Button(label) { if !store.isInert { open.open(account, usual, store) } }.disabled(open.busy.contains(account)).fixedSize() }
+                if !store.framePart.down, !OpenAccountStore.macs(account, store.model).isEmpty { Button(label) { if !store.isInert { open.open(account, usual, store) } }.disabled(open.busy.contains(account)).fixedSize() }
                 IconButton(PanelWords.accountOptions, symbol: Symbols.more) { if !store.isInert { OpenAccountMenu.menu(account, store, open, under: under).popUp(positioning: nil, at: NSEvent.mouseLocation, in: nil) } }.spot("account dots", store)
             }
         }

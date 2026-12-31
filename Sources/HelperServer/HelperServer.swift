@@ -3,7 +3,7 @@ import HelperCore
 
 /// The helper: one cache, one socket, one scheduler.
 public final class HelperServer: @unchecked Sendable {
-    public static let version = "1.0.0"
+    public static let version = "1.0.1"
     let hub: Hub, router: Router; private let socket: SocketServer, scheduler: Scheduler, icon: IconSignalWriter; private var followers: [Task<Void, Never>] = []
 
     public convenience init(_ ctx: HelperContext, services: Services, socket path: String = Paths.socket.path, facts: URL = Paths.facts, peers: PeerIdentifying = SocketPeers(), news: [String] = [], restart: @escaping @Sendable (String) -> Void = { _ in }) async throws {

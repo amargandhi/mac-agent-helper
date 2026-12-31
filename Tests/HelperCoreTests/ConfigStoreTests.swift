@@ -61,7 +61,7 @@ import Testing
     @Test func aSettingTheFileDoesNotHaveYetGetsItsFirstValue() async throws {
         let (d, u) = try file(#"{"macID":"mini","macTitle":"Mini","notify":false,"libraryRootID":null,"proxy":{"kind":"none","title":"","domains":["openai.com"],"blockIfDown":true,"enabled":false}}"#); defer { try? FileManager.default.removeItem(at: d) }
         let v = try await ConfigStore(url: u).value
-        #expect(v.macID == "mini" && !v.notify && !v.setupDone && v.libraryRootID == nil && v.defaultKeepFreeGB == 15 && v.proxy.domains == ["openai.com"] && v.proxy.localPort == ProxyConfig().localPort)
+        #expect(v.macID == "mini" && !v.notify && !v.setupDone && v.libraryRootID == nil && v.defaultKeepFreeGB == 5 && v.proxy.domains == ["openai.com"] && v.proxy.localPort == ProxyConfig().localPort)
     }
     @Test func whatANewerVersionSavedIsWrittenBack() async throws {
         let (d, u) = try file(#"{"macID":"mini","macTitle":"Mini","tomorrow":{"a":[1,"x"]},"proxy":{"kind":"none","title":"","domains":["openai.com"],"blockIfDown":true,"enabled":false,"localPort":48731,"later":7}}"#); defer { try? FileManager.default.removeItem(at: d) }

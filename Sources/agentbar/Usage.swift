@@ -20,6 +20,7 @@ MacAgentHelper usage split --account NAME [--window ID] [--range today|7d|30d|90
 let limitsHelp = """
 MacAgentHelper limits [--json]
 MacAgentHelper limits --import-old [--json]  \(OldReadingText.help)
+MacAgentHelper limits --import-old --from FILE [--json]  \(OldCopyWords.help)
 MacAgentHelper limits --periods [--weeks 8] [--account NAME] [--json]
 MacAgentHelper limits --facts [--weeks 8] [--account NAME] [--json]
 How much of each limit is used now, or how high each one went in every past period: the highest use, when 80, 95 and 100% were

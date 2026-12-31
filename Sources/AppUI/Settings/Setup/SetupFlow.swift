@@ -50,14 +50,18 @@ extension SetupGuide {
     }
 
     /// One look. `others`: also at the Macs whose switch was still off.
-    func look(_ s: SettingsStore, others: Bool) async {
+    func look(_ s: SettingsStore, others: Bool, now: Date = Date()) async {
         if s.isDown || LeftToPerson.isNeeded(s) { Task { await s.system.load() } }      // macOS may take long, and the page goes on
-        // A snapshot can stay live while the first config or setup reply fails. Use the next existing
-        // tick once. A persistent failure or an incompatible helper leaves the manual retry available.
-        if !canGoOn, !s.isDown, !s.isOlder, !loadingChoices, !retriedFirstRead, s.configProblem != nil || s.reportProblem != nil {
-            retriedFirstRead = true
-            await load(s)
-            return
+        // Until the helper has answered, the first reading is asked again on these ticks, further apart each time: a reply that failed, and one that was
+        // cancelled without a word (the mini, 30 December 2026, stood at "Checking…" for good). An incompatible helper leaves the manual retry.
+        if !canGoOn, !s.isDown, !s.isOlder {
+            let since = firstReadSince ?? now; firstReadSince = since
+            if !isWaitingLong, now.timeIntervalSince(since) >= Self.longWait { isWaitingLong = true }
+            if !loadingChoices, now >= nextFirstRead {
+                firstReads += 1; nextFirstRead = now.addingTimeInterval(Self.firstReadPause(after: firstReads))
+                await load(s)
+                return
+            }
         }
         if others {
             let before = visit

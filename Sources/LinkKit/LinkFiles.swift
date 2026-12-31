@@ -154,6 +154,8 @@ enum LinkFile {
         guard breaks != .readBack, case .data(let back) = read(u, most: Int.max), back == d else { throw Replace.failed(EIO) }
         ok = true
     }
+    /// Only in iCloud: the file is listed here, but its bytes are not (SF_DATALESS). Reading it fails until iCloud brings it back.
+    static func isDataless(_ u: URL) -> Bool { var st = stat(); return lstat(u.path, &st) == 0 && st.st_flags & UInt32(SF_DATALESS) != 0 }
     static func isSymlink(_ u: URL) -> Bool { var st = stat(); return lstat(u.path, &st) == 0 && st.st_mode & S_IFMT == S_IFLNK }
     static func mode(_ u: URL) -> mode_t? { var st = stat(); return stat(u.path, &st) == 0 ? st.st_mode & 0o7777 : nil }
     static func hash(_ d: Data) -> String { SHA256.hash(data: d).map { String(format: "%02x", $0) }.joined() }

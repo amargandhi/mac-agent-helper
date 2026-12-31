@@ -9,6 +9,8 @@ import AppUI
     private var tabs: SettingsTabs?
     private var welcomed: (() -> Void)?
     var setupSaved: ((NSRect?) -> Void)?      // set-up was finished and its window is closed. Where it was; nil: he is in the menu bar already
+    /// The close button asks the set-up first, as Escape does.
+    private let setupDoor = SetupDoor()
     /// The first window and the set-up after it keep one place, so the installed app goes on where its installer stood.
     private static let first = "SetUp"
     private var seen: Set<ObjectIdentifier> = []   // windows somebody can see now
@@ -62,7 +64,11 @@ import AppUI
 
     private func showSetup(inWindow: Bool) {
         if setup == nil {
-            setup = make(AppName.current, AppRoots.setup(model) { [weak self] isThere in let at = self?.setup?.frame ?? .zero; self?.setup?.close(); self?.setupSaved?(isThere ? nil : at) }, size: AppRoots.setupSize, least: AppRoots.setupLeast, name: Self.first)
+            // Only a set-up that was saved flies to the menu bar: leaving it half-way must never look like the end.
+            setup = make(AppName.current, AppRoots.setup(model, door: setupDoor) { [weak self] exit in
+                let at = self?.setup?.frame ?? .zero; self?.setup?.close()
+                switch exit { case .left: break; case .saved: self?.setupSaved?(at); case .arrived: self?.setupSaved?(nil) }
+            }, size: AppRoots.setupSize, least: AppRoots.setupLeast, name: Self.first)
             setup?.titleVisibility = .hidden; setup?.titlebarAppearsTransparent = true
             setup?.collectionBehavior.insert(.fullScreenAuxiliary)
         }
@@ -128,6 +134,7 @@ import AppUI
         if w === dashboard { AppRoots.dashboardVisible(visible, model) } else if w === settings { model.isSettingsHidden = !visible }
         if visible { seen.insert(id); model.viewerOpened() } else { seen.remove(id); model.viewerClosed() }
     }
+    func windowShouldClose(_ sender: NSWindow) -> Bool { sender === setup ? setupDoor.mayClose() : true }
     func windowWillClose(_ note: Notification) {
         guard let w = note.object as? NSWindow else { return }
         if w === dashboard { dashboardOpen = false }

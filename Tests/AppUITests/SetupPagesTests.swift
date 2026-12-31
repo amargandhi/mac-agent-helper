@@ -150,7 +150,7 @@ import HelperCore
         defer { for (m, old) in all { method_setImplementation(m, old) }; KeyWindow.last = nil }; try await body()
     }
     /// One page in a window of its own, Tab so many times, then one key.
-    private func typed(_ page: SetupGuide.Page, tabs: Int, _ code: UInt16, _ key: String, closes: @escaping (Bool) -> Void = { _ in }) async throws -> SetupGuide {
+    private func typed(_ page: SetupGuide.Page, tabs: Int, _ code: UInt16, _ key: String, closes: @escaping (SetupExit) -> Void = { _ in }) async throws -> SetupGuide {
         let g = guide(page), w = try await window(SetupRoot(store: store(alone), guide: g, close: closes)); defer { w.close() }
         for _ in 0..<tabs { try await press(w, 48, "\t") }; try await press(w, code, key); try await Task.sleep(for: .milliseconds(150)); return g
     }

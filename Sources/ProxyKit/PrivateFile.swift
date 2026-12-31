@@ -12,7 +12,7 @@ enum PrivateFile {
 
     static func read(_ url: URL, requirePrivate: Bool = true, limit: Int = 1_048_576) throws -> Data {
         let fd = open(url.path, O_RDONLY | O_NOFOLLOW | O_NONBLOCK | O_CLOEXEC)
-        guard fd >= 0 else { throw ProxyError.invalidFile }
+        guard fd >= 0 else { throw errno == EPERM || errno == EACCES ? ProxyError.notAllowed : ProxyError.invalidFile }
         let handle = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
         var info = stat()
         guard fstat(fd, &info) == 0, info.st_mode & S_IFMT == S_IFREG, info.st_size <= limit,

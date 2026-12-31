@@ -161,6 +161,7 @@ struct UsageMain: View {
     @Bindable var store: DashStore
     let picture: UsagePicture
     @State private var saver = ReplaySaver()
+    @State private var runningViewport = TimeViewport()
     // Keep the two plots together even at the standard window minimum with the sidebar open.
     static let layout = TwoParts(least: 668, share: 0.34, gap: 24, isEven: false)
     var body: some View {
@@ -200,8 +201,18 @@ struct UsageMain: View {
         } else if p.usesTrend(way), !p.bars.isEmpty {
             UsageTrendView(store: store, picture: p, trend: UsageTrend(p, m, way))
         } else {
-            RunningChart(id: "usage", lines: way == .total ? p.all(m) : p.running(m), caption: "", ticks: p.ticks, question: UsageText.question, finding: PanelWords.join([m.title, p.figures[m], p.changes[m]]), height: 220, showsFigure: false, showsReplay: false, showsSingleInterval: true,
-                         figure: { m.text($0) }, time: { p.until($0) }, pick: { id in if let r = p.rows?.first(where: { $0.id == id }) { store.only(r) } }, reading: { p.text($0, m, at: $1) }, cursor: store.usageCursor)
+            let cursor = store.usageCursor
+            let minimum = TimeViewport.minimumSpan(count: p.bars.count, hourly: p.isHourly, centred: true)
+            let zoom = minimum < 1 && !cursor.replay.isOn ? ChartZoom(viewport: $runningViewport, minimum: minimum, cursor: cursor) : nil
+            let view = zoom?.viewport ?? TimeViewport()
+            VStack(alignment: .trailing, spacing: 5) {
+                RunningChart(id: "usage", lines: way == .total ? p.all(m) : p.running(m), caption: "", ticks: view.isZoomed ? p.zoomTicks(in: view) : p.ticks, question: UsageText.question, finding: PanelWords.join([m.title, p.figures[m], p.changes[m]]), height: 220, showsFigure: false, showsReplay: false, showsSingleInterval: true,
+                             figure: { m.text($0) }, time: { p.until($0) }, pick: { id in if let r = p.rows?.first(where: { $0.id == id }) { store.only(r) } }, reading: { p.text($0, m, at: $1) }, cursor: cursor, zoom: zoom)
+                if let zoom { ChartZoomButtons(zoom: zoom) }
+            }
+            .onChange(of: p.bars.first?.from) { runningViewport = TimeViewport() }
+            .onChange(of: minimum) { runningViewport = TimeViewport() }
+            .onChange(of: cursor.pinned) { _, x in if let x { runningViewport.reveal(x) } }
         }
     }
 }

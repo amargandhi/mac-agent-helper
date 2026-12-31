@@ -37,8 +37,11 @@ public actor ProxyEngine: ProxyService {
     private func leave() { if waiting.isEmpty { changing = false } else { waiting.removeFirst().resume() } }
 
     // MARK: What the helper asks for
-    public func importSecret(from file: URL) async throws -> String {
-        let name = try parts.keys.add(file), used = await store.value.proxy.secretFile
+    public func importSecret(from file: URL) async throws -> String { try await keep(parts.keys.add(file)) }
+    /// The file's bytes, as the app read them after the person chose it. `kind`: the extension of its name.
+    public func importSecret(_ data: Data, kind: String) async throws -> String { try await keep(parts.keys.add(data, kind: kind)) }
+    private func keep(_ name: String) async -> String {
+        let used = await store.value.proxy.secretFile
         // Only a person can add a key, so this is where older ones nobody uses are cleared away.
         for old in parts.keys.keeper.names where old != name && old != used { parts.keys.keeper.remove(old) }
         fresh = (name, Date()); return name
@@ -100,8 +103,8 @@ public actor ProxyEngine: ProxyService {
         if let odd = change.apps.keys.sorted().first(where: { !known.contains($0) }) { throw Failure(.notFound, "\(Text.safe(odd, max: 60)) was not found on this Mac. Nothing was changed.", fix: "MacAgentHelper vpn apps --all") }
         var sites: [String: Bool] = [:]
         for (s, on) in change.sites { guard let t = SiteName.tidy(s) else { throw Failure(.usage, "\(Text.safe(s, max: 60)) is not a website’s name. Nothing was changed.", fix: "Use a name such as claude.ai.") }; sites[t] = on }
-        guard change.only || !change.apps.isEmpty || !sites.isEmpty else { throw Failure(.usage, "Name an app or a website. Nothing was changed.", fix: "MacAgentHelper vpn apps") }
-        let tidy = VPNChange(apps: change.apps, sites: sites, only: change.only), browsers = Self.browsers(here)
+        guard change.only || !change.apps.isEmpty || !sites.isEmpty || !change.providers.isEmpty else { throw Failure(.usage, "No known target matched that name. Nothing was changed.", fix: "MacAgentHelper vpn apps") }
+        let tidy = VPNChange(apps: change.apps, sites: sites, providers: change.providers, only: change.only), browsers = Self.browsers(here)
         return try await configure { tidy.apply(to: &$0, browsers: browsers) }
     }
     public func choices(all: Bool) async -> VPNChoices { _ = await apps(fresh: true); return await choices(await store.value.proxy, all: all) }
@@ -117,7 +120,11 @@ public actor ProxyEngine: ProxyService {
         let every = (here + gone).map(one), short = every.filter { all || $0.kind != .other || $0.through }
         let sites = c.isChosen ? web : c.kind == "none" || c.routesByApp ? [] : c.domains, offered = VPNChoices.offered.filter { !sites.contains($0) }
         let need = on && gate.asksDesktop, ready = desktop.map { d in !d.on.isEmpty && !d.left.contains { $0.why.hasPrefix(Self.needs) } } == true
-        return .init(active: c.isChosen, apps: short, sites: sites.map { .init($0, through: true) } + offered.map { .init($0, through: false) }, setting: need ? (ready ? .ready : .ask) : desktopLeft ? .left : .off, more: every.count - short.count)
+        var out = VPNChoices(active: c.isChosen, apps: short, sites: sites.map { .init($0, through: true) } + offered.map { .init($0, through: false) }, setting: need ? (ready ? .ready : .ask) : desktopLeft ? .left : .off, more: every.count - short.count)
+        let pro = Self.providers(c); out.providers = VPNVendor.allCases.map { .init($0, through: pro.contains($0)) }; return out
+    }
+    /// The providers whose sites go through, in every way of choosing.
+    static func providers(_ c: ProxyConfig) -> [VPNVendor] { c.isChosen ? c.chosenProviders : c.kind == "none" ? [] : c.routesByApp ? VPNVendor.allCases : VPNVendor.chosen(in: c.domains)
     }
     private static let needs = "Needs permission"
     /// Only a person comes here: macOS shows its own question for an administrator.
@@ -181,9 +188,10 @@ public actor ProxyEngine: ProxyService {
             return .init(id: id, title: title, kind: kind, should: should, route: should == .vpn && on && !asks ? .direct : s.route, code: s.code ?? (s.route == .vpn ? exit?.code : nil), ok: ok, text: "\(title)\(how) \(t).")
         }
         let apps = list.apps.filter { $0.through && $0.kind == .agent }.compactMap { a in VPNApp(rawValue: a.id).map { ($0, a) } }, sites = list.sites.filter(\.through).map(\.id), rows = await withTaskGroup(of: (Int, VPNTest.Row).self) { g in
-            for (i, (a, _)) in apps.enumerated() { g.addTask { [checker, parts] in
-                let s = await checker.see(parts.sites.vendor(a.vendors[0]), as: a.takesVariables ? a : nil, bundle: a.takesVariables ? nil : a.bundles.first)
-                return (i, row(a.id, a.title, "app", on ? .vpn : .direct, s, a.takesVariables || open, a.takesVariables ? ", started with the VPN," : ""))
+            // By destination: an app whose providers are none of the chosen ones goes direct, and is looked at for that.
+            for (i, (a, _)) in apps.enumerated() { let pro = c.chosenProviders, v = a.vendors.first(where: pro.contains) ?? a.vendors[0]; g.addTask { [checker, parts] in
+                let s = await checker.see(parts.sites.vendor(v), as: a.takesVariables ? a : nil, bundle: a.takesVariables ? nil : a.bundles.first)
+                return (i, row(a.id, a.title, "app", on && pro.contains(v) ? .vpn : .direct, s, a.takesVariables || open, a.takesVariables ? ", started with the VPN," : ""))
             } }
             for (i, n) in sites.enumerated() { g.addTask { [checker, parts] in (100 + i, row(n, n, "site", on && web != nil ? .vpn : .direct, await checker.see(parts.sites.web(n), as: nil, bundle: web), open, " in a browser")) } }
             var out: [(Int, VPNTest.Row)] = []; for await x in g { out.append(x) }; return out.sorted { $0.0 < $1.0 }.map(\.1)
@@ -287,7 +295,7 @@ public actor ProxyEngine: ProxyService {
         let c = all.proxy, on = c.enabled && c.kind != "none"
         halt(); portTrouble = nil; deskTrouble = nil; trouble = nil; tidied = Date()
         var plan = Gate.Plan(); plan.on = on; plan.direct = !c.blockIfDown; plan.apps = c.routesByApp ? Set((c.apps ?? []).compactMap(VPNApp.init)) : nil
-        if c.isChosen { let here = await apps(); plan.chosen = .init(through: Set(c.through ?? []), without: Set(c.without ?? []), browsers: Self.browsers(here), others: Self.others(here), web: (try? SplitRules(c.web ?? [])) ?? .none) }
+        if c.isChosen { let here = await apps(); plan.chosen = .init(through: Set(c.through ?? []), without: Set(c.without ?? []), browsers: Self.browsers(here), others: Self.others(here), web: (try? SplitRules(c.web ?? [])) ?? .none, providers: Set(c.chosenProviders)) }
         // By app, all the makers' sites count: which one an app uses can change.
         let good = try? SplitRules(Self.sites(c))
         // A list we cannot read must not open the way for the sites that were on it.
@@ -309,7 +317,7 @@ public actor ProxyEngine: ProxyService {
         gate.use(way); way?.start { [bell] in bell.ring() }; watch()
     }
     private static func sites(_ c: ProxyConfig) -> [String] {
-        if c.isChosen { var all = c.web ?? []; for v in (c.through ?? []).compactMap(VPNApp.init).flatMap(\.vendors) { all += v.sites.filter { !all.contains($0) } }; return all }
+        if c.isChosen { var all = c.web ?? []; for v in (c.through ?? []).isEmpty ? [] : c.chosenProviders { all += v.sites.filter { !all.contains($0) } }; return all }
         guard c.routesByApp else { return c.domains }
         var all = VPNVendor.allCases.flatMap(\.sites); all += c.domains.filter { !all.contains($0) }; return all
     }
@@ -426,7 +434,7 @@ public actor ProxyEngine: ProxyService {
         guard let way, let exit = seenExit else { return }; let was = forgot
         let c = await store.value.proxy
         let mine = c.isChosen ? VPNApp.allCases.filter { c.through?.contains($0.id) == true } : [], chosen = c.isChosen ? VPNVendor.allCases : c.routesByApp ? VPNVendor.allCases : VPNVendor.chosen(in: c.domains), apps = c.routesByApp ? VPNApp.routable.filter { c.apps?.contains($0.id) == true } : VPNApp.routable
-        let pairs: [(VPNApp?, VPNVendor)] = c.isChosen ? mine.flatMap { a in a.vendors.map { (a, $0) } } : (c.routesByApp ? [] : chosen.map { (nil, $0) }) + apps.flatMap { a in a.vendors.filter(chosen.contains).map { (a, $0) } }
+        let pro = c.chosenProviders, pairs: [(VPNApp?, VPNVendor)] = c.isChosen ? mine.flatMap { a in a.vendors.filter(pro.contains).map { (a, $0) } } : (c.routesByApp ? [] : chosen.map { (nil, $0) }) + apps.flatMap { a in a.vendors.filter(chosen.contains).map { (a, $0) } }
         let all = await withTaskGroup(of: (Int, VPNReport.Check).self) { g in
             for (i, (app, v)) in pairs.enumerated() { g.addTask { [checker, parts] in
                 let s = await checker.see(parts.sites.vendor(v), as: app?.takesVariables == false ? nil : app, bundle: app?.takesVariables == false ? app?.bundles.first : nil), address = v.mirror == nil && s.route == .vpn ? exit.address : s.address
@@ -479,7 +487,7 @@ public actor ProxyEngine: ProxyService {
             let state = !on || !chosen ? "off" : last.map { ["vpn": "through", "direct": "direct"][$0.route.rawValue] ?? "stopped" } ?? "waiting"
             return .init(a, chosen: chosen, state: state, port: a.port(from: c.localPort), last: last)
         }
-        let vendors = VPNVendor.allCases.map { v in VPNReport.Vendor(v, chosen: VPNVendor.chosen(in: c.isChosen ? c.web ?? [] : c.domains).contains(v)) }
+        let vendors = VPNVendor.allCases.map { v in VPNReport.Vendor(v, chosen: (c.isChosen ? c.chosenProviders : VPNVendor.chosen(in: c.domains)).contains(v)) }
         var r = VPNReport(on: c.enabled && c.kind != "none", proven: proven, checkedAt: provenAt, traffic: traffic, listening: listening, returned: gate.returned, state: state, note: note, todo: need ?? again, by: c.isChosen ? "chosen" : c.routesByApp ? "apps" : "vendors", ifDown: c.blockIfDown ? "stop" : "direct", apps: VPNApp.allCases.map(app), vendors: vendors, exit: seenExit, checks: checks, desktop: desktop, engine: engine, outage: outage)
         r.choices = choices; if c.kind == "wireguard", c.secretFile != nil { r.file = .init(provider: c.title.isEmpty ? "WireGuard" : Text.safe(c.title, max: 40), code: c.fileFrom) }; if c.kind == "ssh" { r.server = c.endpoint }
         var s = ProxyStatus(state: state.older, provider: c.kind == "none" ? nil : c.title.isEmpty ? Self.kinds[c.kind] : Text.safe(c.title), domains: c.isChosen ? c.web ?? [] : c.domains, exitIP: proven ? seenExit?.address : nil, checkedAt: provenAt, blockIfDown: c.blockIfDown,

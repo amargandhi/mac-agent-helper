@@ -23,11 +23,17 @@ extension Router {
         guard case .object(let o) = v, !o.isEmpty, o.count <= 100 else { throw Failure(.usage, "\(key) names each one with true or false. Nothing was changed.", fix: "MacAgentHelper vpn --help") }
         return try o.mapValues { v in guard let b = v.bool else { throw Failure(.usage, "\(key) takes true or false for each one. Nothing was changed.", fix: "MacAgentHelper vpn --help") }; return b }
     }
+    /// A provider by its own name, or by the name of its agent: claude is Anthropic, codex OpenAI and gemini Google.
+    static func provider(_ name: String) -> VPNVendor? {
+        let n = name.lowercased(); return VPNVendor(rawValue: n) ?? ["claude": .anthropic, "codex": .openai, "chatgpt": .openai, "gemini": .google, "antigravity": .google][n]
+    }
     private func vpnChoose(_ args: Args) async throws -> ProxyStatus {
-        let apps = try Self.yesNo(args, "apps"), sites = try Self.yesNo(args, "sites")
-        if let only = try args.text("only") { guard only == "claude", apps.isEmpty, sites.isEmpty else { throw Failure(.usage, "only takes claude, and nothing else beside it. Nothing was changed.", fix: "MacAgentHelper vpn --help") }; return try await s.proxy.choose(.claude) }
-        guard !apps.isEmpty || !sites.isEmpty else { throw Failure(.usage, "Name an app or a website. Nothing was changed.", fix: "MacAgentHelper vpn apps") }
-        return try await s.proxy.choose(VPNChange(apps: apps, sites: sites))
+        let apps = try Self.yesNo(args, "apps"), sites = try Self.yesNo(args, "sites"), named = try Self.yesNo(args, "providers")
+        var providers: [VPNVendor: Bool] = [:]
+        for (n, on) in named { guard let v = Self.provider(n) else { throw Failure(.usage, "Unknown provider. Use anthropic, openai or google. Nothing was changed.", fix: "MacAgentHelper vpn --help") }; providers[v] = on }
+        if let only = try args.text("only") { guard only == "claude", apps.isEmpty, sites.isEmpty, providers.isEmpty else { throw Failure(.usage, "only takes claude, and nothing else beside it. Nothing was changed.", fix: "MacAgentHelper vpn --help") }; return try await s.proxy.choose(.claude) }
+        guard !apps.isEmpty || !sites.isEmpty || !providers.isEmpty else { throw Failure(.usage, "No known target matched that name. Nothing was changed.", fix: "MacAgentHelper vpn apps") }
+        return try await s.proxy.choose(VPNChange(apps: apps, sites: sites, providers: providers))
     }
     private func vpnTest(_ title: String) async -> Answer {
         let t = await s.proxy.test(); await hub.refreshProxy()
@@ -35,7 +41,7 @@ extension Router {
     }
     /// `vpn`: check, on, off, configure, choose, test, allow and restore.
     func vpn(_ args: Args, _ who: Who, _ title: String) async throws -> Answer {
-        let known: Set = ["action", "on", "kind", "title", "endpoint", "secret_file", "by", "apps", "vendors", "domains", "sites", "only", "all", "block_if_down", "owner", "owner_said", "require_live", "request_id", "timeout_s"]
+        let known: Set = ["action", "on", "kind", "title", "endpoint", "secret_file", "by", "apps", "vendors", "domains", "sites", "providers", "only", "all", "block_if_down", "owner", "owner_said", "require_live", "request_id", "timeout_s"]
         if let odd = args.keys.sorted().first(where: { !known.contains($0) }) { throw Failure(.usage, "vpn has no \(Say.quote(odd, max: 30)). Nothing was changed.", fix: "MacAgentHelper vpn --help") }
         let action = try args.text("action") ?? "status", checking = ["check", "status"].contains(action), st: ProxyStatus
         switch action {
@@ -92,11 +98,12 @@ extension Say {
     static func vpnChoices(_ c: VPNChoices) -> [String] {
         func names(_ a: [VPNChoices.App], _ yes: Bool) -> String { let l = a.filter { $0.through == yes }.map { "\(Text.safe($0.title, max: 40)) (\(Text.safe($0.id, max: 80)))" }; return l.isEmpty ? "none" : l.joined(separator: ", ") }
         let agents = c.apps.filter { $0.kind == .agent }, web = c.apps.filter { $0.kind == .browser }, other = c.apps.filter { $0.kind == .other }, sites = c.sites.filter(\.through).map { Text.safe($0.id, max: 80) }
-        var out = ["Apps through the VPN: \(names(agents + other.filter(\.through), true)).", "Apps that go direct: \(names(agents + other.filter { !$0.through }, false)).", "Websites through the VPN in browsers: \(sites.isEmpty ? "none" : sites.joined(separator: ", "))."]
+        let pro = c.providers.map { p in let l = p.filter(\.through).map { "\($0.title) (\($0.id))" }; return "Providers using the VPN from every chosen app: \(l.isEmpty ? "none" : l.joined(separator: ", ")). Others go direct." }
+        var out = (pro.map { [$0] } ?? []) + ["Apps through the VPN: \(names(agents + other.filter(\.through), true)).", "Apps that go direct: \(names(agents + other.filter { !$0.through }, false)).", "Websites through the VPN in browsers: \(sites.isEmpty ? "none" : sites.joined(separator: ", "))."]
         if !web.isEmpty { out.append("Browsers that use them: \(names(web, true))." + (web.contains { !$0.through } ? " Not: \(names(web, false))." : "")) }
         if c.more > 0 { out.append("\(c.more) more apps: MacAgentHelper vpn apps --all") }
         if let s = setting(c.setting) { out.append(s) }
-        return out + ["Change one: MacAgentHelper vpn app ID yes|no, or MacAgentHelper vpn site NAME yes|no."]
+        return out + ["Change one: MacAgentHelper vpn provider NAME yes|no, MacAgentHelper vpn app ID yes|no, or MacAgentHelper vpn site NAME yes|no."]
     }
     static func setting(_ s: VPNChoices.Setting) -> String? { switch s {
         case .ask: "For the owner: macOS needs an administrator’s yes once before browsers and the Claude app use the VPN. The main window → VPN."
@@ -125,7 +132,8 @@ extension Say {
     /// Chosen, but no check has come back from there through the VPN.
     static func vpnUnchecked(_ p: ProxyStatus) -> [String] {
         guard let v = p.vpn else { return [] }
-        if v.by == "chosen" { return v.apps.filter { a in a.chosen && !v.checks.contains { $0.app == a.id && $0.through } }.map(\.title) }
+        // An app with none of the chosen providers goes direct, so there is nothing of it to confirm.
+        if v.by == "chosen" { let pro = Set(v.vendors.filter(\.chosen).map(\.id)); return v.apps.filter { a in a.chosen && VPNApp(rawValue: a.id).map { $0.vendors.contains { pro.contains($0.id) } } != false && !v.checks.contains { $0.app == a.id && $0.through } }.map(\.title) }
         let good = Set(v.checks.filter(\.through).map(\.vendor.id)), makers = VPNVendor.allCases.flatMap(\.sites), whole = v.by == "apps" ? makers : VPNVendor.chosen(in: p.domains).flatMap(\.sites)
         let named = v.vendors.filter { m in (v.by == "apps" || m.chosen) && !good.contains(m.id) }.map(\.title)
         return named + p.domains.filter { d in !whole.contains(d) }.map { d in quote(d, max: 60) }
@@ -140,6 +148,6 @@ extension Say {
     /// What was asked for, the last good check and what happens to the chosen traffic now.
     static func vpnValues(_ p: ProxyStatus?) -> [String: JSONValue] {
         guard let p else { return ["state": .null] }; guard let v = p.vpn else { return ["state": .string(p.state.rawValue)] }
-        return ["state": .string(v.state.rawValue), "on": .bool(v.on), "proven": .bool(v.proven), "checked": v.checkedAt.map { .string($0.formatted(.iso8601)) } ?? .null, "traffic": .string(v.traffic.now), "text": .string(v.traffic.text), "covers": .string(p.scope), "unconfirmed": .array(v.proven ? vpnUnchecked(p).map(JSONValue.string) : []), "by": .string(v.by), "domains": .array(p.domains.map(JSONValue.string)), "apps": .array(v.by == "apps" ? v.apps.filter { $0.chosen && $0.mayChoose }.map { .string($0.id) } : v.by == "chosen" ? v.apps.filter(\.chosen).map { .string($0.id) } : [])]
+        return ["state": .string(v.state.rawValue), "on": .bool(v.on), "proven": .bool(v.proven), "checked": v.checkedAt.map { .string($0.formatted(.iso8601)) } ?? .null, "traffic": .string(v.traffic.now), "text": .string(v.traffic.text), "covers": .string(p.scope), "unconfirmed": .array(v.proven ? vpnUnchecked(p).map(JSONValue.string) : []), "by": .string(v.by), "providers": .array(v.vendors.filter(\.chosen).map { .string($0.id) }), "domains": .array(p.domains.map(JSONValue.string)), "apps": .array(v.by == "apps" ? v.apps.filter { $0.chosen && $0.mayChoose }.map { .string($0.id) } : v.by == "chosen" ? v.apps.filter(\.chosen).map { .string($0.id) } : [])]
     }
 }

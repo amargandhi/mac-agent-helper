@@ -8,7 +8,7 @@ engineFiles=(engine engine.sb)
 # The licences of what others made, in Resources/notices.
 noticeFiles=(ThirdPartyNotices.md packaging/engine-licences.txt)
 # Other files and folders that a test reads by their path in the project.
-testInputs=(docs/REVIEW-DATA.md ThirdPartyNotices.md docs/journeys/menubar packaging/Symbols.xcassets packaging/icons/Helper.icon Engine/tunnel/engine Engine/tunnel/engine.sb)
+testInputs=(docs/REVIEW-DATA.md packaging/Info.plist ThirdPartyNotices.md docs/journeys/menubar packaging/Symbols.xcassets packaging/icons/Helper.icon Engine/tunnel/engine Engine/tunnel/engine.sb)
 
 # Every agent file has to be there as an ordinary, readable file. Anything else in that folder is named and left out.
 check_agent_files() {

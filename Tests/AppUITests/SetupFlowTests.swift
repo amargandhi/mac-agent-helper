@@ -13,11 +13,42 @@ import HelperCore
     /// The NAS is open on these Macs too.
     private func reach(_ ids: [String], _ f: inout FleetSnapshot) { let nas = f.macs[0].drives.first { $0.kind == .network }!; for i in f.macs.indices where ids.contains(f.macs[i].id) { f.macs[i].drives.append(nas) } }
 
+    @Test func doneAsksOnceAndKeepsTheWayToNotificationsWhenDenied() async {
+        for initial in [SystemSettings.Alerts.unknown, .notAsked, .on, .off] {
+            let s = store(.first), g = SetupGuide(memory: nil)
+            var requests = 0
+            s.system.alerts = initial
+            s.system.previewRequest = { requests += 1; return .off }
+            g.begin(s); g.go(.last)
+            let finished = await g.finish(s)
+            #expect(requests == (initial == .unknown || initial == .notAsked ? 1 : 0))
+            #expect(finished == (initial == .on))
+            #expect(g.alertsOff == (initial != .on))
+            if initial != .on { #expect(g.page == .done && g.endFailure == nil) }
+        }
+    }
+
+    @Test func setupSkipsThePromptWhenOffOrDeliveredElsewhere() async throws {
+        for elsewhere in [false, true] {
+            var preview = SettingsPreview.first
+            if elsewhere {
+                let i = try #require(preview.report?.fields.firstIndex { $0.id == "notify.target" })
+                preview.report?.fields[i].value = "mini"
+            }
+            let s = store(preview), g = SetupGuide(memory: nil)
+            s.system.alerts = .unknown
+            s.system.previewRequest = { Issue.record("Unexpected alert request"); return .off }
+            g.begin(s); g.go(.last); g.set(s) { $0.alerts = elsewhere }
+            #expect(await g.finish(s))
+            #expect(!g.alertsOff)
+        }
+    }
+
     // MARK: Where the chats go
     /// Choosing a way chooses its first place that can do it, and coming back finds what was chosen there.
     @Test func aWayStartsWithAPlaceThatCanDoIt() throws {
         let f = try facts { reach(["mini", "air"], &$0) }; #expect(!f.keeps && !f.isDecided && f.place != nil)      // shown, and not chosen
-        f.pick(.one); #expect(f.keeps && f.isDecided && f.shape == .one && f.place == Self.nas && f.unreached.isEmpty && f.drive?.title == "UNAS")
+        f.pick(.one); #expect(f.keeps && f.isDecided && f.shape == .one && f.place == Self.nas && f.unreached.isEmpty && f.drive?.title == SetupWord.inFolder("UNAS", "AgentHelper"))
         f.pick(.each); #expect(f.place == Self.ssd)      // this Mac's own disk is nearly full
         f.keep(at: "/Volumes/Shuttle/Mine"); f.pick(.one); f.pick(.each); #expect(f.place == "/Volumes/Shuttle/Mine"); f.keepNothing(); #expect(!f.keeps && f.isDecided)
     }
@@ -47,7 +78,7 @@ import HelperCore
     /// One Mac: until a place is chosen its picture stays open.
     @Test func nothingLooksChosenBeforeItIs() throws {
         let f = try facts(.first, far: [:]); #expect(f.others.isEmpty && f.macs(.each).map(\.isOpen) == [true]); f.keep(at: Self.ssd)
-        let now = try #require(f.macs(.each).first); #expect(!now.isOpen && now.place == "Work SSD" && now.isMine); f.keepNothing(); #expect(f.macs(.each)[0].isOpen)
+        let now = try #require(f.macs(.each).first); #expect(!now.isOpen && now.place == SetupWord.inFolder("Work SSD", "AgentHelper") && now.isMine); f.keepNothing(); #expect(f.macs(.each)[0].isOpen)
     }
 
     // MARK: The main button

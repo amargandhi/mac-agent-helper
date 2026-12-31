@@ -5,6 +5,12 @@ func usage(_ message: String, _ fix: String = "Run MacAgentHelper --help.") -> F
     Failure(.usage, message, fix: fix)
 }
 
+/// An error that is none of ours. A request that could not be read was typed wrong. Anything else, such as a full disk, failed: in the system's own words.
+func unexpected(_ error: Error) -> Failure {
+    if error is DecodingError { return usage("Invalid request.") }
+    return Failure(.failed, Text.safe(error.localizedDescription, max: 200))
+}
+
 /// A request typed by hand may leave out who asks and what is asked for: the helper works out the first.
 func whole(_ sent: Data) -> Data {
     guard case .object(var o)? = try? Wire.decoder().decode(JSONValue.self, from: sent) else { return sent }

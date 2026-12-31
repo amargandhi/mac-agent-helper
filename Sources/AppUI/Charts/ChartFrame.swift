@@ -43,16 +43,35 @@ struct ChartInput: ViewModifier {
     var clickTitle: String? = DashWords.choose
     /// What a click does, where it goes somewhere instead of keeping the moment. Return does the same for the moment the arrows are at.
     var click: ((Double) -> Void)?
+    var zoom: ChartZoom?
     @Environment(\.layoutDirection) private var direction
     @FocusState private var isFocused: Bool
     @State private var byKey = false
     @State private var me = UUID()
     @State private var pressed: (inReplay: Bool, isDrag: Bool)?
+    private var spokenValue: String {
+        if let range = cursor.range, let text = sayRange?(range) { return text }
+        if cursor.replay.isOn {
+            return cursor.replay.at.map { "\(ReplayWords.play), \(say($0))" } ?? finding
+        }
+        if let x = cursor.pinned { return say(x) }
+        if let zoom, zoom.viewport.isZoomed {
+            let visible = zoom.entryStops(stops)
+            if let first = visible.first, let last = visible.last {
+                return first == last ? say(first) : PanelWords.join([say(first), say(last)])
+            }
+        }
+        return finding
+    }
+
     func body(content: Content) -> some View {
         let on = direction == .rightToLeft ? -1 : 1, r = cursor.replay
         content
             .overlay { GeometryReader { g in
-                let share = { (x: CGFloat) -> Double in min(1, max(0, x / g.size.width)) }
+                let share = { (x: CGFloat) -> Double in
+                    let fraction = min(1, max(0, x / max(1, g.size.width)))
+                    return zoom?.viewport.time(fraction) ?? fraction
+                }
                 Color.clear.contentShape(.rect)
                     .onContinuousHover { h in guard !r.isOn else { return }; let x: Double? = if case .active(let p) = h { share(p.x) } else { nil }; if cursor.preview != x { cursor.preview = x } }
                     .gesture(DragGesture(minimumDistance: 0)
@@ -64,12 +83,14 @@ struct ChartInput: ViewModifier {
                         .onEnded { d in
                             isFocused = true; let p = pressed; pressed = nil
                             if let p, p.inReplay { if p.isDrag { r.drop() } else if r.isStill { r.seek(share(d.location.x)) } else { r.click(at: d.time.timeIntervalSinceReferenceDate) }; return }
-                            guard abs(d.translation.width) <= 3 else { return }; let x = share(d.location.x); if let click { cursor.clear(); return click(x) }; let same = cursor.pinned.map { abs($0 - x) < 0.01 } ?? false; cursor.anchor = nil; cursor.pinned = same ? nil : x })
+                            guard abs(d.translation.width) <= 3 else { return }; let x = share(d.location.x); if let click { cursor.clear(); return click(x) }; let same = cursor.pinned.map { abs($0 - x) < 0.01 * (zoom?.viewport.span ?? 1) } ?? false; cursor.anchor = nil; cursor.pinned = same ? nil : x })
             } }
+            .background { if let zoom { ChartGestures(zoom: zoom) } }
             .focusable().focused($isFocused).focusEffectDisabled()
             .overlay { RoundedRectangle(cornerRadius: 6).strokeBorder(.tint, lineWidth: 2).padding(-5).opacity(isFocused && byKey ? 1 : 0) }
             .onKeyPress(phases: [.down, .repeat]) { k in
-                let keeps = k.modifiers.contains(.shift) && sayRange != nil, by = k.modifiers.contains(.option) ? marks : stops
+                let keeps = k.modifiers.contains(.shift) && sayRange != nil
+                let by = k.modifiers.contains(.option) ? marks : zoom?.entryStops(stops) ?? stops
                 if r.isOn {
                     switch k.key {
                     case .space: r.press(.toggle); case .leftArrow: r.press(on < 0 ? .forward : .back); case .rightArrow: r.press(on < 0 ? .back : .forward); case .home: r.press(.first); case .end: r.press(.last); case .escape: r.press(.end)
@@ -77,6 +98,7 @@ struct ChartInput: ViewModifier {
                     }
                     byKey = true; return .handled
                 }
+                if let zoom, zoom.key(k, direction: on) { byKey = true; return .handled }
                 if track != nil, k.characters.lowercased() == "r", k.modifiers.isEmpty { r.begin(); return .handled }
                 switch k.key {
                 case .leftArrow: cursor.step(-on, by, keeps: keeps); case .rightArrow: cursor.step(on, by, keeps: keeps)
@@ -88,8 +110,9 @@ struct ChartInput: ViewModifier {
                 }
                 byKey = true; return .handled
             }
-            .accessibilityElement(children: .ignore).accessibilityLabel(question).accessibilityValue(cursor.range.flatMap { r in sayRange?(r) } ?? (r.isOn ? r.at.map { "\(ReplayWords.play), \(say($0))" } : cursor.pinned.map(say)) ?? finding)
-            .accessibilityAdjustableAction { if r.isOn { r.step($0 == .increment ? 1 : -1) } else { cursor.step($0 == .increment ? 1 : -1, marks.isEmpty ? stops : marks) } }
+            .accessibilityElement(children: .ignore).accessibilityLabel(question).accessibilityValue(spokenValue)
+            .accessibilityHint(zoom?.hint ?? "")
+            .accessibilityAdjustableAction { if r.isOn { r.step($0 == .increment ? 1 : -1) } else { cursor.step($0 == .increment ? 1 : -1, marks.isEmpty ? zoom?.entryStops(stops) ?? stops : marks) } }
             .accessibilityActions {
                 if !r.isOn, let click, let x = cursor.at, let clickTitle { Button(clickTitle) { cursor.clear(); click(x) } }
                 if r.isOn { Button(ReplayWords.now) { r.stop() }; if !r.isStill { Button(r.phase == .playing ? ReplayWords.pause : ReplayWords.resume) { r.toggle() }; Button(ReplayWords.loop) { r.toggleLoop() } } }

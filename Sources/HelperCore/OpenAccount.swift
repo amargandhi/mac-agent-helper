@@ -52,6 +52,11 @@ extension Provider {
     public var signInCheck: [String]? { switch self { case .claude: ["auth", "status", "--json"]; case .codex: ["login", "status"]; case .antigravity: nil } }
 }
 
+/// Put the hybrids ahead of macOS's system preference. The caret keeps OpenSSH's fallback list.
+package enum SSHDefaults {
+    package static let keyExchange = ["-o", "KexAlgorithms=^mlkem768x25519-sha256,sntrup761x25519-sha512"]
+}
+
 public enum OpenAccount {
     /// Ids are made by the app: a provider, a slash, and letters, digits or dashes. Nothing else reaches a command.
     public static func isAccount(_ s: String) -> Bool {
@@ -87,7 +92,7 @@ public enum OpenAccount {
     }
     public static func line(_ words: [String]) -> String { words.map(word).joined(separator: " ") }
 
-    static let sshOptions = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15", "-o", "ForwardAgent=no", "-o", "ClearAllForwardings=yes"]
+    static let sshOptions = SSHDefaults.keyExchange + ["-o", "BatchMode=yes", "-o", "ConnectTimeout=10", "-o", "ServerAliveInterval=15", "-o", "ForwardAgent=no", "-o", "ClearAllForwardings=yes"]
     /// For another Mac: ssh with one command, quoted again for the shell at the far end. Keys and host checks are the owner's own.
     public static func ssh(_ host: String, _ remote: String) -> [String] { ["/usr/bin/ssh", "-t"] + sshOptions + ["--", host, remote] }
 

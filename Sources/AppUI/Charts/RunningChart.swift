@@ -74,6 +74,8 @@ struct RunningChart: View {
     struct Mark { var x: Double, dot: AnyView }
     struct Under { var height: CGFloat, view: (CGFloat, Double?) -> AnyView }
     let cursor: ChartCursor
+    var zoom: ChartZoom?
+    private var viewport: TimeViewport { zoom?.viewport ?? TimeViewport() }
     @State private var pointed: String?
 
     /// Fewer than three readings, or under a tenth of the period: the figure alone says it.
@@ -141,14 +143,14 @@ struct RunningChart: View {
                         ReplayPlot(cursor: cursor, heads: { lines.map { .init(runs: [unit($0, top)], colour: $0.colour) } }, label: time) { ZStack {
                         if mains.count == 1, let l = mains.first { SmoothLine(unit(l, top), isArea: true).fill(LinearGradient(colors: [l.colour.opacity(0.2), l.colour.opacity(0.02)], startPoint: .top, endPoint: .bottom)).opacity(dim(l)) }
                         ForEach(lines.reversed()) { l in stroke(l, top).opacity(dim(l)) }
-                        }.modifier(Uncovered(o: o)) }
+                        }.modifier(Uncovered(o: o)).modifier(ClipZoom(enabled: viewport.isZoomed)) }
                         if !o.isThere, !isReplay { Riding(o: o, heads: lines.reversed().map { .init(runs: [unit($0, top)], colour: $0.colour) }).transition(.identity) }
-                        if let mark { Rectangle().fill(ChartInk.aim.opacity(0.5)).frame(width: 1).frame(maxWidth: .infinity, alignment: .leading).offset(x: mark * w - 0.5) }
+                        if let mark, (0...1).contains(viewport.position(mark)) { Rectangle().fill(ChartInk.aim.opacity(0.5)).frame(width: 1).frame(maxWidth: .infinity, alignment: .leading).offset(x: viewport.position(mark) * w - 0.5) }
                         if !isReplay, let l = mains.first ?? lines.first, !marks.isEmpty { let p = unit(l, top); ForEach(Array(marks.enumerated()), id: \.offset) { _, m in m.dot.position(x: m.x * w, y: (1 - Mono.value(p, Mono.tangents(p), at: min(m.x, p.last?.x ?? 0))) * h).opacity(dim(l)).isReached(o, at: m.x) }.allowsHitTesting(false) }
                         if !isReplay, mark != nil || marks.isEmpty { dots(mark, top, CGSize(width: w, height: h)).takesOver(o) }
                     }
                     .frame(width: w, height: h)
-                    .modifier(ChartInput(cursor: cursor, stops: stops, marks: ticks.map(\.x), question: question, finding: finding, say: { x in ([time(x)] + lines.map { "\($0.name) \(words($0, x))" }).joined(separator: ", ") }, sayRange: nil, track: track)).zIndex(1)
+                    .modifier(ChartInput(cursor: cursor, stops: stops, marks: ticks.map { viewport.time($0.x) }, question: question, finding: finding, say: { x in ([time(x)] + lines.map { "\($0.name) \(words($0, x))" }).joined(separator: ", ") }, sayRange: nil, track: track, zoom: zoom)).zIndex(1)
                     if let u = under { u.view(w, at).frame(width: w, height: u.height, alignment: .topLeading).padding(.top, 2) }
                     axis(w)
                 }
@@ -158,7 +160,16 @@ struct RunningChart: View {
         }
         .moves(value: lines)
     }
-    private func unit(_ l: RunningLine, _ top: Double) -> [UnitPoint2] { l.drawn.map { .init(x: $0.x, y: $0.y / top) } }
+    private struct ClipZoom: ViewModifier {
+        let enabled: Bool
+        func body(content: Content) -> some View {
+            if enabled { content.clipped() } else { content }
+        }
+    }
+    private func unit(_ l: RunningLine, _ top: Double) -> [UnitPoint2] {
+        let view = viewport
+        return l.drawn.map { .init(x: view.position($0.x), y: $0.y / top) }
+    }
     /// Both parts are cut from the one line, so they meet exactly where the day begins.
     @ViewBuilder private func stroke(_ l: RunningLine, _ top: Double) -> some View {
         let shape = SmoothLine(unit(l, top)), width = l.role == .compare ? 1.5 : mains.count == 1 ? 2.25 : 2
@@ -180,7 +191,7 @@ struct RunningChart: View {
         // What is only there to compare with has a smaller dot, but one that is seen like all others.
         let rings = EndDot.rings(spots.map { $0.map { CGFloat(1 - $0.y / top) * z.height } })
         return ForEach(EndDot.order(rings).map { (k: $0, l: lines[$0]) }, id: \.l.id) { k, l in
-            if let p = spots[k] { EndDot(colour: l.colour, ring: rings[k], size: l.role == .compare ? 7 : 8).position(x: p.x * z.width, y: (1 - p.y / top) * z.height).opacity(dim(l)) }
+            if let p = spots[k], (0...1).contains(viewport.position(p.x)) { EndDot(colour: l.colour, ring: rings[k], size: l.role == .compare ? 7 : 8).position(x: viewport.position(p.x) * z.width, y: (1 - p.y / top) * z.height).opacity(dim(l)) }
         }.frame(width: z.width, height: z.height).allowsHitTesting(false)
     }
     /// As many of the dates as stand clear of each other: all, or every second, third … of them back from the last. So they stay evenly spaced.

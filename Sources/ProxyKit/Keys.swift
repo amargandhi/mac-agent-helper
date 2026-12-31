@@ -4,7 +4,10 @@ import LocalAuthentication
 import Security
 
 /// What a person's VPN file holds. Kept in the Keychain and read only to start the engine.
-struct WireGuardFile: Codable, Sendable, Equatable {
+struct WireGuardFile: Codable, Sendable, Equatable, CustomStringConvertible {
+    // Never let interpolation include the credentials.
+    var description: String { "WireGuardFile" }
+    var presharedKey: String?
     var privateKey: String, publicKey: String, addresses: [String], dns: [String], server: String, port: UInt16, mtu: Int?, keepAlive: Int?
 
     /// One of each family at most, without prefix lengths.
@@ -19,11 +22,11 @@ struct WireGuardFile: Codable, Sendable, Equatable {
         return .init(provider: parts.compactMap { brands[String($0)] }.first ?? "WireGuard", code: code.flatMap { c in Locale.Region.isoRegions.contains { $0.identifier == c } ? c : nil })
     }
 
-    /// Refuses anything it does not know, such as commands to run, or a pre-shared key, which the engine cannot use.
+    /// Refuses anything it does not know, such as commands to run.
     init(_ data: Data) throws {
         guard let text = String(data: data, encoding: .utf8) else { throw ProxyError.invalidFile }
         var section = "", f: [String: String] = [:]
-        let allowed = ["[Interface]": ["PrivateKey", "Address", "DNS", "MTU", "ListenPort"], "[Peer]": ["Endpoint", "PublicKey", "AllowedIPs", "PersistentKeepalive"]]
+        let allowed = ["[Interface]": ["PrivateKey", "Address", "DNS", "MTU", "ListenPort"], "[Peer]": ["Endpoint", "PublicKey", "PresharedKey", "AllowedIPs", "PersistentKeepalive"]]
         for raw in text.components(separatedBy: .newlines) {
             let line = raw.prefix { $0 != "#" }.trimmingCharacters(in: .whitespaces); if line.isEmpty { continue }
             if line == "[Interface]" && section.isEmpty || line == "[Peer]" && section == "[Interface]" { section = line; continue }
@@ -45,6 +48,7 @@ struct WireGuardFile: Codable, Sendable, Equatable {
         // Everything goes to one server, so a file that only covers part of the internet would not do what it says.
         guard list("AllowedIPs").contains("0.0.0.0/0") else { throw ProxyError.invalidFile }
         let at = try Destination(authority: e)
+        presharedKey = try key("PresharedKey")
         privateKey = mine; publicKey = theirs; addresses = list("Address"); dns = list("DNS"); server = at.host; port = at.port
         // The names are asked at one of these, through the tunnel, from an address of the same kind. The engine would refuse the file otherwise.
         mtu = try number("MTU", 1280...1500); keepAlive = try number("PersistentKeepalive", 0...65535); _ = try number("ListenPort", 0...65535)
@@ -112,13 +116,22 @@ struct Keychain: KeyKeeping, @unchecked Sendable {
 
 struct Keys: Sendable {
     let keeper: any KeyKeeping
+    static let most = 65536
+    static let unopened = Failure(.usage, "That file could not be opened. Nothing was added.", fix: "Choose the .conf file from your VPN provider.")
+    /// macOS would not let the helper open it: the person's choice in the app's Open window is the app's, not the helper's. The command line meets this; the app sends the bytes.
+    static let notAllowed = Failure(.notMet, "macOS did not let the helper open the VPN file. Nothing was added.", fix: "Allow it in System Settings, Privacy & Security, Files & Folders.")
     /// Reads the file once. The original is not moved, copied or changed.
     func add(_ source: URL) throws -> String {
         let data: Data
-        do { data = try PrivateFile.read(source, requirePrivate: false, limit: 65536) } catch { throw Failure(.usage, "That file could not be opened. Nothing was added.", fix: "Choose the .conf file from your VPN provider.") }
+        do { data = try PrivateFile.read(source, requirePrivate: false, limit: Self.most) } catch ProxyError.notAllowed { throw Self.notAllowed } catch { throw Self.unopened }
+        return try add(data, kind: source.pathExtension)
+    }
+    /// The bytes of a file the app read after the person chose it there. `kind`: the extension of its name, which tells a WireGuard file from a login.
+    func add(_ data: Data, kind: String) throws -> String {
+        guard !data.isEmpty, data.count <= Self.most else { throw Self.unopened }
         let name: String, value: Data
         if let w = try? WireGuardFile(data) { name = "wireguard-"; value = try JSONEncoder().encode(w) }
-        else if source.pathExtension.lowercased() != "conf", let l = try? Login(file: data) { name = "login-"; value = try JSONEncoder().encode(l) }
+        else if kind.lowercased() != "conf", let l = try? Login(file: data) { name = "login-"; value = try JSONEncoder().encode(l) }
         else { let (m, f) = Self.why(data); throw Failure(.usage, m + " Nothing was added.", fix: f) }
         let full = name + UUID().uuidString.prefix(8).lowercased(); try keeper.save(value, as: full); return full
     }
@@ -130,7 +143,6 @@ struct Keys: Sendable {
         guard low.contains("[interface]"), low.contains("[peer]") else { return ("That is not a WireGuard file.", fresh) }
         // A provider can only put the key in once, right after it was made.
         guard let k = has("privatekey"), Data(base64Encoded: k)?.count == 32 else { return ("The file has no key in it.", "Make a new key pair at your VPN provider, then download the file again.") }
-        if has("presharedkey") != nil { return ("The file needs a second, shared key, which this app cannot use.", "Download one without a pre-shared key.") }
         if has("allowedips").map({ !$0.contains("0.0.0.0/0") }) ?? true { return ("The file covers only part of the internet.", fresh) }
         return ("That is not a VPN file this app can use.", fresh)
     }

@@ -67,10 +67,24 @@ enum SetupWord {
     static func spokenOne(_ macs: String, _ place: String) -> String { say("Setup.spoken.one", macs, place) }
     static func spokenSingle(_ mac: String, _ place: String) -> String { say("Setup.spoken.single", mac, place) }
     static func folder(_ m: String) -> String { say("Setup.place.folder", mac(m)) }
+    /// A folder on a drive: the drive, then the folder.
+    static func inFolder(_ drive: String, _ folder: String) -> String { say("Setup.place.inFolder", drive, folder) }
+    /// A place on a drive by its name, and a folder chosen on it as the drive and that folder. nil: on this Mac's own disk.
+    static func name(_ s: Spot) -> String? { s.title.map { t in s.folder.map { inFolder(t, $0) } ?? t } }
+    // Leaving the first set-up before Finish, and its first reading taking long
+    static let leftEarlyTitle = say("Setup.leftEarly.title"), leftEarlyBody = say("Setup.leftEarly.body"), waitingHelper = say("Setup.waitingHelper")
     /// The same inside a sentence, where English begins it small.
     static func folderInside(_ m: String) -> String { let t = folder(m); return t.hasPrefix("A ") ? "a" + t.dropFirst() : t }
     static let macsHow = say("Setup.macs.how")
-    static func smallOf(_ room: Int64, _ need: Int64) -> String { say("Setup.place.smallOf", Figures.bytes(room), Figures.bytes(need)) }
+    static func smallOf(_ free: Int64, _ need: Int64, floor: Int64 = 0) -> String {
+        let free = Figures.bytes(free), need = Figures.bytes(need)
+        if floor > 0 {
+            let minimum = Figures.bytes(floor)
+            return Language.current.text("Setup.place.smallWithMinimum", [free, minimum, need])
+                ?? SettingsWords.join(say("Setup.place.smallOf", free, need), say("Settings.noRoom", minimum))
+        }
+        return say("Setup.place.smallOf", free, need)
+    }
     /// For VoiceOver: whose place this menu changes.
     static func pick(_ m: String) -> String { say("Setup.places.pick", mac(m)) }
     static func only(_ m: String) -> String { say("Setup.place.only", mac(m)) }

@@ -6,16 +6,17 @@ MacAgentHelper vpn show    what is set up, which apps are covered and what each 
 MacAgentHelper vpn check    connects now, and says which address and country each provider saw
 MacAgentHelper vpn on|off
 MacAgentHelper vpn apps [--all]    every app found on this Mac, and the websites: through the VPN, yes or no
-MacAgentHelper vpn app ID yes|no    one app, such as claude, claude-app, codex or com.google.Chrome
+MacAgentHelper vpn provider NAME yes|no  Turn the VPN on or off for a provider (anthropic, openai, google, or claude, codex, gemini, chatgpt, antigravity).
+MacAgentHelper vpn app ID yes|no    one app, such as claude, claude-app, codex, t3 or com.google.Chrome. Only its traffic to the chosen providers and websites goes through
 MacAgentHelper vpn site NAME yes|no    one website, such as claude.ai, in browsers. Everything else goes direct
-MacAgentHelper vpn only claude    Claude Code, the Claude app and Claude’s websites, and nothing else
+MacAgentHelper vpn only claude    Claude Code, the Claude app, Anthropic and Claude’s websites, and nothing else
 MacAgentHelper vpn test    looks which way each chosen app and website leaves, and from which country
 MacAgentHelper vpn configure --apps \(VPNApp.routable.map(\.rawValue).joined(separator: ","))    or --vendors \(VPNVendor.allCases.map(\.rawValue).joined(separator: ",")) (choosing one clears the other)
   --kind wireguard|socks5|http|ssh|none  --endpoint HOST:PORT|MAC  --title TEXT  --secret-file NAME  --domains SITE,SITE
 MacAgentHelper vpn run APP [--if-on] [-- ARGUMENTS]    starts the app so that its traffic goes through the VPN. Changes no settings
   --if-on also starts it when the VPN is off. For an alias: alias claude='MacAgentHelper vpn run claude --if-on --'
 MacAgentHelper vpn env APP    the same variables, to put in front of a command you start yourself
-Add --on MAC, --on MAC,MAC or --all to show, check, on, off, app, site, only, test and configure. Every yes and no is listed with who did it: MacAgentHelper setup activity
+Add --on MAC, --on MAC,MAC or --all to show, check, on, off, provider, app, site, only, test and configure. Every yes and no is listed with who did it: MacAgentHelper setup activity
 \(VPNReport.covers) \(VPNReport.asks)
 Only a person can add the VPN file, or choose what happens when the VPN drops: the main window → VPN.\(VPNFileKind.why.map { "\nKind wireguard: \($0)" } ?? "")
 """
@@ -32,12 +33,12 @@ extension Options {
     }
     mutating func vpnArguments(_ a: inout Arguments) throws {
         // The short ways to one yes or no.
-        if let w = peek, ["app", "site", "only"].contains(w) {
-            _ = pop(); guard let name = pop() else { throw usage("Name \(w == "site" ? "a website" : "an app").", "MacAgentHelper vpn --help") }
+        if let w = peek, ["app", "site", "provider", "only"].contains(w) {
+            _ = pop(); guard let name = pop() else { throw usage("Name \(w == "site" ? "a website" : w == "provider" ? "a provider" : "an app").", "MacAgentHelper vpn --help") }
             a["action"] = "choose"; if try flag("all") { a["on"] = "all" }; a["timeout_s"] = 30
             if w == "only" { guard name == "claude" else { throw usage("Use: MacAgentHelper vpn only claude", "MacAgentHelper vpn --help") }; a["only"] = "claude"; return }
             guard let word = pop()?.lowercased(), let yes = ["yes": true, "on": true, "true": true, "no": false, "off": false, "false": false][word] else { throw usage("End with yes or no.", "MacAgentHelper vpn \(w) \(name) yes") }
-            a[w == "app" ? "apps" : "sites"] = .object([name: .bool(yes)]); return
+            a[w == "app" ? "apps" : w == "provider" ? "providers" : "sites"] = .object([name: .bool(yes)]); return
         }
         let action = try choice("action", ["check", "status", "on", "off", "configure", "test", "apps", "allow", "restore"])
         a["action"] = .string(action)
@@ -84,7 +85,7 @@ private func validEndpoint(_ s: String) -> Bool {
     return !host.contains(":") || host.hasPrefix("[") && host.hasSuffix("]")
 }
 func validateVPN(_ a: Arguments) throws {
-    let allowed: Set<String> = ["action", "kind", "title", "endpoint", "secret_file", "domains", "by", "apps", "vendors", "sites", "only", "all", "block_if_down", "on", "owner", "require_live", "request_id", "timeout_s", "attempt", "holder"]
+    let allowed: Set<String> = ["action", "kind", "title", "endpoint", "secret_file", "domains", "by", "apps", "vendors", "sites", "providers", "only", "all", "block_if_down", "on", "owner", "require_live", "request_id", "timeout_s", "attempt", "holder"]
     guard Set(a.keys).isSubset(of: allowed),
           a["secret_file"].map({ $0.string.map(safeID) == true && $0 != "." && $0 != ".." }) ?? true,
           a["endpoint"].map({ $0.string.map(validEndpoint) == true }) ?? true else {

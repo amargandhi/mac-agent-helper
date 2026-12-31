@@ -29,6 +29,8 @@ private struct AgentChose: View {
 struct SetupMacs: View {
     let guide: SetupGuide
     @Environment(SettingsStore.self) private var store
+    /// While the first reading is awaited. After half a minute it says it still waits, above the link that reads again.
+    static func reading(isWaitingLong: Bool) -> String { isWaitingLong ? SetupWord.waitingHelper : SettingsWords.checkingHelper }
     var body: some View {
         let cards = store.links?.macs ?? [], noCard: (PeerSpec) -> Bool = { !SetupGuide.hasCard($0, cards) }      // a Mac with an iCloud card shows once, as its card
         let listed = store.peers.filter { p in noCard(p) && !guide.known.contains { $0.id == p.id } }, isAlone = guide.known.isEmpty && listed.isEmpty, looks = store.running.contains("discover")
@@ -44,7 +46,9 @@ struct SetupMacs: View {
             SetupMacActions(guide: guide).disabled(!ready || looks)
             SetupNote(LinkWords.findOnNetwork)
             if !ready, !store.isDown, store.configProblem == nil, store.reportProblem == nil {
-                SetupNote(SettingsWords.checkingHelper, isBusy: true)
+                SetupNote(Self.reading(isWaitingLong: guide.isWaitingLong), isBusy: true)
+                // Half a minute and still no answer: the page says it waits, and the reading can be asked for now.
+                if guide.isWaitingLong { Button(SettingsWords.reloadChoices) { Task { await guide.load(store) } }.buttonStyle(.link) }
             }
             if let f = store.problems["discover"] { SetupNote(Beside.sentences([f.message, f.fix]), level: .fast) }
             AgentChose(step: .macs, guide: guide)

@@ -39,7 +39,9 @@ private actor StandAwake: PowerService, AwakeService {
 /// A VPN that is only its settings. Nothing is ever connected.
 private actor StandVPN: ProxyService {
     static let secrets = ["surfshark-uk-0451.conf", "cEtRiVaTeKeYoFaMaDeUpFiLe=", "203.0.113.77", "vpn-login-name"]
-    var c = ProxyConfig(), key = StandVPN.secrets[1]; let installed: Set<String>
+    var c = ProxyConfig(), key = StandVPN.secrets[1], isOlder = false; let installed: Set<String>
+    /// As 1.0.0: no choice of providers.
+    func older() { isOlder = true }
     init(file: Bool, installed: Set<String>) { self.installed = installed; if file { c.kind = "wireguard"; c.secretFile = Self.secrets[0]; c.title = "Surfshark"; c.fileFrom = "GB" }; c.by = "chosen"; c.through = ["claude"]; c.web = ["claude.ai"] }
     func status(check: Bool) async -> ProxyStatus {
         let bare = c.kind == "none"; var s = ProxyStatus(state: bare ? .notConfigured : c.enabled ? .on : .off, provider: bare ? nil : c.title, domains: c.web ?? [], exitIP: c.enabled ? Self.secrets[2] : nil, checkedAt: nil, blockIfDown: c.blockIfDown, covers: [], message: "")
@@ -54,7 +56,7 @@ private actor StandVPN: ProxyService {
     }
     func importSecret(from f: URL) async throws -> String { Self.secrets[0] }
     func set(on: Bool) async throws -> ProxyStatus { guard !on || c.kind != "none" else { throw Failure(.notMet, "Choose how this Mac reaches the VPN. Nothing was changed.") }; c.enabled = on; return await status(check: false) }
-    func choices(all: Bool) async -> VPNChoices { let t = Set(c.through ?? []); return VPNChoices(active: true, apps: installed.sorted().map { .init(id: $0, title: $0, kind: .agent, through: t.contains($0), start: "app", path: "/Applications/\($0).app") }, sites: (c.web ?? []).map { .init($0, through: true) }, setting: .off, more: 0) }
+    func choices(all: Bool) async -> VPNChoices { let t = Set(c.through ?? []); var v = VPNChoices(active: true, apps: installed.sorted().map { .init(id: $0, title: $0, kind: .agent, through: t.contains($0), start: "app", path: "/Applications/\($0).app") }, sites: (c.web ?? []).map { .init($0, through: true) }, setting: .off, more: 0); if !isOlder { v.providers = VPNVendor.allCases.map { .init($0, through: c.chosenProviders.contains($0)) } }; return v }
 }
 /// Every word that went from one Mac to another, in both directions.
 private final class Wire2: @unchecked Sendable { private let lock = NSLock(); private var all: [(to: String, verb: String, text: String)] = []
@@ -247,6 +249,14 @@ private extension FleetOutcome { var results: [String: FleetResult] { Dictionary
         #expect(s["vpn.server"]?.macs.map(\.mac) == ["air"]); let way = try await t.press("vpn.server", "mini"); #expect(way.results == ["pro": .keepsFile, "mini": .itself, "air": .done], "\(way.macs)")
         #expect(await t["air"].vpn.c.endpoint == "mini"); #expect(await t["pro"].vpn.c.secretFile == StandVPN.secrets[0]); #expect(way.settings?["vpn.server"]?.value == "mini"); #expect(way.settings?.macs.allSatisfy { $0.need == nil } == true)
         #expect(try await t.press("vpn.on", false).settings?["vpn.on"]?.value == false)
+    }
+    /// By destination on every Mac at once. A Mac from before 1.0.1 has no such choice, so it is not shown for it.
+    @Test func providersOnAll() async throws {
+        let t = try await Three(); defer { t.done() }; for id in ["mini", "air"] { await t.level(.tasks, on: id) }; await t["air"].vpn.older(); await t["air"].server.hub.refreshProxy(); await t.round()
+        let s = try await t.settings("vpn"), a = s["vpn.provider/anthropic"], gv = s["vpn.provider/google"]
+        #expect(a?.macs.map(\.mac) == ["pro", "mini"], "\(String(describing: a?.macs.map(\.mac)))"); #expect(a?.value == true, "\(String(describing: a))"); #expect(gv?.value == false, "\(String(describing: gv))")
+        let g = try await t.press("vpn.provider/google", true); #expect(g.results["pro"] == .done && g.results["mini"] == .done && g.settings?["vpn.provider/google"]?.value == true, "\(g.macs)")
+        let mini = await t["mini"].vpn.c; #expect(mini.providers == ["anthropic", "google"] && mini.through == ["claude"])
     }
     /// Neither a key, a sign-in, a file, its name nor an address of the VPN is in anything one Mac says to another about a change, or in what is kept of it.
     @Test func noSecretOfTheVPNLeavesAMac() async throws {

@@ -444,6 +444,22 @@ struct RecordsTests {
         #expect(try await h.count("history_fts WHERE history_fts MATCH 'marmalade'") == live)
     }
 
+    /// Chats cleared by a helper that still made the table of ratings come back: an empty table is left out, rows are put back.
+    @Test(arguments: [0, 1]) func chatsSavedWithTheOldTableOfRatingsComeBack(_ rated: Int) async throws {
+        let h = try await RecordHome(), item = try await h.clear(.chats)
+        #expect(try await h.count("sqlite_master WHERE name='history_verdicts'") == 0)
+        try await h.db.run("ATTACH DATABASE ? AS earlier", [.text(h.archive(item.id).path)])
+        try await h.db.run("CREATE TABLE earlier.history_verdicts(run TEXT PRIMARY KEY,value TEXT,relay TEXT)")
+        if rated == 1 { try await h.db.run("INSERT INTO earlier.history_verdicts VALUES('s','accepted',NULL)") }
+        try await h.db.run("INSERT INTO earlier.inventory VALUES('history_verdicts',?)", [.int(Int64(rated))])
+        try await h.db.run("DETACH DATABASE earlier")
+        try await h.db.run("UPDATE records_cleared SET rows=rows+? WHERE id=?", [.int(Int64(rated)), .text(item.id)])
+        try await h.store.restore(item.id)
+        try await h.check()
+        #expect(try await h.count("sqlite_master WHERE name='history_verdicts'") == Int64(rated))
+        if rated == 1 { #expect(try await h.db.run("SELECT value FROM history_verdicts WHERE run='s'").first?["value"]?.string == "accepted") }
+    }
+
     @Test func comingBackAfterAnOlderHelperRestoredClearedChats() async throws {
         let h = try await RecordHome(), item = try await h.clear(.chats)
         // A bracket following a label can be the start of a block. With no

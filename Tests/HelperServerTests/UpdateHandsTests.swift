@@ -52,6 +52,39 @@ struct UpdateHandsTests {
         #expect(throws: UpdateTrouble(.signature)) { try RealUpdateHands.checkDownload(f.zip, i, s) }
     }
 
+    @Test func bothKeysMustVerifyTheSameZipBeforeExtraction() async throws {
+        let f = Files(); defer { f.remove() }
+        try f.bundle(); try await f.pack()
+        let zip = try Data(contentsOf: f.zip)
+        let ed = Curve25519.Signing.PrivateKey(), pq = try MLDSA65.PrivateKey()
+        let info = ["SUFeedURL": "https://example.invalid/feed", "SUPublicEDKey": ed.publicKey.rawRepresentation.base64EncodedString(),
+                    "AgentHelperMLDSA65PublicKey": pq.publicKey.rawRepresentation.base64EncodedString()]
+        let pinned = try #require(UpdateSource(info))
+        var good = item
+        good.length = Int64(zip.count)
+        good.signature = try ed.signature(for: zip).base64EncodedString()
+        good.mlDSA65Signature = try pq.signature(for: zip).base64EncodedString()
+        try RealUpdateHands.checkDownload(f.zip, good, pinned)
+        var bad = good
+        bad.signature = try Curve25519.Signing.PrivateKey().signature(for: zip).base64EncodedString()
+        #expect(throws: UpdateTrouble(.signature)) { try RealUpdateHands.checkDownload(f.zip, bad, pinned) }
+        bad = good
+        let other = try MLDSA65.PrivateKey().signature(for: zip).base64EncodedString()
+        let different = try pq.signature(for: zip + Data([0])).base64EncodedString()
+        for wrong: String? in [nil, "", "%", "AA==", other, different] {
+            bad.mlDSA65Signature = wrong
+            #expect(!Updates.same(good, bad))
+            #expect(throws: UpdateTrouble(.signature)) { try RealUpdateHands.checkDownload(f.zip, bad, pinned) }
+        }
+        // The previous version's persisted ready state is not proof of a dual check.
+        let old = Updates(base: f.base, info: info.filter { $0.key != "AgentHelperMLDSA65PublicKey" })
+        let saved = good
+        try await old.change { $0.ready = saved }
+        let next = Updates(base: f.base, info: info)
+        let state = await next.state
+        #expect(state.ready == nil)
+    }
+
     @Test func extractionKeepsSparkleLinksButRefusesAnEscapeOrAnIncompleteZip() async throws {
         let f = Files(), hands = RealUpdateHands(); defer { f.remove() }
         try f.bundle()

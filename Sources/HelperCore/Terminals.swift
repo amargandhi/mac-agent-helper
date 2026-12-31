@@ -1,6 +1,8 @@
+import AppKit
 import CoreServices
 import Foundation
 import Synchronization
+import UniformTypeIdentifiers
 
 public struct TerminalApp: Codable, Sendable, Hashable, Identifiable {
     public var id: String            // bundle id
@@ -25,9 +27,38 @@ public enum Terminals {
         } }
         return out.values.sorted { ($0.days, $0.id == "com.apple.Terminal" ? 1 : 0, $1.title) > ($1.days, $1.id == "com.apple.Terminal" ? 1 : 0, $0.title) }
     }
-    /// The same, looked up at most once a minute.
+    /// Keep the app named in the menu and the one we open in the same order.
+    /// Look up only installed terminals, at most once a minute, off the main thread.
     public static func found() -> [TerminalApp] {
-        kept.withLock { k in if let k, Date().timeIntervalSince(k.at) < 60 { return k.all }; let all = installed(); k = (Date(), all); return all }
+        kept.withLock { k in
+            if let k, Date().timeIntervalSince(k.at) < 60 { return k.all }
+            let all = installed()
+            let handlers = [UTType(filenameExtension: "command"), .shellScript].compactMap { type -> String? in
+                guard let type, let url = NSWorkspace.shared.urlForApplication(toOpen: type) else { return nil }
+                return Bundle(url: url)?.bundleIdentifier
+            }
+            var running: [String: Date] = [:]
+            for app in all {
+                running[app.id] = NSRunningApplication.runningApplications(withBundleIdentifier: app.id)
+                    .filter { !$0.isTerminated }.map { $0.launchDate ?? .distantFuture }.min()
+            }
+            let ordered = preferred(all, handlers: handlers, runningSince: running)
+            k = (Date(), ordered)
+            return ordered
+        }
+    }
+
+    /// Terminal is macOS's built-in handler for .command even on Macs where
+    /// it is never used. Only a different terminal signals a preference here.
+    static func preferred(_ all: [TerminalApp], handlers: [String], runningSince: [String: Date]) -> [TerminalApp] {
+        let handler = handlers.first { id in id != "com.apple.Terminal" && all.contains { $0.id == id } }
+        // Stable order retains Spotlight days for ties and when nothing is running.
+        return all.sorted { a, b in
+            if let handler, a.id != b.id, a.id == handler || b.id == handler { return a.id == handler }
+            guard let start = runningSince[a.id] else { return false }
+            guard let other = runningSince[b.id] else { return true }
+            return start < other
+        }
     }
     private static let kept = Mutex<(at: Date, all: [TerminalApp])?>(nil)
     static func runsScripts(_ i: [String: Any]) -> Bool {
@@ -40,9 +71,9 @@ public enum Terminals {
         guard let m = MDItemCreate(nil, path as CFString), let d = MDItemCopyAttribute(m, "kMDItemUsedDates" as CFString) as? [Date] else { return 0 }
         let from = Date().addingTimeInterval(-60 * 86400); return d.filter { $0 > from }.count
     }
-    /// The owner's choice if it is still here, else the one used most, else Terminal.
+    /// A manual choice always wins over automatic ordering.
     public static func pick(_ choice: String?, from all: [TerminalApp]) -> TerminalApp? {
-        all.first { $0.word == choice } ?? all.first { $0.days > 0 } ?? all.first { $0.id == "com.apple.Terminal" } ?? all.first
+        all.first { $0.word == choice } ?? all.first
     }
 
     /// What to give /usr/bin/open.

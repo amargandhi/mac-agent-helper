@@ -330,7 +330,7 @@ import HelperCore
         var going = full.progress; going?.left = left.filter { $0.who == "person" }
         let mine = try await r.hub.setupStore.history(limit: 10, agentsSince: Date().addingTimeInterval(-7 * 86400))
         var expected = SetupGlance(access: full.access.rawValue, chosen: main.count - main.filter { full.by($0) == nil }.count, total: main.count, left: left, progress: going, agentChanges: mine, asked: full.asked.flatMap { $0.isOpen ? $0 : nil })
-        expected.chats = full.chats[full.mac]
+        expected.chats = full.chats[full.mac]; expected.done = full.config.setupDone
         #expect(glance == expected)
 
         // Repeated refreshSetup with no changes must not invalidate snapshot revision marks.

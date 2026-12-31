@@ -4,9 +4,25 @@ import struct SwiftUI.Text
 
 /// The first set-up: the other Macs, where the chats go, what agents may do, and two switches. One picture goes on over all pages and only the words change.
 /// Nothing is saved until the last button, and leaving loses nothing.
+/// How the set-up window went. Only `saved` and `arrived` are the end of a set-up, and only they fly to the menu bar.
+public enum SetupExit: Sendable, Equatable {
+    /// Closed with nothing saved now: the answers stay kept for next time.
+    case left
+    /// Everything is saved. The window flies to the menu bar from where it was.
+    case saved
+    /// Saved, and he is in the menu bar already, at the end of the film.
+    case arrived
+}
+/// The window's close button asks the set-up first, as Escape does.
+@MainActor public final class SetupDoor {
+    public init() {}
+    var leave: (() -> Bool)?
+    /// False: the set-up stays, and says what closing now would leave unsaved.
+    public func mayClose() -> Bool { leave?() ?? true }
+}
 struct SetupRoot: View {
-    /// true: he is in the menu bar already, at the end of the film.
-    let close: (Bool) -> Void
+    let close: (SetupExit) -> Void
+    var door: SetupDoor?
     @State private var store: SettingsStore
     @State private var guide: SetupGuide
     /// Everything is saved: the last film plays, and the window goes.
@@ -14,8 +30,8 @@ struct SetupRoot: View {
     /// The film has come to its end.
     @State private var isThere = false
     @State private var need: CGFloat = 0
-    init(model: AppModel, close: @escaping (Bool) -> Void) { self.init(store: SettingsStore(model: model), guide: SetupGuide(), close: close) }
-    init(store: SettingsStore, guide: SetupGuide, isEnding: Bool = false, isThere: Bool = false, close: @escaping (Bool) -> Void = { _ in }) { _store = State(initialValue: store); _guide = State(initialValue: guide); _isEnding = State(initialValue: isEnding); _isThere = State(initialValue: isThere); self.close = close }
+    init(model: AppModel, door: SetupDoor? = nil, close: @escaping (SetupExit) -> Void) { self.init(store: SettingsStore(model: model), guide: SetupGuide(), close: close); self.door = door }
+    init(store: SettingsStore, guide: SetupGuide, isEnding: Bool = false, isThere: Bool = false, close: @escaping (SetupExit) -> Void = { _ in }) { _store = State(initialValue: store); _guide = State(initialValue: guide); _isEnding = State(initialValue: isEnding); _isThere = State(initialValue: isThere); self.close = close }
 
     var body: some View {
         let visit = guide.visit
@@ -32,7 +48,8 @@ struct SetupRoot: View {
             .frame(width: g.size.width, height: g.size.height, alignment: .top).environment(\.setupSize, g.size)
         }
         .ignoresSafeArea()
-        .frame(minWidth: AppRoots.setupLeast.width, minHeight: AppRoots.setupLeast.height - AppRoots.titleBar).environment(store).onExitCommand { close(isEnding) }
+        .frame(minWidth: AppRoots.setupLeast.width, minHeight: AppRoots.setupLeast.height - AppRoots.titleBar).environment(store).onExitCommand { leave() }
+        .onAppear { door?.leave = { [guide, $isEnding] in $isEnding.wrappedValue || guide.leave() } }
         .background { if !store.model.isPreview { SetupSight(guide: guide).allowsHitTesting(false).accessibilityHidden(true) } }
         .task(id: visit) {
             guard let visit, guide.visit == visit, !Task.isCancelled else { return }
@@ -49,7 +66,7 @@ struct SetupRoot: View {
                 Task { if guide.visit == visit { await guide.load(store) } }
             }
         }
-        .onChange(of: store.report?.waiting) { was, now in if guide.answered(was, now, store) { close(false) } }
+        .onChange(of: store.report?.waiting) { was, now in if guide.answered(was, now, store) { close(.saved) } }
         .onChange(of: store.newMacs) { guide.plan(store) }.onChange(of: store.me?.drives.count) { guide.plan(store); guide.lookForDrive(store) }
     }
     private func checkPermissions(activated: Bool) {
@@ -64,7 +81,7 @@ struct SetupRoot: View {
     private var shown: Shown { isEnding ? .end : guide.isHeld(store) ? .held : store.isDown && !guide.canGoOn ? .down : .page(guide.page) }
     @ViewBuilder private func page(_ p: Shown) -> some View {
         switch p {
-        case .held: SetupHeld { close(false) }
+        case .held: SetupHeld { close(.left) }
         case .down: SetupDown()
         case .end: SetupEnd(keeps: store.report.map(guide.draft.isKeeping) == true, isThere: isThere)
         case .page(let p):
@@ -76,7 +93,7 @@ struct SetupRoot: View {
             case .side(let s): SetupAside(guide: guide, side: s)
             case .agent: SetupAgent(guide: guide, finish: finish)
             case .far: SetupFar(guide: guide)
-            case .done: SetupUnfinished(guide: guide, finish: finish) { close(false) }
+            case .done: SetupUnfinished(guide: guide, finish: finish) { close(guide.isFinished ? .saved : .left) }
             }
         }
     }
@@ -86,14 +103,19 @@ struct SetupRoot: View {
             guard await guide.finish(store) else { return }
             AccessibilityNotification.Announcement(SettingsWords.setupSaved).post()
             // Opened again only to change something: no film for that.
-            if guide.isAgain { close(false) } else { Motion.run(Motion.turn) { isEnding = true } }
+            if guide.isAgain { close(.saved) } else { Motion.run(Motion.turn) { isEnding = true } }
         }
     }
     private func ended() {
         guard isEnding, !isThere else { return }
         isThere = true; AccessibilityNotification.Announcement(SetupSay.inTheBar).post()
         guard !store.model.isPreview else { return }
-        Task { try? await Task.sleep(for: .seconds(2.2)); close(true) }
+        Task { try? await Task.sleep(for: .seconds(2.2)); close(.arrived) }
+    }
+    /// Escape. Answers that only Finish saves are never left quietly: the done page says so first.
+    private func leave() {
+        if isEnding { return close(.arrived) }
+        if guide.leave() { close(guide.isFinished ? .saved : .left) }
     }
 }
 /// Macs with a card in iCloud Drive show by themselves, each with its state. Remote Login here comes first: without it the others cannot reach this Mac.
@@ -148,6 +170,8 @@ extension SetupGuide {
     }
 }
 extension AppRoots {
+    /// The first set-up no longer opens by itself at launch: it was done, or answers of it are kept.
+    public static func isFirstRunSettled(done: Bool) -> Bool { SetupGuide.isFirstRunSettled(done: done) }
     /// Notifications are wanted and macOS has not been asked, or says no.
     public static func isLeftToPerson(_ model: AppModel) async -> Bool {
         let s = SettingsStore(model: model); await s.loadReport(); await s.system.load(); return LeftToPerson.isNeeded(s)

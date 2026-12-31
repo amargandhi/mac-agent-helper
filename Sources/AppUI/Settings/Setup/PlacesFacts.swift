@@ -84,15 +84,17 @@ struct KeepMac: Identifiable, Equatable {
     }
     /// Nothing can be kept there: too little room, or nothing may be written. It is shown with why, and cannot be chosen.
     func isShut(_ s: Spot, need: Int64?) -> Bool { s.isSmall(for: need) || s.isReadOnly }
-    func title(_ s: Spot, on mac: String? = nil) -> String { s.title ?? SetupWord.folder(mac ?? myTitle) }
+    /// A drive by its name, a folder chosen on it as the drive and that folder, and this Mac's own disk as a folder on it.
+    func title(_ s: Spot, on mac: String? = nil) -> String { SetupWord.name(s) ?? SetupWord.folder(mac ?? myTitle) }
     func detail(_ s: Spot, need: Int64?) -> String? {
-        if s.isSmall(for: need) { return s.room.flatMap { r in need.map { SetupWord.smallOf(r, $0) } } ?? SetupWord.small }
+        if let free = s.free, let need, s.isSmall(for: need) { return SetupWord.smallOf(free, need, floor: s.floor) }
         return SettingsWords.join(s.free.map { SettingsWords.free($0) }, s.kind == .internal ? DriveWords.note("Same disk as your chats") : nil)
     }
     /// The drive all of them use, or would use.
     var drive: (title: String, symbol: String)? {
         let chosen = shape == .one ? spot : nil
-        return (chosen?.kind == .network ? chosen : Spot.all(r, mine).first { $0.kind == .network }).map { ($0.title ?? "NAS", $0.symbol) }
+        if let chosen, chosen.kind == .network { return (SetupWord.name(chosen) ?? "NAS", chosen.symbol) }
+        return Spot.all(r, mine).first { $0.kind == .network }.map { ($0.title ?? "NAS", $0.symbol) }
     }
     /// Every Mac with its place, this one first. For a way that is not chosen: what choosing it would do.
     func macs(_ s: KeepShape) -> [KeepMac] {
@@ -123,7 +125,7 @@ extension SetupGuide {
     func promise(_ s: SettingsStore, _ now: Date) -> String? {
         guard let r = s.report, !isAgain || draft.isChanged(.history) else { return nil }
         guard draft.isKeeping(r), let spot = spot(s) else { return SetupWord.finishNone }
-        let to = spot.title ?? SetupWord.folderInside(s.me?.title ?? r.title)
+        let to = SetupWord.name(spot) ?? SetupWord.folderInside(s.me?.title ?? r.title)
         return Self.nextSave(Int(draft.hours(r)), now).map { SetupWord.finishNow(to, When.inWords($0, now: now)) } ?? SetupWord.finishAsked(to)
     }
     /// The helper saves at the same times every day, counted from midnight.

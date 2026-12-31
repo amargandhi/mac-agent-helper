@@ -11,11 +11,13 @@ struct AgentMeter: Sendable {
         var memory: Int64?; var disk: Double?; var gpu: Double?
         var processes = 1; var mostly: String?
         var known = true                 // false: some CPU counters were unreadable, so a small figure says nothing
+        var unread = 0                   // programs below the agent whose counters are closed to us, such as top or sudo: left out of the figures, and said so
     }
     struct Look: Sendable {
         var at: Date; var awake: TimeInterval; var table: ProcessTable; var use: [Int32: ProcUse]; var gpu: PrivateGPU.Times?
         var listed: Date?                // just before macOS was asked for the table. The counters can come a second or more later on a busy Mac
         var ended: Set<Int32> = []       // in the table, but gone and cleared away before their counters were read
+        var unread: Set<Int32> = []      // still there, but macOS keeps their counters from us: another user's, or setuid like top and sudo
     }
     struct Result: Sendable { var trees: [Int32: Tree]; var leftBehind: [Orphan]; var others: [ProgramUse] }
     struct Orphan: Sendable { var proc: Proc; var tool: String; var project: String?; var ended: Date; var cpu: Double; var memory: Int64? }
@@ -86,9 +88,11 @@ struct AgentMeter: Sendable {
 
         // When a program ends, macOS adds everything it ever used to its parent. What had already been counted must not count again, so it is
         // taken off that parent: the nearest one above it that is still there.
-        var prior: [ProcKey: Double] = [:]
+        var prior: [ProcKey: Double] = [:], blind: Set<ProcKey> = []
         for k in Set(was.values.joined()) where !live(k) {
-            guard let p = before.use[k.pid], let to = before.table.ancestors(of: k.pid).lazy.compactMap({ before.table.byPID[$0]?.key }).first(where: live) else { continue }
+            guard let to = before.table.ancestors(of: k.pid).lazy.compactMap({ before.table.byPID[$0]?.key }).first(where: live) else { continue }
+            // One we could never read leaves its whole time with its parent at once. That one look is not known; the looks before and after are.
+            guard let p = before.use[k.pid] else { if before.unread.contains(k.pid) { blind.insert(to) }; continue }
             prior[to, default: 0] += p.cpu + p.ended
         }
         var out: [Int32: Tree] = [:]
@@ -97,7 +101,9 @@ struct AgentMeter: Sendable {
             // Short jobs such as compilers come and go between looks. When one ends, its time moves to its parent, so the sum still shows it.
             var sum = 0.0, bytes: Int64? = 0, disk: Double? = 0
             for k in m {
-                guard let n = now.use[k.pid] else { x.known = false; bytes = nil; disk = nil; continue }
+                if blind.contains(k) { x.known = false }
+                // A closed program below the agent hides only its own part. The agent itself closed hides everything.
+                guard let n = now.use[k.pid] else { if k != r && now.unread.contains(k.pid) { x.unread += 1 } else { x.known = false; bytes = nil; disk = nil }; continue }
                 bytes = bytes.map { $0 + n.memory }
                 guard let p = past(k) else { x.known = false; disk = nil; continue }
                 if n.cpu < p.cpu || n.ended < p.ended { x.known = false }

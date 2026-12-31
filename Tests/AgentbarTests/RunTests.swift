@@ -294,4 +294,12 @@ extension RunTests {
             #expect(throws: Failure.self) { try Command.parse(["limits", "--import-old"] + other, environment: [:]) }
         }
     }
+    @Test func importOldCopyGivesTheHelperAFullPath() throws {
+        let full = try Command.parse(["limits", "--import-old", "--from", "/Users/x/AgentHelper-backups/b/helper.sqlite"], environment: [:])
+        #expect(full.request.verb == "limit-import-old" && full.request.args["from"]?.string == "/Users/x/AgentHelper-backups/b/helper.sqlite")
+        let near = try Command.parse(["limits", "--import-old", "--from", "b/../b/helper.sqlite"], environment: [:])
+        #expect(near.request.args["from"]?.string == FileManager.default.currentDirectoryPath + "/b/helper.sqlite")
+        #expect(limitsHelp.contains("--from FILE"))
+        #expect(throws: Failure.self) { try Command.parse(["limits", "--import-old", "--from", ""], environment: [:]) }
+    }
 }

@@ -44,7 +44,7 @@ if [[ -n $host ]]; then
     if [[ -n $saved ]]; then args+=(--saved "$saved"); fi
     text="$(<packaging/service.sh)"$'\n'"$(<tools/check-mac.sh)"
     code=0
-    within 900 ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 -o ForwardAgent=no -o ClearAllForwardings=yes "$host" \
+    within 900 ssh -o 'KexAlgorithms=^mlkem768x25519-sha256,sntrup761x25519-sha512' -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 -o ForwardAgent=no -o ClearAllForwardings=yes "$host" \
         "/bin/zsh -fc ${(qq)text} check-mac ${(j: :)${(@qq)args}}" </dev/null || code=$?
     if (( code == 255 || code == 124 )); then warn 'FAIL  That Mac did not answer over SSH, so nothing is known about it. Check that it is awake.'; exit 1; fi
     exit $code

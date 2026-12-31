@@ -57,7 +57,7 @@ import HelperCore
     @Test func settingsGoToTheTrashWholeOrNotAtAll() throws {
         let fm = FileManager.default, f = fm.temporaryDirectory.appending(path: "ah-clear-\(UUID().uuidString)"), base = f.appending(path: "AgentHelper"), bin = f.appending(path: "bin"); defer { try? fm.removeItem(at: f) }
         let stays = ["AgentHistory/chat.jsonl", "history/x", "history-waiting/y", "replaced/rules.md", "secrets/z", "something else", "logs/notes.txt", "icons/mine.png", "previous.app/x", "updates/was.app/y", "updates/ready/z"],
-            goes = ["config.json", "helper.sqlite", "logs/helper.out.log", "icons/claude.png", "signals/icon.json", "updates/state.json", "updates/put-back"]
+            goes = ["config.json", "helper.sqlite", "logs/helper.out.log", "logs/helper.err.log.1", "icons/claude.png", "signals/icon.json", "updates/state.json", "updates/put-back"]
         for n in stays + goes { let u = base.appending(path: n); try fm.createDirectory(at: u.deletingLastPathComponent(), withIntermediateDirectories: true); try Data(n.utf8).write(to: u) }
         let gone = f.appending(path: ".agenthelper-done.abcdefgh/removed.app"), before = try fm.subpathsOfDirectory(atPath: base.path).sorted()
         func now() throws -> [String] { try fm.subpathsOfDirectory(atPath: base.path).sorted() }

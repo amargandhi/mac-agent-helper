@@ -1672,6 +1672,26 @@
     }
    }
   },
+  "Chart.earlier": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "前へ移動"
+     }
+    }
+   }
+  },
+  "Chart.later": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "次へ移動"
+     }
+    }
+   }
+  },
   "Chart.more.button.accounts": {
    "localizations": {
     "ja": {
@@ -1998,6 +2018,46 @@
      "stringUnit": {
       "state": "translated",
       "value": "%1$@の週：使用済み%2$@、未使用%3$@"
+     }
+    }
+   }
+  },
+  "Chart.resetZoom": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ズームをリセット"
+     }
+    }
+   }
+  },
+  "Chart.zoomHelp": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ピンチまたはOptionキーを押しながらスクロールでポインタ位置を中心にズーム、2本指の横スクロールで移動、ダブルクリックでリセットします。"
+     }
+    }
+   }
+  },
+  "Chart.zoomIn": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "拡大"
+     }
+    }
+   }
+  },
+  "Chart.zoomOut": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "縮小"
      }
     }
    }
@@ -12367,7 +12427,7 @@
     "ja": {
      "stringUnit": {
       "state": "translated",
-      "value": "メニューからアカウントを開くときに使うターミナルアプリです。「自動」では最もよく使うアプリを選びます。"
+      "value": "メニューからアカウントを開くときに使うターミナルアプリです。「自動」では、シェルスクリプト用に設定したアプリ、最も長く起動しているターミナル、最もよく使うアプリの順に選びます。"
      }
     }
    }
@@ -14919,7 +14979,37 @@
     "ja": {
      "stringUnit": {
       "state": "translated",
-      "value": "オンになっていないアプリは直接接続します。"
+      "value": "オンにしたアプリは、上でオンにしたサービスのみVPNを経由します。その他は直接接続します。"
+     }
+    }
+   }
+  },
+  "Field.vpn.vendor.anthropic": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Claude (Anthropic)"
+     }
+    }
+   }
+  },
+  "Field.vpn.vendor.google": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gemini, Antigravity (Google)"
+     }
+    }
+   }
+  },
+  "Field.vpn.vendor.openai": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Codex, ChatGPT (OpenAI)"
      }
     }
    }
@@ -14929,7 +15019,7 @@
     "ja": {
      "stringUnit": {
       "state": "translated",
-      "value": "プロバイダ"
+      "value": "AIサービス"
      }
     }
    }
@@ -14939,7 +15029,7 @@
     "ja": {
      "stringUnit": {
       "state": "translated",
-      "value": "VPN付きで起動したアプリとデスクトップアプリで、サイトへの通信をVPN経由にするプロバイダです。"
+      "value": "下でオンにしたアプリでは、ここでオンにしたサービスのみVPNを経由します。その他は同じアプリ内でも直接接続します。"
      }
     }
    }
@@ -16814,6 +16904,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "このMacの~/.ssh/authorized_keysに書き込めませんでした。ファイルは元のままです。"
+     }
+    }
+   }
+  },
+  "Helper.link.card_unread": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iCloud Driveにある他のMacのカードの中に、このMacにまだダウンロードされていないなどの理由で読み込めないものがあります。iCloudに取得を依頼したため、後ほど自動で再試行します。"
      }
     }
    }
@@ -24179,7 +24279,7 @@
     "ja": {
      "stringUnit": {
       "state": "translated",
-      "value": "左右にスワイプして各アカウントを表示"
+      "value": "スワイプ、ドラッグ、または矢印キーで各アカウントを表示"
      }
     }
    }
@@ -27042,6 +27142,26 @@
      "stringUnit": {
       "state": "translated",
       "value": "%1$@まで保持"
+     }
+    }
+   }
+  },
+  "Saving.firstUnderway": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "初回保存を実行中（%1$d件保存済み）"
+     }
+    }
+   }
+  },
+  "Saving.offSetupLeft": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "設定を完了するまで保存はオフです。"
      }
     }
    }
@@ -34020,16 +34140,6 @@
     }
    }
   },
-  "Settings.vpn.onlyClaude": {
-   "localizations": {
-    "ja": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "ClaudeのみVPNをオン"
-     }
-    }
-   }
-  },
   "Settings.vpn.restore": {
    "localizations": {
     "ja": {
@@ -35112,6 +35222,26 @@
     }
    }
   },
+  "Setup.leftEarly.body": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "まだ何も保存されていません。ここまでの選択は残っています。設定を完了すると保存が始まります。"
+     }
+    }
+   }
+  },
+  "Setup.leftEarly.title": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "設定は完了していません"
+     }
+    }
+   }
+  },
   "Setup.macs.ask": {
    "localizations": {
     "ja": {
@@ -35504,6 +35634,16 @@
     }
    }
   },
+  "Setup.place.inFolder": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ › %2$@"
+     }
+    }
+   }
+  },
   "Setup.place.noNAS": {
    "localizations": {
     "ja": {
@@ -35540,6 +35680,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "空きが%1$@しかなく、%2$@必要です"
+     }
+    }
+   }
+  },
+  "Setup.place.smallWithMinimum": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "空きは%1$@ですが、%3$@に加えて%2$@の空きが必要です"
      }
     }
    }
@@ -35690,6 +35840,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "%1$@は現在%2$@に接続できないため、まだ保存せず、該当するMacの画面で保存先を尋ねます。"
+     }
+    }
+   }
+  },
+  "Setup.waitingHelper": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "バックグラウンドヘルパーからの応答を待っています。"
      }
     }
    }
@@ -37768,6 +37928,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "%1$@の対応国・地域"
+     }
+    }
+   }
+  },
+  "VPN.import.osRefused": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "macOSにより、ヘルパーがこのVPNファイルを開けませんでした。何も追加されていません。"
      }
     }
    }

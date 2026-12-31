@@ -43,7 +43,7 @@ package enum LocalRemoval {
                       "catalogue.json", "catalogue.later.json", "catalogue-history.jsonl", "catalogue-history.pending", "catalogue-lists.json"]
     /// Folders of this app, and the files it writes in them. Anything else in one of them is not ours, and then that folder stays with it.
     package static let folders: [(name: String, files: Set<String>)] = [
-        ("logs", ["helper.out.log", "helper.err.log"]), ("signals", ["icon.json"]), ("icons", Set(Brand.all.map { "\($0.id).png" } + ["codex-2.png"])),
+        ("logs", ["helper.out.log", "helper.err.log", "helper.out.log.1", "helper.err.log.1"]), ("signals", ["icon.json"]), ("icons", Set(Brand.all.map { "\($0.id).png" } + ["codex-2.png"])),
         ("updates", ["state.json", "new.zip", "installer.jsonl", "installer.jsonl.err", "put-back"]),
         ("shared-search", [])]          // see SharedChats.isIndex
     /// Copies of the app: only one that is still as it was signed. In a changed one somebody has worked.

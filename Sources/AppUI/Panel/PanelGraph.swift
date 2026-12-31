@@ -202,7 +202,7 @@ private struct GraphRows: View {
             let makerWidth = bar.maker.map { ChartType.width($0) + 5 } ?? 0
             return ChartType.width(bar.name) + makerWidth
         }
-        let side = min(136, widths.max() ?? 0), isLeft = store.picture.layout.left
+        let side = min(136, widths.max() ?? 0), isLeft = store.framePart.layout.left
         let figureSize: CGFloat = tall < 16 ? 11 : 12
         let figureWidth = max(36, bars.map { ChartType.width($0.figure.isEmpty ? "–" : $0.figure, size: figureSize) + 2 }.max() ?? 36)
         VStack(spacing: 0) {

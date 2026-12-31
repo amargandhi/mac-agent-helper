@@ -223,6 +223,19 @@ import HelperCore
         #expect(await r.ask("storage-root-add", ["title": "T", "kind": "external", "path": "/Volumes/My  Disk/A"], as: Rig.app).data?["path"]?.string == "/Volumes/My  Disk/A")
         #expect(await r.ask("vpn-import", ["path": "/tmp/a\nb"], as: Rig.app).error?.code == .usage)
     }
+    /// A first save under way is never also "Nothing saved yet." above rows of saved chats.
+    @Test func aFirstSaveUnderWaySaysOnlyThat() {
+        let rows = [BackupSource(id: "claude", title: "Claude", found: 75, saved: 75, skipped: 0, oldestUnprotected: nil, verifiedTo: nil, error: nil)]
+        func first(_ running: Bool) -> String { Say.backup(BackupStatus(running: running, destination: "Made-up", lastFinished: nil, sources: rows, health: .unknown, message: "Nothing saved yet."))[0] }
+        #expect(first(true) == "Saving now." && first(false) == "Nothing saved yet.")
+    }
+    /// The app sends the file it read: the helper is never asked to open a folder macOS gave only to the app (Downloads, install run 30 December 2026).
+    @Test func aVPNFileComesAsItsBytes() async throws {
+        let r = try await Rig(); defer { r.done() }
+        let a = await r.ask("vpn-import", ["content": .string(Data("[Interface]\n".utf8).base64EncodedString()), "name": "made-up.conf"], as: Rig.app)
+        #expect(a.error == nil && a.data?["secret_file"]?.string == "x.conf"); #expect(r.w.acts.contains("vpn import 12 conf"))
+        for bad in ["not base64!", .string(Data(count: 65537).base64EncodedString()), ""] as [JSONValue] { #expect(await r.ask("vpn-import", ["content": bad], as: Rig.app).error?.code == .usage) }
+    }
     /// Naming a drive again must not bring back a reserve that was changed at the same moment.
     @Test func aNewLabelKeepsTheReserveSetMeanwhile() async throws {
         let r = try await Rig(); defer { r.done() }; await r.fill()

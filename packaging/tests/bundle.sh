@@ -23,6 +23,12 @@ cp Engine/tunnel/engine.sb held; print '(allow default)' >> Engine/tunnel/engine
 build --ad-hoc
 (( code )) && grep -q 'engine.sb is not the one' "$log" || bad 'took a VPN program the helper does not know'
 mv held Engine/tunnel/engine.sb
+# The engine of 1.0.0 never goes into an app that takes pre-shared keys, even when the helper is pinned to it.
+cp Engine/tunnel/engine held; cp Sources/ProxyKit/EngineSum.swift held.sum
+cp "$TEST_ROOT/two-key-engine" Engine/tunnel/engine; print -r -- "// \"$(shasum -a 256 Engine/tunnel/engine | cut -c1-64)\"" >> Sources/ProxyKit/EngineSum.swift
+build --ad-hoc
+(( code )) && grep -q 'still the one that cannot' "$log" || bad 'took the two-key engine into an app that takes pre-shared keys'
+mv held Engine/tunnel/engine; mv held.sum Sources/ProxyKit/EngineSum.swift
 for item in $engineFiles; do cmp -s "Engine/tunnel/$item" "$app/Contents/Resources/engine/$item" || bad "$item is not in the app as it was made"; done
 
 # 6. An earlier build changed by hand stays as it is.
@@ -86,4 +92,35 @@ kept=(dist/.earlier.*/"${app:t}"(N))
 mv "$kept[1]" "$app"; rmdir dist/.earlier.*
 mv service.held packaging/service.sh
 rm -r held held2 stand-ins
+
+# The commit and its time go in beside the build number, which stays the time of the build. Made-up commits with set times, in a history of this folder alone.
+info() { plutil -extract "$1" raw "$app/Contents/Info.plist" 2>/dev/null; }
+embedded() { otool -X -P "$app/Contents/MacOS/agent-helperd" | plutil -extract "$1" raw - 2>/dev/null; }
+repo=(env GIT_CONFIG_GLOBAL=/dev/null GIT_CONFIG_NOSYSTEM=1 git -c user.name='Example Builder' -c user.email=builder@example.com -c commit.gpgsign=false -c core.hooksPath=/dev/null)
+$repo init -q .
+print 'dist/\n.scratch/' > .gitignore
+$repo add -A
+GIT_AUTHOR_DATE=2026-01-02T03:04:05Z GIT_COMMITTER_DATE=2026-01-02T03:04:05Z $repo commit -q -m past
+past=$($repo rev-parse HEAD)
+before=$(date -u +%Y%m%d%H%M)
+build --ad-hoc
+(( code == 0 )) && [[ $(info AgentHelperCommit) == "$past" && $(info AgentHelperCommitTime) == 1767323045 ]] || bad 'the app does not say its commit'
+[[ $(info CFBundleVersion) == <-> ]] && (( $(info CFBundleVersion) >= before )) || bad 'the build number is no longer the time of the build'
+[[ $(embedded AgentHelperCommit) == "$past" && $(embedded CFBundleVersion) == "$(info CFBundleVersion)" ]] || bad 'the helper does not know its commit'
+# Changes not yet committed are marked.
+print change >> ThirdPartyNotices.md
+build --ad-hoc
+(( code == 0 )) && [[ $(info AgentHelperCommit) == "$past-dirty" && $(info AgentHelperCommitTime) == 1767323045 ]] || bad 'a build with changes not yet committed is not marked'
+$repo checkout -q -- ThirdPartyNotices.md
+# A copy without history, as release/public.sh makes it, takes both from packaging/Info.plist.
+rm -rf .git .gitignore
+cp packaging/Info.plist held
+plutil -insert AgentHelperCommit -string "$past" packaging/Info.plist
+plutil -insert AgentHelperCommitTime -string 1767323045 packaging/Info.plist
+build --ad-hoc
+(( code == 0 )) && [[ $(info AgentHelperCommit) == "$past" && $(info AgentHelperCommitTime) == 1767323045 ]] || bad 'a copy without history lost its commit'
+# Without either, no commit, as before.
+mv held packaging/Info.plist
+build --ad-hoc
+(( code == 0 )) && [[ $(info CFBundleVersion) == <-> && -z $(info AgentHelperCommit) && -z $(info AgentHelperCommitTime) ]] || bad 'a build without a commit claims one'
 print 'Bundle checks passed.'

@@ -15,16 +15,22 @@ struct FleetVPN: View {
                 }
             }
         }
+        // By destination, on the Macs whose helper knows it.
+        let providers = f.values.filter { $0.id.hasPrefix("vpn.provider/") }
+        if !providers.isEmpty {
+            SettingsCard(ChosenWords.providers, note: ChosenWords.providersWhat) {
+                ForEach(providers) { v in
+                    let id = String(v.id.dropFirst("vpn.provider/".count))
+                    FleetFlag(f: f, value: v, title: ChosenWords.provider(id) ?? HelperCore.Text.safe(id, max: 30)) { if let x = VPNIcon.provider(id) { ProviderIcon(provider: x, size: PanelLook.icon) } else { LineSymbol("building.2") } }
+                }
+            }
+        }
         SettingsCard(ChosenWords.apps, note: ChosenWords.appsWhat) {
             ForEach(f.values.filter { $0.app != nil }) { v in
                 if let app = v.app {
                     FleetFlag(f: f, value: v, title: HelperCore.Text.safe(app.title, max: 40)) { AppPicture(path: app.path, id: app.id) }
                 }
             }
-            CardFoot {
-                ActButton(ChosenWords.onlyClaude, key: "vpn.only") { await store.fleet("vpn", ["action": "choose", "only": "claude"], key: "vpn.only") }
-            }
-            if let p = store.problems["vpn.only"] { ProblemNote(p).padding(.horizontal, SettingsLook.pad) }
         }
         SettingsCard(ChosenWords.sites) {
             ForEach(f.values.filter { $0.id.hasPrefix("vpn.site/") }) { v in

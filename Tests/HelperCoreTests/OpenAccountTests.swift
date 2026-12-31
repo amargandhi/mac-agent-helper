@@ -79,7 +79,7 @@ struct OpenAccountTests {
         #expect(try OpenAccount.command(place(.codex, folder: nil, tool: "/b/codex")) == "/usr/bin/env -u CODEX_HOME /b/codex")        // to paste: nobody knows what that shell has set
         #expect(try OpenAccount.command(place(folder: nil, tool: "/b/claude"), isSet: { $0 == "CLAUDE_CONFIG_DIR" }) == "/usr/bin/env -u CLAUDE_CONFIG_DIR /b/claude")
         #expect(try OpenAccount.command(place(.antigravity, folder: nil, tool: "/b/agy"), carryOn: true) == "/b/agy --continue")
-        #expect(try OpenAccount.command(place(folder: nil, tool: "/b/claude", host: "mini")) == "ssh -t -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ForwardAgent=no -o ClearAllForwardings=yes -- mini '/usr/bin/env -u CLAUDE_CONFIG_DIR /b/claude'")
+        #expect(try OpenAccount.command(place(folder: nil, tool: "/b/claude", host: "mini")) == "ssh -t -o 'KexAlgorithms=^mlkem768x25519-sha256,sntrup761x25519-sha512' -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=15 -o ForwardAgent=no -o ClearAllForwardings=yes -- mini '/usr/bin/env -u CLAUDE_CONFIG_DIR /b/claude'")
     }
     @Test func whatCannotBeUsedSafelyIsRefused() throws {
         for f in ["relative", "/a\nb", "/a\u{1B}[2J", "/a\u{202E}b", "/a\u{0}b", "/" + String(repeating: "a", count: 1001)] {
@@ -116,6 +116,23 @@ struct TerminalsTests {
         #expect(all.map(\.word) == ["ghostty", "terminal", "org.example.term"])
         #expect(Terminals.pick(nil, from: all)?.word == "ghostty" && Terminals.pick("terminal", from: all)?.word == "terminal" && Terminals.pick("gone", from: all)?.word == "ghostty")
         #expect(Terminals.pick(nil, from: Terminals.installed(in: [d.path]) { _ in 0 })?.word == "terminal")
+    }
+    @Test func automaticTerminalUsesTheHandlerThenUptimeBeforeSpotlight() {
+        let terminal = TerminalApp(id: "com.apple.Terminal", word: "terminal", title: "Terminal", path: "/Terminal.app", days: 2)
+        let ghostty = TerminalApp(id: "com.mitchellh.ghostty", word: "ghostty", title: "Ghostty", path: "/Ghostty.app", days: 0)
+        let now = Date(), earlier = now.addingTimeInterval(-3600)
+        func pick(_ handlers: [String], _ running: [String: Date], choice: String? = nil) -> String? {
+            let all = Terminals.preferred([terminal, ghostty], handlers: handlers, runningSince: running)
+            return Terminals.pick(choice, from: all)?.word
+        }
+        #expect(pick([terminal.id, ghostty.id], [terminal.id: earlier]) == "ghostty")
+        #expect(pick([terminal.id], [ghostty.id: now]) == "ghostty")
+        #expect(pick(["editor"], [ghostty.id: earlier, terminal.id: now]) == "ghostty")
+        #expect(pick([], [ghostty.id: now, terminal.id: earlier]) == "terminal")
+        #expect(pick([ghostty.id], [ghostty.id: earlier], choice: "terminal") == "terminal")
+        #expect(pick([], [:]) == "terminal")
+        #expect(pick([], [ghostty.id: now, terminal.id: now]) == "terminal")
+        #expect(pick(["missing"], [ghostty.id: now], choice: "gone") == "ghostty")
     }
     /// The file is always one whole argument, after anything the terminal could take for an option.
     @Test func theFileIsTheLastArgument() {

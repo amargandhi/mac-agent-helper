@@ -134,6 +134,9 @@ extension FleetSettings {
         var apps: [VPNChoices.App] = [], sites: [String] = []
         for c in chosen.compactMap(\.1.choices) { for a in c.apps where !apps.contains(where: { $0.id == a.id }) { var a = a; if c != chosen.first?.1.choices { a.path = nil }; apps.append(a) }; for s in c.sites where !sites.contains(s.id) { sites.append(s.id) } }
         out += apps.map { a in FleetValue("vpn.app/" + a.id, .flag, chosen.compactMap { m, v in v.choices!.apps.first { $0.id == a.id }.map { .init(m, .bool($0.through)) } }, FleetAct("vpn", ["action": "choose"], at: ["apps", a.id]), app: a) }
+        // By destination, where the helper knows it: 1.0.1 and later.
+        let knows = chosen.filter { $0.1.choices?.providers != nil }
+        if !knows.isEmpty { out += VPNVendor.allCases.map { v in FleetValue("vpn.provider/" + v.id, .flag, knows.map { m, r in .init(m, .bool(r.choices!.providers!.first { $0.id == v.id }?.through == true)) }, FleetAct("vpn", ["action": "choose"], at: ["providers", v.id])) } }
         out += sites.map { s in FleetValue("vpn.site/" + s, .flag, chosen.map { m, v in .init(m, .bool(v.choices!.sites.first { $0.id == s }?.through == true)) }, FleetAct("vpn", ["action": "choose"], at: ["sites", s])) }
         return out
     }

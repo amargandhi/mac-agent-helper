@@ -44,8 +44,10 @@ package struct Maintenance: Sendable {
         else if s.waitingFor != nil || s.failed || n.uncopied > 0 { health = .warning }
         else { health = second?.health ?? (s.lastChecked == nil ? .unknown : .ok) }
         let bad = s.problems.first?.text ?? s.waitingFor?.text ?? second?.message
-        return BackupStatus(running: s.progress != nil, destination: s.place.map { "\($0.title)" }, lastFinished: s.lastChecked, sources: rows, health: health,
+        var out = BackupStatus(running: s.progress != nil, destination: s.place.map { "\($0.title)" }, lastFinished: s.lastChecked, sources: rows, health: health,
                             message: !on ? BackupStatus.stoppedWords : paused ? BackupStatus.pausedWords : bad ?? (n.items == 0 ? (s.lastChecked == nil ? "Nothing saved yet." : "No chats found yet.") : "\(n.items == 1 ? "1 saved file" : "\(n.items) saved files") checked."))
+        out.move = (s.move ?? s.backup?.move).map { var m = $0; m.paused = on && paused ? true : nil; return m }
+        return out
     }
 }
 

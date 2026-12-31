@@ -43,7 +43,7 @@ struct OpenCommand {
         if a.app { return try app(p, open: person && env["SSH_CONNECTION"] == nil, a.id) }
         let line = try OpenAccount.command(p, project: a.folder, carryOn: a.carryOn, trial: a.trial) { env[$0] != nil }
         guard person, env["SSH_CONNECTION"] == nil else { return Answer(req: a.id, text: line, data: .object(["command": .string(line), "opened": false])) }
-        guard let c = Command(request: Request(verb: "config", caller: caller), json: false, requireLive: true).run().data, let t = Terminals.pick(c["terminal"]?.string, from: Terminals.installed()) else { throw Failure(.failed, "No terminal was found. Nothing was opened.") }
+        guard let c = Command(request: Request(verb: "config", caller: caller), json: false, requireLive: true).run().data, let t = Terminals.pick(c["terminal"]?.string, from: Terminals.found()) else { throw Failure(.failed, "No terminal was found. Nothing was opened.") }
         try waitFor { try await OpenAccount.openWindow(p, OpenChoice(mac: p.mac.id, project: a.folder, carryOn: a.carryOn), in: t, trial: a.trial) }
         return Answer(req: a.id, text: "Opened “\(p.name)” in \(t.title)\(p.host == nil ? "" : ", on \(quoted(p.mac.title))").", data: .object(["command": .string(line), "opened": true]))
     }

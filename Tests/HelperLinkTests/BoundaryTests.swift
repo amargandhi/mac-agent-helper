@@ -46,6 +46,7 @@ private let allowed: [Exception] = {
         .init("AppUI/Panel/PanelActions.swift", "LocalInstall.startHelper", 1, "The button that starts the helper."),
         .init("AppUI/Settings/Macs/NearbyMacBrowser.swift", "import Network", 1, nearby),
         .init("AppUI/Settings/Macs/NearbyMacPicker.swift", "import Network", 1, nearby),
+        .init("AppUI/Settings/Support/SystemSettings.swift", "Paths.base", 1, "Removes the installer’s empty first-run marker once at launch, to apply the Open at login default."),
         .init("AppUI/Settings/General/GeneralTab.swift", "LocalFiles.folder", 2, "Shows the folder in Finder, and its name as help."),
         .init("AgentHelperApp/Filming.swift", "Process", 1, "For testing only."),
         .init("AgentHelperApp/Press/PressOutside.swift", "Process", 2, "For testing only."),

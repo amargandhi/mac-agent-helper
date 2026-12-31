@@ -72,6 +72,13 @@ import HelperCore
         await r.server.hub.desk.shows(SetupWindow(.start)); _ = await r.server.hub.desk.chats(r.ctx.db, now: Date().addingTimeInterval(11))
         #expect(try await r.report().chats?["pro"]?.count == 2); #expect(await r.ask("setup").text.contains("Read on \"Pro\": 2 chats, the oldest from 2026-")); await r.server.router.refreshSetup(); #expect(await r.server.hub.fleet().macs[0].setup?.chats?.count == 2)
     }
+    /// Found in review: set-up finished another way (an agent's `setup.done`) is said in the glance, so the panel and the saving lines stop saying it was left.
+    @Test func finishedAnotherWayIsInTheGlance() async throws {
+        let r = try await SetupRig(new: true); defer { r.done() }
+        await r.server.router.refreshSetup(); #expect(await r.server.hub.fleet().macs[0].setup?.done == false)
+        #expect(await r.ask("setup-set", ["action": "set", "values": .object(["setup.done": true])], as: Rig.app).error == nil)
+        await r.server.router.refreshSetup(); #expect(await r.server.hub.fleet().macs[0].setup?.done == true)
+    }
     @Test func theQuestionOnTheScreenCanBeRead() async throws {
         let r = try await SetupRig(new: true); defer { r.done() }; let w = SetupWindow(.ask, group: "history", number: 2, count: 4)
         #expect(await !r.ask("setup", ["status": true]).text.contains("On the screen")); #expect(await shows(r, Wire.value(w), as: Rig.agent).error?.code == .ownerOnly)

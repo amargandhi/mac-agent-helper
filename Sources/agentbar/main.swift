@@ -141,7 +141,7 @@ do {
 } catch let failure as Failure {
     answer = .failed(localID(), pointed(failure, asked.verb))
 } catch {
-    answer = .failed(localID(), usage("Invalid request."))
+    answer = .failed(localID(), unexpected(error))
 }
 if json {
     do {

@@ -52,7 +52,11 @@ Use an empty environment and no engine arguments. Never give other children thes
 
 ### Settings
 
-The first 32 bytes are the raw WireGuard private key. The next 32 are the raw server public key. There is no Base64, PSK or length field. Append exactly six non-empty ASCII fields separated by single spaces, with no terminator. The complete write is at most 4,096 bytes. The following example shows just the public suffix, on one line.
+The first 32 bytes are the raw WireGuard private key. The next 32 are the raw server public key.
+
+    PrivateKey[32] || PublicKey[32] || (0x00 || PresharedKey[32] || 0x00)? || ASCII
+
+Append exactly six non-empty ASCII fields separated by single spaces, with no terminator. The complete write is at most 4,096 bytes. The following example shows just the public suffix, on one line.
 
 ```text
 1.2.3.4:51820 10.8.0.2,fd00::2 10.8.0.1,fd00::1 api.example.com,.example.org 1280 0
@@ -114,9 +118,9 @@ import Network
 import AppKit
 import LocalAuthentication
 
-private let wgBinary = "f8b048fd2163052d7ec7fa496831a51c7f7864c625edc127fa2f88d4eb32fff5"
+private let wgBinary = "3f5c25253da54b9a8b9ba2230451edf14bde29e055ff202c51825797dc86f940"
 private let wgSandbox = "4cb4f971e6d08d7d0be37c5fbb8fab3246cd06b49876712b17b3d7a9a5d1a298"
-private let wgCDHash = "9c27bb9296d2172d5fc293b101bdde06191c4bb5"
+private let wgCDHash = "1de7c2b5b3e7e404048cb9fa8311943be8b73a8b"
 
 private func requireWG(_ ok: Bool) throws {
     if !ok { throw ProxyError.unavailable }

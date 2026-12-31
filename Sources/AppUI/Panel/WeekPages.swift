@@ -2,13 +2,72 @@ import SwiftUI
 import HelperCore
 import struct SwiftUI.Text
 
+/// The native scroll view, the dots, VoiceOver and the panel's own key handler all use the same position.
+@MainActor @Observable final class WeekPager {
+    var page: Int?
+    var count = 0 {
+        didSet { if let page, page >= count { self.page = max(0, count - 1) } }
+    }
+    func go(_ i: Int) {
+        guard (0..<count).contains(i), i != page else { return }
+        Motion.run(Motion.flip, still: nil) { page = i }
+    }
+    func step(_ delta: Int) { go((page ?? 0) + delta) }
+}
+
+/// Lock the direction at the start. A small wobble, a diagonal pull or a reversal
+/// back to the starting point never turns a page, even at high speed.
+struct WeekDrag {
+    private let horizontal: Bool
+    private(set) var offset: CGFloat = 0
+    init(_ start: CGSize) { horizontal = abs(start.width) > 1.5 * abs(start.height) }
+
+    func step(_ travel: CGSize, width: CGFloat) -> Int {
+        guard horizontal, width > 0, abs(travel.width) > 1.5 * abs(travel.height),
+              abs(travel.width) >= max(36, width * 0.18) else { return 0 }
+        return travel.width < 0 ? 1 : -1
+    }
+
+    mutating func move(_ x: CGFloat, width: CGFloat, page: Int, count: Int) {
+        guard horizontal else { return }
+        let edge = x > 0 ? page == 0 : page == count - 1
+        offset = edge ? x / (4 + abs(x) / 24) : min(width, max(-width, x))
+    }
+}
+
+/// Move the row as a whole without laying out every account's plot on each mouse event.
+/// GestureState returns it to rest even if macOS cancels the drag.
+private struct GrabWeek: ViewModifier {
+    let pager: WeekPager, width: CGFloat
+    @GestureState private var active = false
+    @State private var drag: WeekDrag?
+    @Environment(\.accessibilityReduceMotion) private var still
+    func body(content: Content) -> some View {
+        content
+            .offset(x: active ? drag?.offset ?? 0 : 0)
+            .animation(still || active ? nil : Motion.flip, value: active)
+            .contentShape(.rect)
+            .highPriorityGesture(DragGesture(minimumDistance: 8, coordinateSpace: .global)
+                .updating($active) { _, active, _ in active = true }
+                .onChanged { value in
+                    if drag == nil { drag = WeekDrag(value.translation) }
+                    drag?.move(value.translation.width, width: width, page: pager.page ?? 0, count: pager.count)
+                }
+                .onEnded { value in
+                    if let drag { pager.step(drag.step(value.translation, width: width)) }
+                    drag = nil
+                }, isEnabled: pager.count > 1)
+            .onChange(of: active) { if !active { drag = nil } }
+    }
+}
+
 /// The week, a page at a time: every account as a ring, then every line lined up by its own reset, then each account alone, the soonest reset first.
 /// One page is seen at once; the dots under it say how many there are. Each opening of the panel starts on the first page again.
 struct WeekPages: View {
     let store: PanelStore, bars: [PanelPicture.Graph.Bar], slot: Int
     /// The lines first instead of the rings: what the switch of the week chose.
     var opensOnLines = false
-    @State private var page: Int?
+    private var pager: WeekPager { store.weekPagers[slot] }
     /// As wide as the row of pages, so each page is the whole of it.
     @State private var wide: CGFloat = 0
 
@@ -33,7 +92,8 @@ struct WeekPages: View {
     private var first: Int { opensOnLines ? min(ringPages, pages.count - 1) : 0 }
 
     var body: some View {
-        let all = pages, now = Date(), left = store.picture.layout.left
+        @Bindable var position = pager
+        let all = pages, now = Date(), left = store.framePart.layout.left
         VStack(spacing: 6) {
             ScrollView(.horizontal) {
                 HStack(alignment: .top, spacing: 0) {
@@ -41,21 +101,23 @@ struct WeekPages: View {
                         content(all[i], now: now, left: left)
                             .padding(.horizontal, PanelLook.pad)
                             .frame(width: max(0, wide), alignment: .topLeading)
+                            .accessibilityHidden(i != (pager.page ?? first))
                             .id(i)
                     }
                 }
                 .scrollTargetLayout()
+                .modifier(GrabWeek(pager: pager, width: wide))
             }
             .onGeometryChange(for: CGFloat.self, of: \.size.width) { wide = $0 }
             .scrollTargetBehavior(.paging)
-            .scrollPosition(id: $page)
+            .scrollPosition(id: $position.page, anchor: .center)
             .scrollIndicators(.never)
             if all.count > 1 { dots(all) }
         }
-        .onAppear { if page == nil { page = first } }
-        .onChange(of: store.openings) { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { page = first } }
-        .onChange(of: opensOnLines) { go(first) }
-        .accessibilityHint(say("Panel.graph.swipeHint"))
+        .onAppear { pager.count = all.count; pager.page = first }
+        .onChange(of: all.count) { pager.count = all.count }
+        .onChange(of: store.openings) { var t = Transaction(); t.disablesAnimations = true; withTransaction(t) { pager.page = first } }
+        .onChange(of: opensOnLines) { pager.go(first) }
     }
 
     @ViewBuilder private func content(_ p: Page, now: Date, left: Bool) -> some View {
@@ -77,19 +139,23 @@ struct WeekPages: View {
         }
     }
 
-    private func go(_ i: Int) { withAnimation(Motion.isStill ? nil : .snappy(duration: 0.32)) { page = i } }
     /// One for each page, the one in view full. A click goes to it, for a mouse with no way to swipe.
     private func dots(_ all: [Page]) -> some View {
-        let at = page ?? first
+        let at = min(pager.page ?? first, all.count - 1)
         return HStack(spacing: 7) {
             ForEach(all.indices, id: \.self) { i in
-                Button { go(i) } label: {
+                Button { pager.go(i) } label: {
                     Circle().fill(.primary.opacity(i == at ? 0.8 : 0.3)).frame(width: 6, height: 6).padding(3).contentShape(.rect)
                 }
                 .buttonStyle(.plain).help(name(all[i])).accessibilityLabel(name(all[i])).accessibilityAddTraits(i == at ? .isSelected : [])
             }
         }
         .frame(maxWidth: .infinity).help(say("Panel.graph.swipeHint"))
+        .accessibilityElement(children: .contain)
+        .accessibilityLabel(GraphWords.kind(.week))
+        .accessibilityValue(name(all[at]))
+        .accessibilityHint(say("Panel.graph.swipeHint"))
+        .accessibilityAdjustableAction { pager.step($0 == .increment ? 1 : -1) }
     }
 }
 

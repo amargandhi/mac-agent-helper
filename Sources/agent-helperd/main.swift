@@ -42,6 +42,7 @@ do {
     }
     lockFD = fd
 } catch { fail("Mac Agent Helper did not start.", error) }
+LogRoll.atStart()
 
 let starts = StartLog.open(Paths.base.appending(path: "starts"))
 starts.makeCurrent()

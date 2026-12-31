@@ -115,10 +115,20 @@ struct UsageTrend {
         return max(0, min(n - 1, i))
     }
     func index(_ x: Double) -> Int { Self.index(x, stops.count, columns) }
-    func ticks(_ p: UsagePicture) -> [RunningChart.Tick] {
-        labels.map { i in
+    /// Line samples touch both ends. A column occupies a full slot, including the two edges.
+    var minimumSpan: Double {
+        TimeViewport.minimumSpan(count: stops.count, hourly: hourly, centred: columns)
+    }
+
+    func ticks(_ p: UsagePicture, in view: TimeViewport = .init()) -> [RunningChart.Tick] {
+        var indices = labels
+        if view.isZoomed {
+            let visible = stops.indices.filter { stops[$0] >= view.start && stops[$0] <= view.end }
+            indices = visible.count > 3 ? [visible[0], visible[visible.count / 2], visible[visible.count - 1]] : visible
+        }
+        return indices.map { i in
             let text = hourly && running ? PanelWords.clock(p.bars[i].to) : p.bars[i].tick
-            return .init(x: stops[i], text: text)
+            return .init(x: view.position(stops[i]), text: text)
         }
     }
     func amount(_ line: Series, at bar: UsagePicture.Bar?) -> String? {
@@ -146,54 +156,45 @@ struct UsageTrend {
     }
 }
 
+extension UsagePicture {
+    /// A running line ends at a slot boundary. Keep dates in the middle of each slot.
+    func zoomTicks(in view: TimeViewport) -> [RunningChart.Tick] {
+        bars.compactMap { bar in
+            let x = view.position(UsageTrend.position(bar.id, bars.count, true))
+            return (0...1).contains(x) ? .init(x: x, text: bar.tick) : nil
+        }
+    }
+}
+
 struct UsageTrendView: View {
     let store: DashStore, picture: UsagePicture, trend: UsageTrend
     @State private var highlighted: String?
+    @State private var viewport = TimeViewport()
     var body: some View {
         let t = trend, p = picture, c = store.usageCursor, gutter = PlotRules.gutter(t.marks)
         let legend = t.byRow && t.series.count > 1      // providers are named beside the graph already
         let legendHeight: CGFloat = t.series.count <= 3 ? 22 : 46
         let track = t.columns ? ReplayTrack(columns: p.bars.count, now: p.ends.count) : ReplayTrack(stops: Array(t.stops.prefix(p.ends.count)))
+        let zoom = t.minimumSpan < 1 && !c.replay.isOn ? ChartZoom(viewport: $viewport, minimum: t.minimumSpan, cursor: c) : nil
+        let view = zoom?.viewport ?? TimeViewport()
+        let releases = store.showsReleases && !p.releases.isEmpty && !c.replay.isOn
+        let plotHeight: CGFloat = 206 - (legend ? legendHeight + 8 : 0)
         VStack(spacing: 8) {
-            ZStack {
-                PlotRules(marks: t.marks, gutter: gutter)
-                Stripes(boxes: t.missing, step: 7).stroke(ChartInk.hatch.opacity(0.4), lineWidth: 1)
-                ReplayPlot(cursor: c, way: t.columns ? .rise(p.bars.count) : .sweep, heads: {
-                    t.columns ? [] : t.series.map { ReplayHead(runs: $0.runs, colour: $0.ink, stays: false) }
-                }) {
-                    ZStack {
-                        ForEach(t.series) { line in
-                            if t.columns {
-                                Boxes(boxes: line.boxes).fill(line.ink)
-                                    .opacity(!legend || highlighted == nil || highlighted == line.id ? 1 : 0.17)
-                            } else {
-                                ForEach(line.runs.indices, id: \.self) { i in
-                                    let run = line.runs[i]
-                                    if run.count == 1 { Runs(runs: [run]).stroke(line.ink, lineWidth: 2.5) }
-                                    else if t.area {
-                                        UsageBand(upper: run, lower: line.floors[i]).fill(line.ink.opacity(0.54))
-                                        UsageBand(upper: run, lower: []).stroke(line.ink, lineWidth: 1.8)
-                                    } else {
-                                        SmoothLine(run, isArea: true).fill(line.ink.opacity(0.11))
-                                        SmoothLine(run).stroke(line.ink, style: .init(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
-                                    }
-                                }
-                                .opacity(!legend || highlighted == nil || highlighted == line.id ? 1 : 0.17)
-                            }
-                        }
-                    }.transaction { $0.animation = nil }
-                }
-                if store.showsReleases, !p.releases.isEmpty, !c.replay.isOn {
-                    UsageReleaseRules(marks: p.releases, stops: t.stops)
-                }
-                UsagePointer(cursor: c, picture: p, trend: t, details: !legend, showReleases: store.showsReleases)
-            }
-            .frame(height: legend ? 206 - legendHeight - 8 : 206)
-            .modifier(ChartInput(cursor: c, stops: t.stops, marks: [], question: p.isHourly ? DashWords.byHour : DashWords.byDay,
-                                 finding: PanelWords.join([t.measure.title, p.figures[t.measure], p.dates]),
-                                 say: { t.reading(p.bars[t.index($0)]) }, sayRange: nil, track: track))
             GeometryReader { g in
-                ForEach(ChartType.fitting(t.ticks(p), in: g.size.width)) { label in
+                let marks = releases ? p.releases : []
+                let labels = UsageReleaseLabels(labels: ReleaseLabel.place(marks, stops: t.stops.map(view.position), width: g.size.width)) { i in
+                    c.clear()
+                    c.pinned = t.stops[i]
+                }
+                // Keep the plot still as release dates move out of view during a swipe.
+                let height = view.isZoomed ? UsageReleaseLabels.height(for: ReleaseLabel.place(marks, stops: t.stops, width: g.size.width)) : labels.height
+                VStack(spacing: 0) {
+                    labels.frame(height: max(labels.height, height), alignment: .bottom)
+                    plot(legend: legend, releases: releases, track: track, gutter: gutter, zoom: zoom)
+                }
+            }.frame(height: plotHeight)
+            GeometryReader { g in
+                ForEach(ChartType.fitting(t.ticks(p, in: view), in: g.size.width)) { label in
                     Text(label.text).font(ChartType.small).monospacedDigit().foregroundStyle(PanelLook.quiet).fixedSize().clearsHead(c)
                         .position(x: (label.left + label.right) / 2, y: 8)
                 }
@@ -202,8 +203,55 @@ struct UsageTrendView: View {
                 UsageLegend(store: store, picture: p, trend: t, highlighted: $highlighted)
                     .frame(height: legendHeight)
             }
-            UsageFoot(store: store, picture: p, trend: t, details: !legend)
+            UsageFoot(store: store, picture: p, trend: t, details: !legend, zoom: zoom)
         }.padding(.leading, gutter).padding(.top, 6)
+        .onChange(of: p.bars.first?.from) { viewport = TimeViewport() }
+        .onChange(of: t.minimumSpan) { viewport = TimeViewport() }
+        .onChange(of: c.pinned) { _, x in
+            if let x { viewport.reveal(x) }
+        }
+    }
+
+    private func plot(legend: Bool, releases: Bool, track: ReplayTrack?, gutter: CGFloat, zoom: ChartZoom?) -> some View {
+        let view = zoom?.viewport ?? TimeViewport()
+        let t = trend, p = picture, c = store.usageCursor
+        return ZStack {
+            PlotRules(marks: t.marks, gutter: gutter)
+            Stripes(boxes: view.visible(t.missing), step: 7).stroke(ChartInk.hatch.opacity(0.4), lineWidth: 1)
+            ReplayPlot(cursor: c, way: t.columns ? .rise(p.bars.count) : .sweep, heads: {
+                t.columns ? [] : t.series.map { ReplayHead(runs: $0.runs, colour: $0.ink, stays: false) }
+            }) {
+                ZStack {
+                    ForEach(t.series) { line in
+                        if t.columns {
+                            Boxes(boxes: view.visible(line.boxes)).fill(line.ink)
+                                .opacity(!legend || highlighted == nil || highlighted == line.id ? 1 : 0.17)
+                        } else {
+                            ForEach(line.runs.indices, id: \.self) { i in
+                                let run = line.runs[i]
+                                if run.count == 1 { view.plot(Runs(runs: [run])).stroke(line.ink, lineWidth: 2.5) }
+                                else if t.area {
+                                    view.plot(UsageBand(upper: run, lower: line.floors[i])).fill(line.ink.opacity(0.54))
+                                    view.plot(UsageBand(upper: run, lower: [])).stroke(line.ink, lineWidth: 1.8)
+                                } else {
+                                    view.plot(SmoothLine(run, isArea: true)).fill(line.ink.opacity(0.11))
+                                    view.plot(SmoothLine(run)).stroke(line.ink, style: .init(lineWidth: 2.4, lineCap: .round, lineJoin: .round))
+                                }
+                            }
+                            .opacity(!legend || highlighted == nil || highlighted == line.id ? 1 : 0.17)
+                        }
+                    }
+                }.clipped().transaction { $0.animation = nil }
+            }
+            UsagePointer(cursor: c, picture: p, trend: t, details: !legend, showReleases: store.showsReleases, viewport: view)
+        }
+        .modifier(ChartInput(cursor: c, stops: t.stops, marks: [], question: p.isHourly ? DashWords.byHour : DashWords.byDay,
+                             finding: PanelWords.join([t.measure.title, p.figures[t.measure], p.dates]),
+                             say: { x in
+                                 let i = t.index(x)
+                                 let names = releases ? p.releases.first { $0.index == i }?.label : nil
+                                 return PanelWords.join([t.reading(p.bars[i]), names])
+                             }, sayRange: nil, track: track, zoom: zoom))
     }
 }
 
@@ -242,13 +290,15 @@ private struct UsageLegend: View {
 }
 
 private struct UsagePointer: View {
-    let cursor: ChartCursor, picture: UsagePicture, trend: UsageTrend, details: Bool, showReleases: Bool
+    let cursor: ChartCursor, picture: UsagePicture, trend: UsageTrend, details: Bool, showReleases: Bool, viewport: TimeViewport
     var body: some View {
         if let x = cursor.pointed {
-            let i = trend.index(x), at = trend.stops[i]
+            let i = trend.index(x), at = viewport.position(trend.stops[i])
             GeometryReader { g in
-                Rules(up: [at]).stroke(.secondary, lineWidth: 1)
-                if !trend.columns {
+                if (0...1).contains(at) {
+                    Rules(up: [at]).stroke(.secondary, lineWidth: 1)
+                }
+                if !trend.columns, (0...1).contains(at) {
                     let rings = EndDot.rings(trend.series.map { $0.heights[i].map { (1 - $0 / trend.top) * g.size.height } })
                     ForEach(EndDot.order(rings).map { (k: $0, line: trend.series[$0]) }, id: \.line.id) { k, line in
                         if let v = line.heights[i] {
@@ -268,7 +318,7 @@ private struct UsagePointer: View {
 }
 
 private struct UsageFoot: View {
-    let store: DashStore, picture: UsagePicture, trend: UsageTrend, details: Bool
+    let store: DashStore, picture: UsagePicture, trend: UsageTrend, details: Bool, zoom: ChartZoom?
     var body: some View {
         let c = store.usageCursor
         HStack {
@@ -280,6 +330,7 @@ private struct UsageFoot: View {
                     Text(DashWords.partCounted)
                 }
                 Spacer(minLength: 0)
+                if let zoom { ChartZoomButtons(zoom: zoom) }
                 if let x = c.pinned, !picture.isHourly {
                     let b = picture.bars[trend.index(x)]
                     if b.tokens != nil { Button(DashWords.showDay) { store.only(b) }.controlSize(.small) }

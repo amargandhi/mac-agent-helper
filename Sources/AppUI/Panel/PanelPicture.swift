@@ -128,6 +128,7 @@ struct PanelPicture: Equatable {
         var saved: String, level = Level.calm
         var detail: String?                  // what went wrong
         var isOff = false                    // nothing is being saved, as the owner chose
+        var isSetupLeft = false              // nothing is saved because the first set-up was left half-way: the row opens it
         var working: String?                 // "4 working"
         var line: String { let l = PanelWords.join([chats, working]); return l.isEmpty ? PanelWords.history : l }
         /// Nothing is counted yet, so the row has only its name.
@@ -230,4 +231,27 @@ struct PanelPicture: Equatable {
     var list = PanelChart.List.first     // which limit every row of the list is about
     var spend: Spend?, storage: Line?, backups: Line?
     var awake = Control(part: .awakeOff, title: PanelWords.keepAwake), vpn = Control(part: .vpnOff, title: PanelWords.vpn), sync = Control(part: .sync, title: PanelWords.sync)
+}
+
+/// The parts of the picture that change apart. PanelStore keeps each in a property of its own, so a view that reads one part is not drawn again when another changes.
+extension PanelPicture {
+    struct AccountsPart: Equatable { var accounts: Rows<Account>, others: [Account], signIns: [SignIn], allowances: [AllowanceRow] }
+    struct AlertPart: Equatable { var alert: Alert?; var alerts: Int, snoozed: [Item] }
+    struct ControlsPart: Equatable { var awake: Control, vpn: Control, sync: Control; var storage: Line?, backups: Line?, spend: Spend?, update: UpdateFlow.Line?, updateProblem: String?; var awakeHeld: Bool, syncFailed: Bool }
+    /// How the panel is laid out, and whether the helper answers: nearly every row reads these.
+    struct FramePart: Equatable { var layout: Layout, phase: Phase, down: Bool, list: PanelChart.List }
+    var accountsPart: AccountsPart { .init(accounts: accounts, others: others, signIns: signIns, allowances: allowances) }
+    var alertPart: AlertPart { .init(alert: alert, alerts: alerts, snoozed: snoozed) }
+    var controlsPart: ControlsPart { .init(awake: awake, vpn: vpn, sync: sync, storage: storage, backups: backups, spend: spend, update: update, updateProblem: updateProblem, awakeHeld: awakeHeld, syncFailed: syncFailed) }
+    var framePart: FramePart { .init(layout: layout, phase: phase, down: down, list: list) }
+    /// Everything that is in none of the parts.
+    var restPart: PanelPicture {
+        let blank = PanelPicture(); var r = self
+        r.accounts = blank.accounts; r.others = blank.others; r.signIns = blank.signIns; r.allowances = blank.allowances
+        r.alert = blank.alert; r.alerts = blank.alerts; r.snoozed = blank.snoozed
+        r.awake = blank.awake; r.vpn = blank.vpn; r.sync = blank.sync; r.storage = blank.storage; r.backups = blank.backups; r.spend = blank.spend
+        r.update = blank.update; r.updateProblem = blank.updateProblem; r.awakeHeld = blank.awakeHeld; r.syncFailed = blank.syncFailed
+        r.layout = blank.layout; r.phase = blank.phase; r.down = blank.down; r.list = blank.list
+        return r
+    }
 }

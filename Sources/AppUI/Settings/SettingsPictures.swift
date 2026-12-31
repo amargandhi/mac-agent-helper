@@ -4,7 +4,7 @@ import HelperCore
 extension AppRoots {
     /// The first set-up, in its own window.
     /// `close`: true when the last film has already taken him to the menu bar.
-    public static func setup(_ model: AppModel, close: @escaping (Bool) -> Void) -> some View { SetupRoot(model: model, close: close) }
+    public static func setup(_ model: AppModel, door: SetupDoor? = nil, close: @escaping (SetupExit) -> Void) -> some View { SetupRoot(model: model, door: door, close: close) }
 
     /// The Settings window. General is whole in it, and so is most of what is short.
     public static let settingsSize = CGSize(width: 760, height: 680)

@@ -31,7 +31,7 @@ struct RealUpdateHands: UpdateHands {
         var st = stat()
         guard lstat(file.path, &st) == 0, st.st_mode & S_IFMT == S_IFREG, st.st_size >= i.length else { throw UpdateTrouble(.cutOff) }
         guard st.st_size == i.length, (1...UpdateFeed.mostBytes).contains(i.length) else { throw UpdateTrouble(.feed) }
-        guard let d = try? Data(contentsOf: file, options: .alwaysMapped), Int64(d.count) == i.length, UpdateFeed.holds(i.signature, d, key: s.key) else { throw UpdateTrouble(.signature) }
+        guard let d = try? Data(contentsOf: file, options: .alwaysMapped), Int64(d.count) == i.length, UpdateFeed.holds(i, d, source: s) else { throw UpdateTrouble(.signature) }
     }
     /// The team that signed this very helper. Nobody else's app takes its place, whoever signed the feed.
     static let team: String? = {

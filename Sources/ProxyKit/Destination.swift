@@ -4,6 +4,7 @@ import HelperCore
 
 enum ProxyError: Error {
     case malformed, unavailable, invalidFile, settings, turnedDown, full     // turnedDown: the server answered, and said no. full: this app, or all apps, have as many connections through the VPN as they may
+    case notAllowed     // macOS refused to open a file for this process (EPERM, EACCES): a folder the person allowed for the app, not for the helper
 }
 
 struct Destination: Sendable, Equatable {

@@ -1,6 +1,7 @@
 package main
 
 import (
+	"bytes"
 	"encoding/hex"
 	"errors"
 	"net"
@@ -81,7 +82,7 @@ func (w *wire) receive(bufs [][]byte, sizes []int, peers []conn.Endpoint) (int, 
 func (p *policy) start(socket net.Conn, keys []byte) *netstack.Net {
 	defer clear(keys)
 	sk := (*device.NoisePrivateKey)(keys[:32])
-	pk := (*device.NoisePublicKey)(keys[32:])
+	pk := (*device.NoisePublicKey)(keys[32:keyPairSize])
 	if sk.IsZero() || pk.IsZero() {
 		return nil
 	}
@@ -99,13 +100,25 @@ func (p *policy) start(socket net.Conn, keys []byte) *netstack.Net {
 		return nil
 	}
 	clear(sk[:])
-	config := "public_key=" + hex.EncodeToString(pk[:]) + "\nendpoint=" + p.server.String() +
+	config := p.peerConfig(keys)
+	defer clear(config)
+	if d.IpcSetOperation(bytes.NewReader(config)) != nil || d.LookupPeer(*pk) == nil || d.Up() != nil {
+		return nil
+	}
+	return stack
+}
+
+func (p *policy) peerConfig(keys []byte) []byte {
+	config := "public_key=" + hex.EncodeToString(keys[32:keyPairSize]) + "\nendpoint=" + p.server.String() +
 		"\npersistent_keepalive_interval=" + strconv.Itoa(p.keep) + "\n"
 	for _, a := range p.local {
 		config += "allowed_ip=" + netip.PrefixFrom(a, 0).Masked().String() + "\n"
 	}
-	if d.IpcSet(config) != nil || d.LookupPeer(*pk) == nil || d.Up() != nil {
-		return nil
+	if len(keys) == keyPairSize {
+		return []byte(config)
 	}
-	return stack
+	// Keep the hex secret out of the immutable settings string.
+	config += "preshared_key="
+	out := append(make([]byte, 0, len(config)+65), config...)
+	return append(hex.AppendEncode(out, keys[keyPairSize+1:sharedEnd]), '\n')
 }

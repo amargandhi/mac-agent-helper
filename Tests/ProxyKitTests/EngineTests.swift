@@ -190,10 +190,39 @@ private func run(_ path: String, _ a: [String]) throws -> Int32 { let p = Proces
         e.start {}; for _ in 0..<400 where e.fault == nil { try await Task.sleep(for: .milliseconds(50)) }
         try await Task.sleep(for: .milliseconds(300)); #expect(!e.ready && e.fault?.code == .usage && all.value == starved + 5, "\(all.value)"); e.stop()
     }
+    @Test func presharedKeyStaysWithThePrivateKey() throws {
+        defer { done() }
+        let keys = Keys(keeper: FakeKeys()), file = folder.appending(path: "example.conf")
+        let secret = Data(UInt8(1)...32), encoded = secret.base64EncodedString()
+        let line = "PresharedKey = \(encoded)\n"
+        try Data((conf + line).utf8).write(to: file)
+        let name = try keys.add(file), saved = try keys.wireguard(name)
+        let server = try Destination("192.0.2.1", 9), hosts = ["example.com"]
+        let legacy = try EngineTalk.settings(WireGuardFile(Data(conf.utf8)), at: server, hosts: hosts)
+        let message = try EngineTalk.settings(saved, at: server, hosts: hosts)
+        var expected = legacy
+        expected.insert(contentsOf: [0] + Array(secret) + [0], at: 64)
+        #expect(message == expected)
+        let surfaces = [name, String(describing: saved), String(reflecting: saved), String(describing: saved.from)]
+        #expect(!surfaces.joined().contains(encoded))
+        for bad in ["", "!", Data(repeating: 1, count: 31).base64EncodedString(), Data(repeating: 1, count: 33).base64EncodedString()] {
+            try Data((conf + "PresharedKey = \(bad)\n").utf8).write(to: file)
+            do { _ = try keys.add(file); Issue.record("Invalid key accepted") }
+            catch let failure as Failure {
+                if !bad.isEmpty { #expect(!String(describing: failure).contains(bad)) }
+            }
+        }
+        #expect(throws: (any Error).self) { try WireGuardFile(Data((conf + line + line).utf8)) }
+        #expect(throws: (any Error).self) { try WireGuardFile(Data(conf.replacingOccurrences(of: "[Peer]", with: line + "[Peer]").utf8)) }
+        var broken = saved
+        broken.presharedKey = "short"
+        #expect(throws: (any Error).self) { try EngineTalk.settings(broken, at: server, hosts: hosts) }
+    }
+
     @Test func files() throws {
         defer { done() }
         let w = try WireGuardFile(Data(conf.utf8)); #expect(w.server == "127.0.0.1" && w.port == 51820 && w.dns.count == 2 && w.addresses == ["10.14.0.2/16"])
-        for (from, to) in [("Address", "PostUp = /bin/sh\nAddress"), ("[Peer]", "[Peer]\nEndpoint = a:1\n[Peer]"), ("AllowedIPs", "PresharedKey = \(madeUpKey)\nAllowedIPs"), ("0.0.0.0/0", "10.0.0.0/8"), (madeUpKey, "short"), ("DNS = 192.0.2.53, 192.0.2.54\n", ""), ("192.0.2.53", "dns.example"), ("127.0.0.1:51820", "nowhere")] { #expect(throws: (any Error).self, "\(to)") { try WireGuardFile(Data(conf.replacingOccurrences(of: from, with: to).utf8)) } }
+        for (from, to) in [("Address", "PostUp = /bin/sh\nAddress"), ("[Peer]", "[Peer]\nEndpoint = a:1\n[Peer]"), ("0.0.0.0/0", "10.0.0.0/8"), (madeUpKey, "short"), ("DNS = 192.0.2.53, 192.0.2.54\n", ""), ("192.0.2.53", "dns.example"), ("127.0.0.1:51820", "nowhere")] { #expect(throws: (any Error).self, "\(to)") { try WireGuardFile(Data(conf.replacingOccurrences(of: from, with: to).utf8)) } }
         #expect(EngineTalk.rules(VPNVendor.allCases.flatMap(\.sites) + ["x.example"])?.count == 13 && EngineTalk.rules(["claude.ai"]) == [".claude.ai", "api.openai.com", "api.anthropic.com"]); for bad in ["a_b.com", "x.local", "a.b1", "com"] { #expect(EngineTalk.rules([bad]) == nil) }; #expect(EngineTalk.rules((0..<31).map { "a\($0).example" }) == nil)
         let six = try WireGuardFile(Data(conf.replacingOccurrences(of: "10.14.0.2/16", with: "10.14.0.2/16, FD00:0:0::2/64").replacingOccurrences(of: "192.0.2.54", with: "fd00::1").utf8)), sent = try EngineTalk.settings(six, at: Destination("2001:DB8::1", 9), hosts: [".a.example"])
         #expect(String(decoding: sent.dropFirst(64), as: UTF8.self) == "[2001:db8::1]:9 10.14.0.2,fd00::2 192.0.2.53,fd00::1 .a.example 0 25" && sent.prefix(64) == Data(repeating: 107, count: 64))

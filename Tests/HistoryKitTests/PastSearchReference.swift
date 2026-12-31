@@ -17,7 +17,7 @@ extension HistoryEngine {
             let had = seen, most = limit - out.count, rows = try await context.db.reading { d in
                 var new = had, best: [[String: Database.Value]] = []
                 for (run, held) in told where held == n && best.count < most {
-                    for row in try d.run("SELECT r.id AS run,coalesce(r.ended,r.last_seen) at,r.title,r.tool,r.project,r.path,r.ended,c.outcome,c.detail,v.value FROM history_runs r JOIN history_claims c ON c.run=r.id LEFT JOIN history_verdicts v ON v.run=r.id WHERE r.id=?", [.text(run)]) where new.insert(run).inserted { if let r = try Self.placed(row, wanted, "", d) { best.append(r) } }
+                    for row in try d.run("SELECT r.id AS run,coalesce(r.ended,r.last_seen) at,r.title,r.tool,r.project,r.path,r.ended,c.outcome,c.detail,NULL AS value FROM history_runs r JOIN history_claims c ON c.run=r.id WHERE r.id=?", [.text(run)]) where new.insert(run).inserted { if let r = try Self.placed(row, wanted, "", d) { best.append(r) } }
                 }
                 // Higher-ranked matches elsewhere can fill an entire page. Keep paging in this read transaction.
                 var offset = 0
@@ -25,8 +25,8 @@ extension HistoryEngine {
                     try Task.checkCancellation()
                     let asked = WordIndex.history.referenceFind(question, isLoose: true, limit: 300, offset: wanted == nil ? nil : offset)
                     let matches = try d.run("""
-                    SELECT r.id AS run,m.at,r.title,r.tool,r.project,r.path,r.ended,c.outcome,c.detail,v.value,m.seq,f.first FROM (\(asked.sql)) f
-                    LEFT JOIN history_messages m ON m.seq=f.id LEFT JOIN history_runs r ON r.id=m.run LEFT JOIN history_claims c ON c.run=r.id LEFT JOIN history_verdicts v ON v.run=r.id
+                    SELECT r.id AS run,m.at,r.title,r.tool,r.project,r.path,r.ended,c.outcome,c.detail,NULL AS value,m.seq,f.first FROM (\(asked.sql)) f
+                    LEFT JOIN history_messages m ON m.seq=f.id LEFT JOIN history_runs r ON r.id=m.run LEFT JOIN history_claims c ON c.run=r.id
                     ORDER BY f.place,m.at DESC
                     """, asked.values)
                     for row in matches {

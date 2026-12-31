@@ -20,7 +20,10 @@ extension PanelFacts {
             h.isCounted = has(.backup); return h
         }
         let kept = all.filter { !$0.saved.isOff && !$0.saved.isPaused }
+        // Off because the first set-up was left before Finish: said, and a click goes on with it.
+        if kept.isEmpty, setupLeft, !all.contains(where: { $0.saved.isPaused }) { var h = line(ChatWords.offSetupLeft, .fast, SettingsWords.resumeDetail, isOff: true); h.isSetupLeft = true; return h }
         guard !kept.isEmpty else { return all.contains { $0.saved.isPaused } ? line(PanelWords.savingPaused, .old, isOff: true) : line(PanelWords.notSaved, .old, isOff: true) }
+        // Found in review: no figure here tells a first save from a later one (lastFinished is cleared when the place moves), so it says Saving now, as the Dashboard does.
         if kept.contains(where: \.saved.running) { return line(PanelWords.savingNow) }
         let waits = kept.first { $0.saved.health == .warning }, why = waits.flatMap { said($0, $0.saved.message) }
         guard let oldest = kept.map({ $0.saved.lastFinished ?? .distantPast }).min(), oldest > .distantPast else { return line(PanelWords.notSavedYet, waits == nil ? .old : .fast, why) }

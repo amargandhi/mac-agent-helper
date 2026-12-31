@@ -12,6 +12,7 @@ import HelperCore
     private(set) var saved: [SetupStep] = []
     private(set) var failed: [SetupStep: Failure] = [:]
     private(set) var endFailure: Failure?
+    private(set) var alertsOff = false
     private(set) var warnings: [SetupStep: String] = [:]      // saved, but the helper had something to add
     private(set) var endsWithAgent = false                    // Finish found something of an agent's still open
     private(set) var lost: [SetupStep: String] = [:]          // sent, and the answer never came: its request ID
@@ -39,15 +40,31 @@ import HelperCore
     private(set) var visit: UUID?
     @ObservationIgnored private var checkDriveOnReturn = false
     @ObservationIgnored var loadingChoices = false
-    @ObservationIgnored var retriedFirstRead = false
+    /// The first reading is asked again on the window's own ticks, further apart each time, until the helper has answered.
+    @ObservationIgnored var firstReads = 0
+    @ObservationIgnored var nextFirstRead = Date.distantPast
+    @ObservationIgnored var firstReadSince: Date?
+    /// The first reading has taken more than half a minute: the page says it still waits, and offers to read again.
+    var isWaitingLong = false
+    nonisolated static let longWait: TimeInterval = 30
+    /// Seconds before the next try after `n` tries: 2, 4, 8, 16, then every 30.
+    nonisolated static func firstReadPause(after n: Int) -> TimeInterval { min(longWait, pow(2, Double(max(1, n)))) }
     /// Only a person who reached the two switches can ask for them to be applied, including after Try Again.
     @ObservationIgnored private var pendingLast = false
     @ObservationIgnored private var savedQuestions = false
     @ObservationIgnored private var lastStep: SetupStep?
     @ObservationIgnored private let memory: UserDefaults?
     nonisolated private static let key = "setupDraft", searched = "setupSearched"
-    /// Left half-way, so General offers to go on.
-    nonisolated static var isUnfinished: Bool { UserDefaults.standard.data(forKey: key) != nil }
+    /// Left half-way, so General, History and the saving lines offer to go on.
+    nonisolated static var isUnfinished: Bool { isUnfinished(in: .standard) }
+    nonisolated static func isUnfinished(in memory: UserDefaults) -> Bool { memory.data(forKey: key) != nil }
+    /// Left half-way on a Mac whose set-up was never finished. `done`: the helper's setupDone, nil when not read.
+    nonisolated static func isLeft(done: Bool?, in memory: UserDefaults = .standard) -> Bool { done != true && isUnfinished(in: memory) }
+    /// The first set-up no longer opens by itself: it was done, or answers of it are kept and History and General offer to go on.
+    nonisolated static func isFirstRunSettled(done: Bool, in memory: UserDefaults = .standard) -> Bool { done || isUnfinished(in: memory) }
+    /// Escape or the close button was pressed with answers only Finish saves: the done page says they are not saved yet. The page it came from, to go back to.
+    private(set) var isLeaving = false
+    @ObservationIgnored private var leftFrom: Page?
     private struct Kept: Codable { var mac: String, step: SetupStep?, draft: SetupDraft, lost: [SetupStep: String] }
 
     init(memory: UserDefaults? = .standard, others: InstallGuide? = nil, asks: FarAsks? = nil) { self.memory = memory; self.others = others ?? InstallGuide(); self.asks = asks ?? (memory == .standard ? .shared : FarAsks(memory: memory)); hasSearched = memory?.bool(forKey: Self.searched) == true }
@@ -71,7 +88,9 @@ import HelperCore
 
     /// Once, when the helper has answered: a set-up that was left goes on from the same question.
     func begin(_ s: SettingsStore) {
-        guard mac.isEmpty, let r = s.report, s.config != nil else { return }
+        guard mac.isEmpty else { return }
+        guard let r = s.report, s.config != nil else { if !s.isDown, !s.model.isPreview { s.noteMissingRead() }; return }
+        isWaitingLong = false; firstReadSince = nil
         mac = r.mac; isAgain = r.value("setup.done")?.bool == true
         if let d = memory?.data(forKey: Self.key), let k = try? JSONDecoder().decode(Kept.self, from: d), k.mac == mac {
             // Answers left behind before it was finished another way are not what is in force now. Only one that may still be on its way is looked up.
@@ -232,6 +251,7 @@ import HelperCore
         saved.removeAll { $0 == s }; failed[s] = nil; lost[s] = nil; keep()      // a new answer is a new request
     }
     func go(_ to: Page) {
+        if to != .done { isLeaving = false }
         guard to != page else { return }
         Motion.run(Motion.turn) { page = to }
         keep()
@@ -253,6 +273,18 @@ import HelperCore
         }
     }
     var hasChanges: Bool { draft != SetupDraft() || !lost.isEmpty }
+    /// Finish has saved the answers: closing now is the end of the set-up.
+    var isFinished: Bool { savedQuestions }
+    /// Closing loses nothing and hides nothing: no answers of a first set-up wait for Finish, or the person was already told. A set-up opened again keeps the settings as they are when it is left.
+    nonisolated static func mayCloseQuietly(hasChanges: Bool, isFinished: Bool, isAgain: Bool = false, isTold: Bool = false) -> Bool { !hasChanges || isFinished || isAgain || isTold }
+    /// Escape or the close button. True: the window may go. Else the done page says nothing is saved yet, and the window stays; the answers are kept either way.
+    func leave() -> Bool {
+        guard !Self.mayCloseQuietly(hasChanges: hasChanges, isFinished: isFinished, isAgain: isAgain, isTold: page == .done || isSaving || !canGoOn) else { return true }
+        keep(); leftFrom = page; go(.done); isLeaving = true
+        return false
+    }
+    /// From the not-saved page back to the question that was left.
+    func goOn() { go(leftFrom ?? .ask(lastStep ?? steps[0])); leftFrom = nil }
     /// The switches of the last page. Nothing is asked of macOS until Done.
     func set(_ store: SettingsStore, _ f: (inout SetupDraft) -> Void) { Motion.run(Motion.flip) { f(&draft) }; keep() }
     /// Never after Finish: what was saved is not a change any more. Nor when set-up was only opened again: leaving it half-way keeps the settings as they are.
@@ -297,7 +329,7 @@ import HelperCore
         await s.reload()
         if failed.isEmpty, endFailure == nil, let hopes { asks.keep(hopes); asked = [:]; tell(await asks.look(s)) }
         if failed.isEmpty, endFailure == nil { await setLast(s) }
-        if failed.isEmpty, endFailure == nil, warnings.isEmpty, others.isQuiet, !asked.values.contains(false) { return true }
+        if failed.isEmpty, endFailure == nil, !alertsOff, warnings.isEmpty, others.isQuiet, !asked.values.contains(false) { return true }
         go(.done); keep(); return false
     }
     /// Each answer counts only for the settings as they were read. When something changed meanwhile it is read and checked again, so a level that was lowered is never raised again.
@@ -322,20 +354,31 @@ import HelperCore
     // MARK: The two switches of the last page
     /// Notifications as they will be. In a first set-up they begin on, because an agent that waits is what people miss most.
     func wantsAlerts(_ s: SettingsStore) -> Bool { draft.alerts ?? (isAgain ? s.field("notify.on")?.value?.bool == true : true) }
-    func wantsLogin(_ s: SettingsStore) -> Bool { draft.login ?? (isAgain ? [.on, .needsApproval].contains(s.system.login) : true) }
-    /// After everything else is saved. Both are macOS's own, and set-up waits for neither: it can take long to answer.
+    func wantsLogin(_ s: SettingsStore) -> Bool {
+        if let login = draft.login { return login }
+        if !s.system.hasLoginItem { return !isAgain || [.on, .needsApproval].contains(s.system.login) }
+        return s.system.initialLogin
+    }
+    /// Finish waits for the notification decision, independently of Login Items.
     private func setLast(_ s: SettingsStore) async {
         guard pendingLast else { return }
         if let problem = s.reportProblem { endFailure = problem; return }
-        let alerts = wantsAlerts(s), login = wantsLogin(s)
+        let alerts = wantsAlerts(s)
         if alerts != (s.field("notify.on")?.value?.bool == true) {
             let saved = await s.choose(["notify.on": .bool(alerts)])
             let problem = s.problems[SettingsStore.key("notify.on")]
             guard saved, problem == nil else { endFailure = problem ?? Failure(.failed, SettingsWords.noHelperReply); return }
         }
         pendingLast = false
-        if login != [.on, .needsApproval].contains(s.system.login) { Task { _ = await s.system.setLogin(login) } }
-        if alerts, s.notifiesHere, s.system.alerts == .notAsked { Task { await s.system.requestAlerts() } }
+        // The installed app has already applied the first-run default. Never
+        // undo a change made in Login Items just because setup was finished.
+        if let login = draft.login, s.system.login == .unknown || login != [.on, .needsApproval].contains(s.system.login) {
+            Task { _ = await s.system.setLogin(login) }
+        }
+        if alerts, s.notifiesHere {
+            await s.system.allowSetupAlerts()
+            alertsOff = s.system.alerts == .off
+        }
         draft.alerts = nil; draft.login = nil
     }
     private func settle(_ step: SetupStep) { failed[step] = nil; lost[step] = nil; draft.drop(step); if !saved.contains(step) { saved.append(step) } }

@@ -76,6 +76,10 @@ extension SetupGuide {
         return running.contains { $0.matches(app) }
     }
 
+    static func shouldHandOver(_ need: InstallNeed?, isOpen: @autoclosure () -> Bool) -> Bool {
+        (need == .same || need == .install) && isOpen()
+    }
+
     func open() async -> Bool {
         await open(current: Bundle.main.bundleURL, places: Self.places, running: Self.running) { url, configuration in
             guard let app = try? await NSWorkspace.shared.openApplication(at: url, configuration: configuration) else { return nil }
@@ -90,7 +94,9 @@ extension SetupGuide {
         guard let app = InstallNeed.installed(in: places)?.url else { return false }
         opening = true
         if let menu = running.first(where: { $0.matches(app) }) {
-            if menu.activate() { return true }
+            // A menu app may decline focus even though the handover has succeeded.
+            _ = menu.activate()
+            return true
         } else {
             // Reuse even a copy that started since the check. Never substitute this download or another build.
             let configuration = NSWorkspace.OpenConfiguration()

@@ -74,12 +74,15 @@ public enum Quote {
 public actor SSHTransport: PeerTransport {
     private var useOwners: [String: Bool] = [:]     // host -> an open connection from the owner's own ssh setup is usable
     private var agentSocket: String?
-    private var lookedForAgent = false
+    private var lookedForAgent: Date?               // nil: look before the next connection
+    private let lookUpAgent: @Sendable () async -> String?, clock: @Sendable () -> Date
     private let base: URL, key: URL, knownHosts: URL, sshHome: String
     private var aliases: [String: String] = [:]     // the owner's SSH name -> what known_hosts has that Mac under. Only for the ways with another address
     /// `key` and `knownHosts`: the app's own, from linking Macs. `sshHome`: the folder whose `.ssh` holds the owner's own keys.
-    public init(base: URL = Paths.base, key: URL = LinkPaths.key, knownHosts: URL = LinkPaths.knownHosts, sshHome: String = NSHomeDirectory()) {
-        self.base = base; self.key = key; self.knownHosts = knownHosts; self.sshHome = sshHome
+    /// `lookUpAgent`: where the SSH agent's socket is, nil when there is none to name. Tests give their own.
+    public init(base: URL = Paths.base, key: URL = LinkPaths.key, knownHosts: URL = LinkPaths.knownHosts, sshHome: String = NSHomeDirectory(),
+                lookUpAgent: @escaping @Sendable () async -> String? = SSHTransport.agentSocketHere, clock: @escaping @Sendable () -> Date = Date.init) {
+        self.base = base; self.key = key; self.knownHosts = knownHosts; self.sshHome = sshHome; self.lookUpAgent = lookUpAgent; self.clock = clock
     }
     /// The name that ssh is given. Over Tailscale or a cable it is the owner's own one too, and `options` change the address.
     private nonisolated func name(_ host: String) -> String { OtherWay.over(host) ?? host }
@@ -128,7 +131,12 @@ public actor SSHTransport: PeerTransport {
     /// The largest answer another helper gives is a few MB. Several that never stop writing at once must not fill this Mac's memory.
     static let mostAnswer = 16_000_000
     public func run(_ host: String, _ command: [String], input: String?, timeout: TimeInterval) async -> LinkReply {
-        LinkReply(await Shell.run("/usr/bin/ssh", options(host) + ["-T", name(host), Quote.ascii(Quote.command(command))], input: input, env: await env(), timeout: timeout, most: Self.mostAnswer))
+        let started = Date()
+        func once() async -> LinkReply { LinkReply(await Shell.run("/usr/bin/ssh", options(host) + ["-T", name(host), Quote.ascii(Quote.command(command))], input: input, env: await env(), timeout: timeout - Date().timeIntervalSince(started), most: Self.mostAnswer)) }
+        let r = await once()
+        // The same agent would only ask again. Another one, such as a 1Password started since, is tried once.
+        guard await agentChanged(after: r), Date().timeIntervalSince(started) < timeout else { return r }
+        return await once()
     }
     public func runIfOpen(_ host: String, _ command: [String], input: String?, timeout: TimeInterval) async -> LinkReply {
         guard useOwners[host] == true || useOwners[host] == false && controlPath(host) != nil else { return .init(status: 255, out: "", err: "", timedOut: false) }
@@ -184,7 +192,7 @@ public actor SSHTransport: PeerTransport {
     }
 
     /// Every ssh here: never a question, never a long wait. Host keys are checked as usual.
-    static let quiet = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=4"]
+    static let quiet = ["-o", "BatchMode=yes", "-o", "ConnectTimeout=4"] + SSHDefaults.keyExchange
     /// Seconds without a word before ssh asks whether the other side is still there. Every one of these wakes both Macs and their network, day and night. A question that
     /// gets no answer has a limit of its own and closes a dead connection itself, and a Mac that wakes or changes its network opens new ones. So this is only for the
     /// other Mac going away without a word. One question without an answer for as long again ends it: 120 seconds after the last word.
@@ -217,16 +225,25 @@ public actor SSHTransport: PeerTransport {
         return p.utf8.count + 18 < 104 && !p.contains("%") && !p.contains("\"") ? p : nil
     }
     /// launchd normally passes SSH_AUTH_SOCK on. If not, ask launchd, then try 1Password's own socket.
-    private func env() async -> [String: String] {
-        if !lookedForAgent {
-            lookedForAgent = true
-            if (ProcessInfo.processInfo.environment["SSH_AUTH_SOCK"] ?? "").isEmpty {
-                let s = await Shell.run("/bin/launchctl", ["getenv", "SSH_AUTH_SOCK"], timeout: 3).out.trimmingCharacters(in: .whitespacesAndNewlines)
-                let onePassword = NSHomeDirectory() + "/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
-                agentSocket = !s.isEmpty ? s : FileManager.default.fileExists(atPath: onePassword) ? onePassword : nil
-            }
+    public static let agentSocketHere: @Sendable () async -> String? = {
+        // The one launchd passed on is used as it is, and not looked for again.
+        if let s = ProcessInfo.processInfo.environment["SSH_AUTH_SOCK"], !s.isEmpty { return s }
+        let s = await Shell.run("/bin/launchctl", ["getenv", "SSH_AUTH_SOCK"], timeout: 3).out.trimmingCharacters(in: .whitespacesAndNewlines)
+        let onePassword = NSHomeDirectory() + "/Library/Group Containers/2BUA8C4S2C.com.1password/t/agent.sock"
+        return !s.isEmpty ? s : FileManager.default.fileExists(atPath: onePassword) ? onePassword : nil
+    }
+    /// Looked up once, and again a minute later while none was found: an agent may start after the helper.
+    func env() async -> [String: String] {
+        if lookedForAgent.map({ agentSocket == nil && clock().timeIntervalSince($0) > 60 }) ?? true {
+            lookedForAgent = clock(); agentSocket = await lookUpAgent()
         }
         return agentSocket.map { ["SSH_AUTH_SOCK": $0] } ?? [:]
+    }
+    /// After the agent did not sign, it is looked up again. True when that found another one.
+    func agentChanged(after r: LinkReply) async -> Bool {
+        guard Why.needsApproval(r) else { return false }
+        let used = agentSocket; lookedForAgent = nil
+        return await env()["SSH_AUTH_SOCK"].map { $0 != used } ?? false
     }
 }
 

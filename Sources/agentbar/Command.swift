@@ -216,7 +216,12 @@ extension Options {
         case _ where Verbs.plainArguments.contains(verb): break
         case "usage": try usageArguments(&a, now)
         case "usage-year": try usageYearArguments(&a)
-        case "limit-import-old": break
+        case "limit-import-old":
+            if let f = take("from") {
+                let path = (f as NSString).expandingTildeInPath
+                guard !f.isEmpty else { throw usage(OldCopyWords.needFile, OldCopyWords.needFileFix) }
+                a["from"] = .string(path.hasPrefix("/") ? URL(fileURLWithPath: path).standardizedFileURL.path : URL(fileURLWithPath: path, relativeTo: URL(fileURLWithPath: FileManager.default.currentDirectoryPath, isDirectory: true)).standardizedFileURL.path)
+            }
         case "usage-split": try splitArguments(&a, now)
         case "capacity":
             for (key, choices) in [("provider", Provider.allCases.map(\.rawValue)), ("speed", ["standard", "fast"]), ("kind", ["chat", "agent"]), ("effort", ["low", "medium", "high", "xhigh", "max"])] {

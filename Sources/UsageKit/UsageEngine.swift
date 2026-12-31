@@ -337,6 +337,10 @@ public actor UsageEngine: UsageService, LimitWatching, LimitWatchUse {
         return try await OldReadings.save(home: home, now: clock(), db: context.db)
     }
 
+    public func importOldCopy(from path: String) async throws -> OldCopyCount {
+        try await OldCopy.save(path: path, live: Paths.database, now: clock(), db: context.db)
+    }
+
     public func rename(_ accountID: String, to name: String) async throws {
         let parts = accountID.split(separator: "/")
         guard parts.count == 2, Provider(rawValue: String(parts[0])) != nil else { throw Failure(.notFound, "There is no account with that id. Nothing was renamed.", fix: "Run: MacAgentHelper show usage") }

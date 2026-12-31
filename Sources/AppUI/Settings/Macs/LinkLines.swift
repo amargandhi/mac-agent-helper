@@ -96,7 +96,7 @@ struct LinkMacLine: View {
     }
 }
 /// Remote Login on this Mac: a line with the way to System Settings while it is off, and a tick once the port answers.
-/// Asked every 2 seconds while the line shows. Not known shows nothing.
+/// Asked every 2 seconds while the line shows and somebody can see Settings. Not known shows nothing.
 struct RemoteLoginLine: View {
     @Environment(SettingsStore.self) private var store
     @State private var wasOff = false
@@ -112,9 +112,10 @@ struct RemoteLoginLine: View {
                     .transition(.opacity)
             }
         }
-        .task(id: here == false) {
+        .task(id: [here == false, store.isWatched]) {
             guard here == false else { return }
             wasOff = true
+            guard Self.asks(here: here, isWatched: store.isWatched, isPreview: store.model.isPreview) else { return }
             while !Task.isCancelled {
                 try? await Task.sleep(for: .seconds(2), tolerance: .milliseconds(300)); guard !Task.isCancelled else { return }
                 await store.look(SettingsStore.linksVerb)
@@ -122,6 +123,8 @@ struct RemoteLoginLine: View {
         }
         .onChange(of: here) { if here == true, wasOff { AccessibilityNotification.Announcement(LinkWords.remoteLoginOn).post() } }
     }
+    /// Only while it is off and Settings is in sight. A hidden window asks nothing; it asks again once it is seen.
+    static func asks(here: Bool?, isWatched: Bool, isPreview: Bool) -> Bool { here == false && (isWatched || isPreview) }
 }
 /// The linking switch, the folder when it is not well, the extra names, and every Mac with a card. For the Macs page.
 struct LinkingCard: View {

@@ -219,7 +219,7 @@ private struct Selection: Sendable {
                 Table("limit_rate", "a", "b", where: "NOT EXISTS (SELECT 1 FROM sample s WHERE s.src='peer' AND s.series='usage/'||account||'/'||window AND s.at BETWEEN a AND b)"),
                 Table("limit_stop", "at"), Table("limit_codex", "at"),
                 Table("limit_work", "a", "b"), Table("window_stop", "at"), Table("window_size", "made"),
-                Table("limit_old", "at"), Table("limit_credit", "first", "last"), Table("limit_credits", "at"), Table("usage_seen_limit", "at"),
+                Table("limit_old", "at"), Table("old_copy_reading", "at"), Table("old_copy_file", "imported"), Table("limit_credit", "first", "last"), Table("limit_credits", "at"), Table("usage_seen_limit", "at"),
                 Table("sample", "at", where: """
                     src<>'peer' AND (series GLOB 'usage/*' OR (series GLOB 'resets/*' AND NOT EXISTS
                     (SELECT 1 FROM sample p WHERE p.src='peer' AND p.series='usage/'||substr(sample.series,8) AND p.at=sample.at)))
@@ -536,6 +536,11 @@ private struct RecordFiles: Sendable {
                     case "history_messages", "run_fact":
                         try parents(t.name, names, d)
                     case "run_part", "history_fts": break
+                    case "history_verdicts":
+                        // A table this helper no longer makes. Rows an older helper saved are put back, not lost.
+                        guard try !d.run("SELECT 1 x FROM saved.history_verdicts LIMIT 1").isEmpty else { break }
+                        try d.run("CREATE TABLE IF NOT EXISTS main.history_verdicts(run TEXT PRIMARY KEY,value TEXT,relay TEXT)")
+                        try d.run("INSERT OR IGNORE INTO main.history_verdicts SELECT * FROM saved.history_verdicts")
                     case "sample":
                         try d.run("INSERT OR IGNORE INTO main.sample SELECT * FROM saved.sample s WHERE NOT EXISTS (SELECT 1 FROM main.sample m WHERE m.series=s.series AND m.at=s.at AND m.src=s.src)")
                     case "limit_period":

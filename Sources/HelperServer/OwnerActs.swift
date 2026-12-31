@@ -74,8 +74,7 @@ extension Router {
             try await s.usage.rename(a, to: name); await hub.refreshConfig(); await hub.refreshAccounts()
             return Answer(req: id, text: "Renamed to \(Say.quote(name, max: 60)).")
         case "vpn-import":
-            let path = try args.exact("path"); guard path.hasPrefix("/") else { throw Failure(.usage, "The path must be complete, starting with /. Nothing was imported.") }
-            let name = try await s.proxy.importSecret(from: URL(fileURLWithPath: path)); await hub.log("vpn", "A VPN file was imported.", said: Said("event.vpn.changed", Say.doer("owner")))
+            let name = try await importVPN(args); await hub.log("vpn", "A VPN file was imported.", said: Said("event.vpn.changed", Say.doer("owner")))
             guard try args.flag("use") == true else { return Answer(req: id, text: "Imported as \(name). It is stored privately on this Mac.", data: .object(["secret_file": .string(name)])) }
             // One step: added, chosen and tried. Only the switch is left.
             let c = await s.proxy.tryFile(name), old = await ctx.config.value.proxy
@@ -90,6 +89,16 @@ extension Router {
         }
     }
 
+    /// `content`: the file as the app read it, base64, 64 KB at most, with `name` only for its extension. `path`: the command line's, opened by the helper.
+    private func importVPN(_ args: Args) async throws -> String {
+        if let v = args["content"], v != .null {
+            guard let t = v.string, t.utf8.count <= 90_000, let d = Data(base64Encoded: t), !d.isEmpty, d.count <= 65536 else { throw Failure(.usage, "That file could not be opened. Nothing was added.", fix: "Choose the .conf file from your VPN provider.") }
+            let kind = (try args.text("name", max: 255)).map { ($0 as NSString).pathExtension } ?? ""
+            return try await s.proxy.importSecret(d, kind: kind)
+        }
+        let path = try args.exact("path"); guard path.hasPrefix("/") else { throw Failure(.usage, "The path must be complete, starting with /. Nothing was imported.") }
+        return try await s.proxy.importSecret(from: URL(fileURLWithPath: path))
+    }
     /// A Claude folder whose chats were moved stays on the list, or nothing would show where they are, and removing the app would leave them there.
     func foldersMayGo(to dirs: [String], _ c: Config) async throws {
         let gone = Self.dropped(from: c, to: dirs); guard !gone.isEmpty else { return }

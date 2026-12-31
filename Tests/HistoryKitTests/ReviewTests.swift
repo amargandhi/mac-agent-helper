@@ -318,7 +318,7 @@ import Testing
     /// The helper of 26 December (dffaa77) adds rows by position, so one more column would stop it. It must be able to come back.
     @Test func theVersionBeforeCanStillOpenTheDatabase() async throws {
         let m = try await UsageMac(); try m.write([reply("1", "2026-05-01T10:00:00Z")]); try await m.count(); let db = m.context.db
-        let known = ["usage_name": 2, "usage_request": 17, "usage_copy": 7, "usage_session": 4, "usage_hour": 15, "usage_dirty": 1, "usage_run": 7, "usage_file": 4, "usage_peer": 4, "history_files": 5, "history_runs": 11, "history_claims": 3, "history_verdicts": 3, "history_messages": 6]
+        let known = ["usage_name": 2, "usage_request": 17, "usage_copy": 7, "usage_session": 4, "usage_hour": 15, "usage_dirty": 1, "usage_run": 7, "usage_file": 4, "usage_peer": 4, "history_files": 5, "history_runs": 11, "history_claims": 3, "history_messages": 6]
         for (t, n) in known { #expect(try await db.run("SELECT count(*) n FROM pragma_table_info('\(t)')").first?["n"]?.int == Int64(n), "\(t)") }
         // What it does: it asks for every file again and merges in its own way. Then this version is back.
         try await db.run("DELETE FROM usage_file"); try await db.set("usage_version", "2"); try await db.run("INSERT INTO usage_request VALUES(7,1777629600,1,0,0,1,1,0,0,0,0,5,0,0,0,2,0)")

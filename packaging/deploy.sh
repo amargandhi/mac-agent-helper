@@ -146,7 +146,8 @@ repair=0
 if [[ -n $installed ]]; then
     fromBuild=$(build_of "$installed")
     if [[ ${sourceApp:A} == "${installed:A}" ]]; then repair=1; fi
-    if (( ! goingBack && ! replaceNewer )) && [[ $fromBuild == <-> && $toBuild == <-> ]] && (( fromBuild > toBuild )); then
+    if (( ! goingBack && ! replaceNewer )) && newer_there "$fromBuild" "$toBuild" "$(commit_of "$installed")" "$(commit_of "$sourceApp")"; then
+        [[ $newerBy == commit ]] && fail "The installed app was built from a later commit than this one, so nothing was replaced. Use the newer one, or add --replace-newer." newer
         fail "A newer version is installed, $fromBuild. This one is $toBuild, so nothing was replaced. Use the newer one, or add --replace-newer." newer
     fi
     # Something else put this app here and left the earlier one for us. It becomes the way back, as if we had replaced it ourselves.
@@ -177,6 +178,13 @@ if [[ -n $installed ]]; then
     fi
 fi
 if [[ -n $installed && $repair == 0 ]]; then check_signer "$installed" "$sourceApp"; fi
+# Check before the helper creates anything. Someone may already have dragged
+# the same build to Applications, without ever running it.
+freshHome=0
+if [[ -z $was && ( -z $installed || $fromBuild == "$toBuild" ) &&
+      ! -e $plist && ! -e $data/config.json && ! -e $data/helper.sqlite ]]; then
+    freshHome=1
+fi
 previousSeal=''
 if exists "$previous"; then
     check_bundle "$previous"
@@ -355,6 +363,8 @@ else
     ended 'The helper is answering.'
 fi
 
+# An empty directory is a one-shot signal, consumed by the installed app.
+if (( freshHome )); then mkdir "$data/.first-login-default" || true; fi
 installed=$app
 begin open
 if [[ $launch == yes || $launch == auto && -n $firstTime ]]; then reopen=1; fi

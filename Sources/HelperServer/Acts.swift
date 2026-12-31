@@ -12,6 +12,11 @@ extension Router {
         case "report": return try await report(args, who)
         case "export-file": return try await exportFile(args, who)
         case "limit-import-old":
+            if let from = args["from"]?.string {
+                guard from.hasPrefix("/"), from.utf8.count <= 1024, from == Text.safe(from, max: 1024) else { throw Failure(.usage, OldCopyWords.needFile, fix: OldCopyWords.needFileFix) }
+                let count = try await s.usage.importOldCopy(from: from)
+                return Answer(req: id, text: OldCopyWords.answer(count) { Say.clock($0) }, raw: Wire.bytes(count))
+            }
             let counts = try await s.usage.importOldReadings()
             return Answer(req: id, text: counts.map { OldReadingText.answer($0) { Say.clock($0) } }.joined(separator: "\n"), raw: Wire.bytes(counts))
         case "review-save": return try await reviewSave(args, who)

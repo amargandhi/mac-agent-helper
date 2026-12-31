@@ -88,7 +88,7 @@ struct AgentScanner: Sendable {
         for b in built {
             var r = b.run
             if !complete, old[r.id]?.startedAt == r.startedAt { r.project = r.project ?? old[r.id]?.project }
-            if complete, r.load != nil { r.load!.quietSeconds = quiet.quiet(r.id, midTurn: b.midTurn && b.splits, wrote: b.wrote, started: u[r.pid]?.started, waiting: r.load!.waiting == true, now: now) }
+            if complete, r.load != nil { r.load!.quietSeconds = quiet.quiet(r.id, midTurn: b.midTurn && b.splits, wrote: b.wrote, started: u[r.pid]?.started, waiting: r.load!.waiting == true || (r.load!.unread ?? 0) > 0, now: now) }      // work under a closed program cannot be seen, so it is never called quiet (found in review)
             runs.append(r)
         }
         if complete {
@@ -190,20 +190,20 @@ struct AgentScanner: Sendable {
 
     /// Takes out of `found` the agents that have ended since the list was made.
     private mutating func measure(_ table: ProcessTable, _ found: inout [Found], _ listed: Date, least: TimeInterval, _ ask: (Int32) -> ProcInfo.Counters) -> (AgentMeter.Result?, [Int32: ProcUse]) {
-        let me = getuid(), roots = Dictionary(found.map { ($0.proc.key, $0.tool) }, uniquingKeysWith: { a, _ in a }); var use: [Int32: ProcUse] = [:], ended: Set<Int32> = []
+        let me = getuid(), roots = Dictionary(found.map { ($0.proc.key, $0.tool) }, uniquingKeysWith: { a, _ in a }); var use: [Int32: ProcUse] = [:], ended: Set<Int32> = [], unread: Set<Int32> = []
         for p in table.byPID.values where p.uid == me {
-            switch ask(p.pid) { case .read(let u): use[p.pid] = u; case .ended: ended.insert(p.pid); case .unread: break }
+            switch ask(p.pid) { case .read(let u): use[p.pid] = u; case .ended: ended.insert(p.pid); case .unread: unread.insert(p.pid) }
         }
         if !found.isEmpty {
             // Somebody else's program below an agent keeps its counters to itself. That it has ended it does not.
-            for f in found { for p in table.descendants(of: f.proc.pid) where table.byPID[p]?.uid != me && !ended.contains(p) { if case .ended = ask(p) { ended.insert(p) } } }
+            for f in found { for p in table.descendants(of: f.proc.pid) where table.byPID[p]?.uid != me && !ended.contains(p) { switch ask(p) { case .ended: ended.insert(p); case .read(let u): use[p] = u; case .unread: unread.insert(p) } } }
             // What one that ended had used is with its parent now, which may have been read before that. So the parent is read once more.
             for p in Set(ended.compactMap { table.ancestors(of: $0).first { use[$0] != nil } }) { if case .read(let u) = ask(p) { use[p] = u } }
             // The meter still hears of such an agent, so what it leaves behind is not taken for another one's.
             found.removeAll { ended.contains($0.proc.pid) }
         }
         var look = AgentMeter.Look(at: Date(), awake: Double(clock_gettime_nsec_np(CLOCK_UPTIME_RAW)) / 1e9, table: table, use: use, gpu: PrivateGPU.timeByProcess())
-        look.listed = listed; look.ended = ended
+        look.listed = listed; look.ended = ended; look.unread = unread.subtracting(ended)
         let names = programs, devices = simulated(table)
         let result = meter.measure(look, roots: roots, least: least) { devices.name[$0.pid] ?? names[$0.key]?.name ?? Text.safe($0.name, max: 32) }.map { r in
             var r = r; for i in r.others.indices where r.others[i].name == devices.title { r.others[i].startedAt = devices.started }; return r
@@ -227,7 +227,7 @@ struct AgentScanner: Sendable {
         let host = programs[f.proc.key]?.host?.name ?? "unknown"
         var r = AgentRun(id: id, pid: f.proc.pid, tool: f.tool, host: host, project: project, startedAt: f.proc.started, cpuPercent: first ? (own?.cpu ?? 0).rounded() : 0, busy: busy)
         r.product = AgentRules.product(tool: f.tool, host: host)
-        if first, let own { r.load = AgentLoad(memoryBytes: own.memory, gpuPercent: own.gpu, diskBytesPerSecond: own.disk, processes: own.processes, mostly: own.mostly, waiting: waiting) }
+        if first, let own { r.load = AgentLoad(memoryBytes: own.memory, gpuPercent: own.gpu, diskBytesPerSecond: own.disk, processes: own.processes, mostly: own.mostly, waiting: waiting, unread: own.unread > 0 ? own.unread : nil) }
         return Built(run: r, midTurn: midTurn, wrote: wrote, splits: splits)
     }
     /// The chats did not answer in time. No folder or file is touched here, or this would wait for the same drive.

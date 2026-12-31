@@ -152,6 +152,10 @@ public struct VPNChoices: Codable, Sendable, Equatable {
     public enum Setting: String, Codable, Sendable { case off, ask, ready, left }
     /// `active`: this is what decides. False: an older choice by app or by maker is still in use, and the first yes or no here replaces it.
     public var active: Bool, apps: [App], sites: [Site], setting: Setting, more: Int             // more: other apps found that are not in this short list. `vpn-apps` has them
+    /// By destination: each provider's yes or no, for every chosen app. Nil: a helper from before 1.0.1, where an app's yes took all its providers.
+    public var providers: [Provider]? = nil
+    public struct Provider: Codable, Sendable, Equatable, Identifiable { public var id: String, title: String, through: Bool
+        public init(_ v: VPNVendor, through: Bool) { id = v.id; title = v.title; self.through = through } }
     public init(active: Bool, apps: [App], sites: [Site], setting: Setting, more: Int) { self.active = active; self.apps = apps; self.sites = sites; self.setting = setting; self.more = more }
     /// Offered as a website before anybody added one.
     public static let offered = ["claude.ai", "claude.com", "anthropic.com"]
@@ -177,23 +181,29 @@ public struct VPNTest: Codable, Sendable, Equatable {
 }
 /// A yes or no for some apps and websites. The others stay as they are.
 public struct VPNChange: Sendable, Equatable {
-    public var apps: [String: Bool], sites: [String: Bool], only: Bool          // only: everything that is not named here is no
-    public init(apps: [String: Bool] = [:], sites: [String: Bool] = [:], only: Bool = false) { self.apps = apps; self.sites = sites; self.only = only }
-    /// Claude Code, the Claude app and Claude's websites in browsers, and nothing else.
-    public static let claude = VPNChange(apps: ["claude": true, "claude-app": true], sites: Dictionary(uniqueKeysWithValues: VPNVendor.anthropic.sites.map { ($0, true) }), only: true)
+    /// providers: by destination. A provider's sites go through the VPN from every chosen app, and the others' sites go direct, so one app can send Anthropic through and OpenAI direct.
+    public var apps: [String: Bool], sites: [String: Bool], providers: [VPNVendor: Bool], only: Bool          // only: everything that is not named here is no
+    public init(apps: [String: Bool] = [:], sites: [String: Bool] = [:], providers: [VPNVendor: Bool] = [:], only: Bool = false) { self.apps = apps; self.sites = sites; self.providers = providers; self.only = only }
+    /// Claude Code, the Claude app, Anthropic's sites and Claude's websites in browsers, and nothing else.
+    public static let claude = VPNChange(apps: ["claude": true, "claude-app": true], sites: Dictionary(uniqueKeysWithValues: VPNVendor.anthropic.sites.map { ($0, true) }), providers: [.anthropic: true], only: true)
     /// `browsers`: the ids of the browsers here, which are yes unless they are named.
     public func apply(to c: inout ProxyConfig, browsers: Set<String>) {
         if !c.isChosen {       // the first yes or no replaces the older way of choosing, and starts from what it covered. An even earlier list of apps does not come back
             c.without = nil
-            if c.routesByApp { c.through = only ? [] : c.apps ?? []; c.web = [] }
-            else { c.through = only ? [] : VPNApp.allCases.filter { a in a.vendors.contains { VPNVendor.chosen(in: c.domains).contains($0) } }.map(\.id); c.web = only ? [] : c.domains }
-            if c.kind == "none", !only { c.through = []; c.web = [] }
+            if c.routesByApp { c.through = only ? [] : c.apps ?? []; c.web = []; c.providers = only ? [] : VPNVendor.allCases.map(\.id) }      // by app, every maker's sites counted
+            else { c.through = only ? [] : VPNApp.allCases.filter { a in a.vendors.contains { VPNVendor.chosen(in: c.domains).contains($0) } }.map(\.id); c.web = only ? [] : c.domains; c.providers = only ? [] : VPNVendor.chosen(in: c.domains).map(\.id) }
+            if c.kind == "none", !only { c.through = []; c.web = []; c.providers = [] }
             c.by = "chosen"
         }
+        // Settings from 1.0.0 get their list here, from the apps as they were before this change.
+        var pro = only ? [] : Set(c.chosenProviders)
         var yes = only ? [] : Set(c.through ?? []), no = only ? [] : Set(c.without ?? []), web = only ? [] : c.web ?? []
         for (id, on) in apps { if browsers.contains(id) { if on { no.remove(id) } else { no.insert(id) } } else if on { yes.insert(id) } else { yes.remove(id) } }
         for (s, on) in sites.sorted(by: { $0.key < $1.key }) { if !on { web.removeAll { $0 == s } } else if !web.contains(s) { web.append(s) } }
-        c.through = yes.sorted(); c.without = no.isEmpty ? nil : no.sorted(); c.web = web
+        for (v, on) in providers { if on { pro.insert(v) } else { pro.remove(v) } }
+        // The first app chosen while no provider is brings its own, so that a first yes is not a yes to nothing.
+        if pro.isEmpty, providers.isEmpty { pro = Set(apps.filter(\.value).keys.compactMap(VPNApp.init).flatMap(\.vendors)) }
+        c.through = yes.sorted(); c.without = no.isEmpty ? nil : no.sorted(); c.web = web; c.providers = VPNVendor.allCases.filter(pro.contains).map(\.id)
     }
 }
 /// Starting an app so that its traffic goes through the VPN. Changes no settings of any app.
@@ -229,7 +239,8 @@ extension ProxyStatus {
         if let c = vpn?.choices, c.active {
             let apps = c.apps.filter { $0.through && $0.kind != .browser }.map(\.title), sites = c.sites.filter(\.through).map(\.id), browsers = c.apps.filter { $0.kind == .browser }
             let off = browsers.filter { !$0.through }.map(\.title), web = sites.isEmpty || !browsers.isEmpty && off.count == browsers.count ? nil : "\(list(sites)) in browsers" + (off.isEmpty ? "" : ", but not in \(list(off))")
-            return apps.isEmpty && web == nil ? "Nothing chosen." : "Covers \([apps.isEmpty ? nil : list(apps), web].compactMap(\.self).joined(separator: ", and ")). Everything else goes direct."
+            let to = c.providers.map { p in p.filter(\.through).map(\.title) }.map { $0.isEmpty ? " to chosen websites only" : " to \(list($0))" } ?? ""
+            return apps.isEmpty && web == nil ? "Nothing chosen." : "Covers \([apps.isEmpty ? nil : list(apps) + to, web].compactMap(\.self).joined(separator: ", and ")). Everything else goes direct."
         }
         guard let v = vpn, v.by == "apps" else { return names.isEmpty ? "No provider chosen." : "Covers \(list(names))\(own.isEmpty ? "" : ", with everything under \(own.count == 1 ? "it" : "them")"), for apps that use this proxy." }
         let apps = v.apps.filter { $0.chosen && $0.mayChoose }.map(\.title), extra = domains.filter { !listed.contains($0) }.map(quoted)

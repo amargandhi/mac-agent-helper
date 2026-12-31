@@ -45,6 +45,10 @@ public actor LinkEngine: LinkService {
         /// A listed Mac is `ready` while its last answer over SSH is at most this old. The helper asks the others about once a minute.
         public var answeredLately: TimeInterval = 15 * 60
         public var clock: @Sendable () -> Date = { Date() }
+        /// Is this card only in iCloud, with no bytes on this Mac (dataless)? Such a file cannot be read until iCloud brings it back.
+        public var isDataless: @Sendable (URL) -> Bool = { LinkFile.isDataless($0) }
+        /// Asks iCloud to download a card that is not here, for a later round.
+        public var fetch: @Sendable (URL) -> Void = { try? FileManager.default.startDownloadingUbiquitousItem(at: $0) }
         public init() {}
     }
 
@@ -86,6 +90,7 @@ public actor LinkEngine: LinkService {
     private var contested: Set<String> = []         // addresses, lower case, that more than one trusted card claims
     private var stateUnreadable = false             // link.state did not decode. Set aside in kv; the next round recovers this Mac's decisions from its card
     private var tail: Task<Void, Never>?
+    private var lastWritten: LinkCard?              // this Mac's card as last written here, for when iCloud has taken its bytes away. Not kept across restarts
 
     /// Paths come from LinkPaths, so AGENTHELPER_HOME, AGENTHELPER_ICLOUD and AGENTHELPER_SSH_DIR move them.
     public init(_ ctx: HelperContext) { self.init(ctx, setup: Setup()) }
@@ -269,6 +274,12 @@ public actor LinkEngine: LinkService {
     func writeCard(_ fresh: LinkCard, _ m: inout Memory, now: Date) async -> (card: LinkCard?, rewritten: Bool, folder: LinkStatus.Folder?) {
         let u = cardURL(fresh.uuid)
         var old: LinkCard?, missing = false, altered = false
+        // iCloud took the bytes of this Mac's own card away to save room. Nobody changed it: it is what was written here, unless it says something else now.
+        if setup.isDataless(u) {
+            setup.fetch(u)
+            if let w = lastWritten, Self.same(w, fresh), now.timeIntervalSince(w.at) < setup.rewriteAfter, w.at.timeIntervalSince(now) <= 300 { problemSet.remove("link.card_write"); return (w, false, nil) }
+            return await placeCard(fresh, u, &m, now: now, rewritten: false)
+        }
         switch LinkFile.read(u, most: 65_536) {
         case .data(let d): old = try? Wire.decoder().decode(LinkCard.self, from: d); altered = LinkFile.hash(d) != m.wrote
         case .missing: missing = true
@@ -276,7 +287,10 @@ public actor LinkEngine: LinkService {
         }
         var need = missing || altered || old == nil
         if let o = old, !need { need = !Self.same(o, fresh) || now.timeIntervalSince(o.at) >= setup.rewriteAfter || o.at.timeIntervalSince(now) > 300 }
-        if !need { problemSet.remove("link.card_write"); return (old, false, nil) }
+        if !need { problemSet.remove("link.card_write"); lastWritten = old; return (old, false, nil) }      // read whole and as last written here
+        return await placeCard(fresh, u, &m, now: now, rewritten: missing || altered)
+    }
+    private func placeCard(_ fresh: LinkCard, _ u: URL, _ m: inout Memory, now: Date, rewritten: Bool) async -> (card: LinkCard?, rewritten: Bool, folder: LinkStatus.Folder?) {
         var c = fresh; c.at = Date(timeIntervalSince1970: floor(now.timeIntervalSince1970)); c.sig = nil
         guard let bytes = try? LinkCard.signed(c), let sig = await signer.sign(bytes) else { problemSet.insert("link.sign_failed"); return (nil, false, nil) }
         problemSet.remove("link.sign_failed")
@@ -284,8 +298,8 @@ public actor LinkEngine: LinkService {
         guard let data = try? Wire.encoder(pretty: true).encode(c), data.count <= 65_536 else { problemSet.insert("link.card_write"); return (nil, false, nil) }
         do { try LinkFile.write(data, to: u, mode: 0o644) } catch { problemSet.insert("link.card_write"); return (nil, false, Self.folderState(error)) }
         problemSet.remove("link.card_write")
-        m.wrote = LinkFile.hash(data); m.wroteOnce = true
-        return (c, missing || altered, nil)
+        m.wrote = LinkFile.hash(data); m.wroteOnce = true; lastWritten = c
+        return (c, rewritten, nil)
     }
     static func same(_ a: LinkCard, _ b: LinkCard) -> Bool {
         var a = a, b = b; a.at = .distantPast; b.at = .distantPast; a.sig = nil; b.sig = nil
@@ -298,17 +312,27 @@ public actor LinkEngine: LinkService {
         let fm = FileManager.default
         let names: [String]
         do { names = try fm.contentsOfDirectory(atPath: setup.cards.path) } catch { folder = Self.folderState(error); return [] }
-        var seen: Set<String> = [], good: [LinkCard] = []
+        var seen: Set<String> = [], good: [LinkCard] = [], unread = false
+        defer { if unread { problemSet.insert("link.card_unread") } else { problemSet.remove("link.card_unread") } }
         for n in names.sorted() {
             if n.hasPrefix("."), n.hasSuffix(".icloud") {
                 // Only a placeholder is here: iCloud is asked for the file, and it is read in a later round.
                 let real = String(n.dropFirst().dropLast(7))
-                if real.hasSuffix(".json"), LinkCheck.isUUID(String(real.dropLast(5))), real != me + ".json" { try? fm.startDownloadingUbiquitousItem(at: setup.cards.appending(path: real)) }
+                if real.hasSuffix(".json"), LinkCheck.isUUID(String(real.dropLast(5))), real != me + ".json" { setup.fetch(setup.cards.appending(path: real)); unread = true }
                 continue
             }
             guard n.hasSuffix(".json") else { continue }
             let id = String(n.dropLast(5)); guard LinkCheck.isUUID(id), id != me else { continue }
-            guard case .data(let d) = LinkFile.read(setup.cards.appending(path: n), most: 65_536) else { continue }    // over 64 KB, gone, or not a plain file
+            let u = setup.cards.appending(path: n)
+            // Only in iCloud, with no bytes here yet: iCloud is asked for it, it is read in a later round, and until then it is a problem, not nothing.
+            // What is known of that Mac stays as it was.
+            if setup.isDataless(u) { setup.fetch(u); unread = true; seen.insert(id); continue }
+            let d: Data
+            switch LinkFile.read(u, most: 65_536) {
+            case .data(let x): d = x
+            case .missing: continue                                                                  // gone since the folder was listed
+            case .failed: unread = true; continue                                                    // over 64 KB, refused, or not a plain file
+            }
             let h = LinkFile.hash(d)
             let card = try? Wire.decoder().decode(LinkCard.self, from: d)
             if let card, card.uuid != id { continue }                                               // its name is not its hardware ID

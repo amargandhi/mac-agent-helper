@@ -3,13 +3,15 @@ import HelperCore
 
 /// One line about saving: is it on, where to, when it was last checked, and what is missing.
 struct SavingLine: Equatable {
-    enum Act: Equatable { case choose, save, resume, none }
+    /// `setup`: the first set-up was left before Finish, which is why nothing is saved; it goes on where it was.
+    enum Act: Equatable { case choose, save, resume, setup, none }
     var title: String, detail: String, level: PanelPicture.Level, symbol: String?, act = Act.none, progress: Double?
 
     /// Saving is on and cannot go on until somebody chooses a folder. Being off is a choice, and nothing is said about it.
     var needsYou = false, isOff = false
 
-    init(_ r: HistoryReport?, problem: String?, now: Date) {
+    /// `setupLeft`: the first set-up was left half-way on this Mac (SetupGuide.isLeft).
+    init(_ r: HistoryReport?, problem: String?, now: Date, setupLeft: Bool = false) {
         guard let r else { title = ChatWords.savingUnknown; detail = problem ?? ""; level = .old; symbol = Symbols.unknown; return }
         let place = r.place.map { Text.safe($0.title, max: 40) }, missing = r.counts.uncopied > 0 ? ChatWords.missing(r.counts.uncopied) : nil
         // The chats go without saying. What else is kept beside them does not.
@@ -17,6 +19,7 @@ struct SavingLine: Equatable {
         let whole = PanelWords.sentence(place.map(ChatWords.to), also.isEmpty ? nil : "· " + ChatWords.also(also)) ?? ""
         level = .calm; detail = PanelWords.join([place.map(ChatWords.to), missing]); symbol = nil
         switch !r.on ? "off" : r.paused ? "paused" : r.state {
+        case "off" where setupLeft: title = ChatWords.offSetupLeft; detail = SettingsWords.resumeDetail; level = .fast; symbol = Symbols.warning; act = .setup; isOff = true; needsYou = true
         case "off": title = ChatWords.notSaved; detail = ChatWords.notSavedDetail; level = .fast; symbol = Symbols.warning; act = .choose; isOff = true
         case "paused": title = ChatWords.savingPaused; symbol = Symbols.paused; level = .old; act = .resume
         case "no_place": title = ChatWords.noFolder; level = .fast; symbol = Symbols.warning; act = .choose; needsYou = true
@@ -45,6 +48,7 @@ struct SavingStrip: View {
                 case .choose: Button(ChatWords.chooseFolder) { store.openSettings("storage") }
                 case .save: Button(ChatWords.saveNow) { store.copies(nil) }
                 case .resume: Button(DashWords.resume) { store.copies("resume") }
+                case .setup: Button(SettingsWords.resumeSetUp) { store.openSettings("setup") }
                 case .none: EmptyView()
                 }
             }
@@ -55,9 +59,10 @@ struct SavingStrip: View {
 }
 /// Saving in a few words at the foot of the list, with the way to turn it on. Never an alarm.
 struct SavingMark: View {
-    let line: SavingLine, turnOn: () -> Void, open: () -> Void
+    let line: SavingLine, turnOn: () -> Void, open: () -> Void; var goOn: () -> Void = {}
     var body: some View {
-        if line.isOff { HStack(spacing: 6) { Text(say("Helper.hist.off")).foregroundStyle(PanelLook.quiet).lineLimit(1); Button(say("Panel.turnOn"), action: turnOn).buttonStyle(.link) }.frame(height: 28) }
+        if line.act == .setup { HStack(spacing: 6) { Text(line.title).foregroundStyle(PanelLook.quiet).lineLimit(1); Button(SettingsWords.resumeSetUp, action: goOn).buttonStyle(.link) }.frame(height: 28) }
+        else if line.isOff { HStack(spacing: 6) { Text(say("Helper.hist.off")).foregroundStyle(PanelLook.quiet).lineLimit(1); Button(say("Panel.turnOn"), action: turnOn).buttonStyle(.link) }.frame(height: 28) }
         else if !line.isOff, !line.needsYou {
             Button(action: open) { HStack(spacing: 5) { if let p = line.progress { ProgressView(value: p).progressViewStyle(.circular).controlSize(.mini) } else if let y = line.symbol, y != Symbols.warning { Image(systemName: y).imageScale(.small) }; Text(line.title).lineLimit(1) }.foregroundStyle(PanelLook.quiet).frame(height: 28).contentShape(.rect) }
                 .buttonStyle(.plain).help(ChatWords.detailsHelp)

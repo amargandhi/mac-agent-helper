@@ -16,11 +16,14 @@ public extension UsageReading {
 }
 public protocol UsageService: UsageReading { // UsageKit.UsageEngine
     func importOldReadings() async throws -> [OldReadingCount]
+    /// Graph readings from an earlier copy of this helper's own database, only from before this Mac's own readings of each limit.
+    func importOldCopy(from path: String) async throws -> OldCopyCount
     func rename(_ accountID: String, to name: String) async throws
 }
 public extension UsageService {
     func heard(_ macs: [MacSnapshot]) async {}
     func importOldReadings() async throws -> [OldReadingCount] { throw Failure(.failed, OldReadingText.unavailable) }
+    func importOldCopy(from path: String) async throws -> OldCopyCount { throw Failure(.failed, OldReadingText.unavailable) }
     func whenChecked(_ tell: @escaping @Sendable () async -> Void) async {} }
 /// complete: false when some chats could not be read, so an agent that looks idle, or is not here, may still be working.
 public struct AgentScan: Sendable { public var runs: [AgentRun]; public var complete: Bool, work: [AwakeWork]
@@ -164,7 +167,9 @@ public protocol ProxyReading: Sendable {
 public protocol ProxyService: ProxyReading { // ProxyKit.ProxyEngine
     /// The change is made to the settings as they are when its turn comes. Never takes a secret; names one already added.
     func configure(_ change: @escaping @Sendable (inout ProxyConfig) throws -> Void) async throws -> ProxyStatus
-    func importSecret(from file: URL) async throws -> String      // owner only, from the app
+    func importSecret(from file: URL) async throws -> String      // owner only, from the command line: the helper opens the file itself
+    /// Owner only, from the app: the bytes of the file the person chose. macOS gives that choice to the app, not to the helper. `kind`: the extension of its name.
+    func importSecret(_ data: Data, kind: String) async throws -> String
     func set(on: Bool) async throws -> ProxyStatus
     /// A yes or no for apps and websites. `browsers` are the ones found here.
     func choose(_ change: VPNChange) async throws -> ProxyStatus
@@ -178,6 +183,7 @@ public protocol ProxyService: ProxyReading { // ProxyKit.ProxyEngine
     func allowSites(_ yes: Bool) async throws -> ProxyStatus
 }
 public extension ProxyService {
+    func importSecret(_ data: Data, kind: String) async throws -> String { throw Failure(.usage, "That file could not be opened. Nothing was added.", fix: "Choose the .conf file from your VPN provider.") }
     func choose(_ change: VPNChange) async throws -> ProxyStatus { try await configure { change.apply(to: &$0, browsers: []) } }
     func choices(all: Bool) async -> VPNChoices { VPNChoices(active: false, apps: [], sites: [], setting: .off, more: 0) }
     func test() async -> VPNTest { VPNTest(ok: false, rows: [], here: nil, vpn: nil) }

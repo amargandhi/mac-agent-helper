@@ -37,20 +37,20 @@ import HelperCore
         func both(_ mac: String) -> PanelMenu { let b = PanelMenu(); b.add(PanelWords.turnOn) { flip(true, mac) }; b.add(PanelWords.turnOff) { flip(false, mac) }; return b }
         m.addItem(.sectionHeader(title: PanelWords.vpnScope))
         for mac in macs {
-            let r = mac.state == .live && !s.picture.down ? mac.proxy.map(PanelFacts.vpnRoute) : nil, id = mac.id, name = Text.safe(mac.title, max: 30)
+            let r = mac.state == .live && !s.framePart.down ? mac.proxy.map(PanelFacts.vpnRoute) : nil, id = mac.id, name = Text.safe(mac.title, max: 30)
             let title = id == me?.id ? PanelWords.thisMac(name) : name, word = r?.word ?? PanelWords.unknown
             // A tick is only for one that works. With several Macs, after a failure or when nobody knows, it asks which way: a click could mean either.
             if let r, r.state != .notSetUp, macs.count > 1 || r.on == nil || [.failed, .stopped, .unknown].contains(r.state) { m.add(title, badge: word, on: r.works, menu: both(id)) {} }
             else { m.add(title, badge: word, on: r?.works == true, enabled: r != nil && r?.state != .notSetUp) { flip(r?.on != true, id) } }
         }
         if macs.count > 1 {
-            m.add(PanelWords.allMacs, enabled: !s.picture.down, menu: both("all")) {}
+            m.add(PanelWords.allMacs, enabled: !s.framePart.down, menu: both("all")) {}
         }
         m.addItem(.separator()); m.add(PanelWords.vpnSettings) { s.links.openSettings("vpn") }
         return m
     }
     static func sync(_ s: PanelStore) -> NSMenu {
-        let m = PanelMenu(), ready = !s.picture.down && s.model.fleet.map { $0.macs.count > 1 } == true && !s.actions.busy.contains("sync")
+        let m = PanelMenu(), ready = !s.framePart.down && s.model.fleet.map { $0.macs.count > 1 } == true && !s.actions.busy.contains("sync")
         m.add(PanelWords.syncNow, enabled: ready) { s.actions.run("sync", "sync") }
         m.addItem(.separator()); m.add(PanelWords.showMacs) { s.links.openSettings("macs") }
         return m

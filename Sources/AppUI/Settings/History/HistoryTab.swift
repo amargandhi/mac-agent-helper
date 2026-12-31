@@ -134,7 +134,14 @@ struct CarryWatch: Equatable {
 }
 extension SettingsStore {
     var savesChats: Bool { live["history"]?["on"]?.bool ?? field("history.on")?.value?.bool ?? false }
-    var copies: CopiesState { live["history"].map(CopiesState.init) ?? (field("history.on") == nil ? .checking : CopiesState(me?.backup, isOn: savesChats, hasPlace: (field("history.place")?.value ?? .null) != .null)) }
+    /// Saving is off because the first set-up on this Mac was left half-way.
+    var isSetupLeft: Bool { !model.isPreview && !savesChats && SetupGuide.isLeft(done: config?.setupDone) }
+    var copies: CopiesState { live["history"].map { CopiesState($0, setupLeft: isSetupLeft) } ?? (field("history.on") == nil ? .checking : CopiesState(me?.backup, isOn: savesChats, hasPlace: (field("history.place")?.value ?? .null) != .null)) }
+    /// The place chosen for saved chats when it is a folder on another drive, not the drive itself. nil: a drive, this Mac's own disk, or not read yet.
+    var chosenFolder: Spot? {
+        guard let r = report, let v = field("history.place")?.value?.string, let s = Spot.all(r, me?.drives ?? [], also: v).first(where: { $0.value == v }), s.folder != nil else { return nil }
+        return s
+    }
     func holdCopies(_ a: String) async { await run("backup", "backup", ["action": .string(a)]); await look("history") }
 }
 /// What can be done with saving now, under the place it goes to. The head says only how it stands, and has the switch.
@@ -174,6 +181,7 @@ private struct CopiesNow: View {
                     }
                 }
             }
+            if store.isSetupLeft { Button(SettingsWords.resumeSetUp) { SettingsLinker.openSetup() }.underHeader() }
             ForEach(["backup", key].filter { store.problems[$0] != nil }, id: \.self) { ProblemNote(store.problems[$0]!).underHeader() }
             ForEach(r?["problems"]?.items ?? [], id: \.["id"]) { PanelNoteLine(text: $0.words("text") ?? "", level: .fast).underHeader() }
             if let e = r?["expiry"], let n = e["due"]?.double, n > 0, let from = e["from"]?.date { InfoNote(SettingsWords.willDelete(Int(n), Int64(e["bytes"]?.double ?? 0), When.at(from))).underHeader() }
@@ -194,10 +202,10 @@ private struct CopiesNow: View {
 extension CopiesState {
     static var checking: CopiesState { var s = CopiesState(nil, isOn: true, hasPlace: true); s.title = SettingsWords.checkingHelper; s.canRun = false; return s }
     /// From the helper's own report, which already says it in one line.
-    init(_ r: JSONValue) {
+    init(_ r: JSONValue, setupLeft: Bool = false) {
         let state = r["state"]?.string ?? "", c = r["counts"], n = { (k: String) in Int(c?[k]?.double ?? 0) }, p = r["progress"], waits = n("waiting") + n("uncopied")
         let held = r["paused"]?.bool == true && r["on"]?.bool != false, gap = r["gap"].flatMap { $0["to"]?.date == nil ? $0["from"]?.date : nil }
-        let said = held ? nil : HistorySaid.line(r)
+        let said = held ? nil : HistorySaid.line(r, setupLeft: setupLeft)
         let next = r["next"]?.date.map { SettingsWords.nextCopy(When.at($0)) } ?? (n("items") > 0 ? SettingsWords.checkedCopies(n("items")) : nil)
         let checked = r["lastChecked"]?.date, isFine = !held && state == "checked"
         title = held ? SettingsWords.copiesHeld : isFine && checked != nil ? say("History.savedAt", When.at(checked!)) : said?.title.trimmingCharacters(in: [".", "。"]) ?? (state == "checked" ? SettingsWords.backedUp : nil) ?? r.words("message", max: 160).map { KeptSaid.words($0) }?.trimmingCharacters(in: [".", "。"]) ?? SettingsWords.unknown
@@ -240,8 +248,10 @@ struct PlaceLine: View {
     }
     var body: some View {
         let f = store.field("history.place"), now = f?.value?.string, choices = f?.choices ?? [], title = choices.first { $0.value.string == now }?.title ?? store.roots.first { $0.id == now }?.title ?? now
+        // A folder chosen on a drive is named with its drive, as in the set-up.
+        let inFolder = store.chosenFolder.flatMap(SetupWord.name)
         SettingsLine(SettingsWords.placeFor, choices.first { $0.value.string == now }?.note.map { HelperCore.Text.safe(DriveWords.note($0), max: 160) }.flatMap { $0.hasPrefix("/") ? nil : $0 } ?? (now == nil ? f?.what : nil), keys: [key], icon: { LineSymbol(Place.symbol(now, choices.first { $0.value.string == now }?.note)) }) {
-            Menu(title.map { HelperCore.Text.safe($0, max: 30) } ?? SettingsWords.choose) {
+            Menu(inFolder ?? title.map { HelperCore.Text.safe($0, max: 30) } ?? SettingsWords.choose) {
                 ForEach(choices, id: \.title) { c in Button { Task { await choose(c.value, c.title) } } label: { Text(HelperCore.Text.safe(c.title, max: 60)); if let n = c.note { Text(HelperCore.Text.safe(n, max: 80)) } } }
                 if !choices.isEmpty { Divider() }
                 Button(SettingsWords.chooseFolder) { Task { if let u = await FilePicker.folder(message: SettingsWords.chooseFolderMessage, prompt: SettingsWords.useFolder, startingAt: "/Volumes") { await choose(.string(u.path(percentEncoded: false).trimmedSlash), u.lastPathComponent) } } }

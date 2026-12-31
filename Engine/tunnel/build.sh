@@ -20,7 +20,7 @@ mkdir -p "$GOPATH" "$GOCACHE" "$GOTMPDIR"
 dir=$(mktemp -d "$PWD/.build.XXXXXXXX")
 trap 'rm -rf "$dir"' EXIT
 "$go" version
-test "$(cat main.go policy.go wire.go | wc -l)" -le 505
+test "$(cat main.go policy.go wire.go | wc -l)" -le 528
 # vendor must be the supplied tree plus vendor.patch and nothing else.
 echo "807b1419dc46d23b4e2b5b42c52a424ef2e3e3a6880a3823119c4c71313e88b3  vendor.patch" | shasum -a 256 -c
 cp -R vendor "$dir/vendor"

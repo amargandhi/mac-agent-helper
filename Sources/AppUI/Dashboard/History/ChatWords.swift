@@ -9,6 +9,10 @@ enum ChatWords {
     // MARK: Saving
     static func saved(_ time: String) -> String { say("Chat.saved", time) }
     static let notSaved = say("Chat.notSaved"), notSavedDetail = say("Chat.notSavedDetail")
+    /// Saving is off because the first set-up was left before Finish.
+    static let offSetupLeft = say("Saving.offSetupLeft")
+    /// The first save runs, and so many chats are saved so far.
+    static func firstUnderway(_ n: Int) -> String { say("Saving.firstUnderway", n) }
     static let nothingSaved = say("Chat.nothingSaved"), savingPaused = say("Chat.savingPaused"), savingNow = say("Chat.savingNow"), noFolder = say("Chat.noFolder"), partSaved = say("Chat.partSaved"), waiting = say("Chat.waiting"), moving = say("Chat.moving"), savingUnknown = say("Chat.savingUnknown")
     static let saveNow = say("Chat.saveNow"), chooseFolder = say("Chat.chooseFolder"), details = say("Chat.details"), detailsHelp = say("Chat.detailsHelp")
     static func to(_ place: String) -> String { say("Chat.to", place) }

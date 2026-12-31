@@ -14,7 +14,7 @@ struct PanelAccountRow: View {
     @State private var isUnder = false
     private var place: PanelStop { mac.map { .signedIn(mac: $0, account: account.id) } ?? .account(account.id) }
     /// What the owner chose for every row. Nothing chosen: what fits where the row is.
-    private var details: [CataloguePanel.Detail]? { store.picture.layout.details }
+    private var details: [CataloguePanel.Detail]? { store.framePart.layout.details }
     private var bar: Bool { details?.contains(.bar) ?? (mac == nil && hasBar) }
     private var time: Bool { details?.contains(.reset) ?? (mac == nil || isStopped) }
     private var plan: Bool { !account.product.isEmpty && details?.contains(.plan) ?? (mac != nil || !sizes.isCompact) }
@@ -22,10 +22,10 @@ struct PanelAccountRow: View {
     private var isOpen: Bool { store.isOpen(account: account.id, under: mac) }
     private var limit: PanelPicture.Meter? { account.shown }
     /// The head of the list has said which limit the figures are of, so no row says it again but one that has to show another.
-    private var isHeaded: Bool { store.picture.list != .first && !account.isOther }
+    private var isHeaded: Bool { store.framePart.list != .first && !account.isOther }
     /// Another limit that counts more than the one in the bar: the one that has stopped the account, or is about to.
     var pressing: PanelPicture.Meter? { account.isOld || limit?.used == nil ? nil : stop.map { $0.id == limit?.id ? nil : $0 } ?? account.pressing }
-    private var stop: PanelPicture.Meter? { account.isOld || store.picture.down ? nil : account.stop }
+    private var stop: PanelPicture.Meter? { account.isOld || store.framePart.down ? nil : account.stop }
     /// The reset of its limit was due and no reading has come since. The old figure is gone, and this stands where the next reset would.
     private var due: String? { stop == nil ? limit?.due : nil }
     /// How old the figure of the row is, where that matters: its limit was left out of the last answer, or the account has been used since the reading.
@@ -74,8 +74,8 @@ struct PanelAccountRow: View {
     }
     /// The air round the open card. It opens with it, by the same number: as padding it would be there at once and the panel's edge would run ahead by that much.
     private var air: some View { UnfoldingAir(open: isOpen ? 1 : 0).transaction { if Motion.isStill { $0.animation = nil } } }
-    private var isAway: Bool { account.isOld || store.picture.down }
-    private var isLeft: Bool { store.picture.layout.left }
+    private var isAway: Bool { account.isOld || store.framePart.down }
+    private var isLeft: Bool { store.framePart.layout.left }
     /// What the picture shows, in words: the limit and what is on its way, the pace, and what the fine line is.
     private var help: String {
         // Under a Mac a long name has one line, and the whole of it is here.
@@ -154,7 +154,7 @@ struct PanelAccountRow: View {
     private func press(_ p: PanelPicture.Meter) -> some View { Text(word(p) + " " + p.figure).font(PanelLook.second).monospacedDigit().foregroundStyle(PanelLook.quiet) }
     /// Under a Mac it ends with that Mac, because the same account can stand under another as well.
     var spoken: String {
-        let hasFigure = limit?.current != nil, until = store.picture.list != .first ? limit?.until : account.reset
+        let hasFigure = limit?.current != nil, until = store.framePart.list != .first ? limit?.until : account.reset
         let when = due ?? (time ? until.map(PanelWords.resets) : nil) ?? (aged == nil ? account.readAt : nil)
         let on = places ? PanelWords.list(account.marks.map(\.name)) : mac.flatMap { m in account.marks.first { $0.id == m }?.name ?? store.groups.all.first { $0.id == m }?.mac.title }
         return PanelWords.join([account.provider.title, account.name, hasFigure || due != nil ? limit?.title : nil, hasFigure ? limit?.said : nil, aged, when, pressing.map { PanelWords.join([$0.title, $0.said]) }, plan ? account.product : nil, on])
@@ -276,12 +276,12 @@ struct PanelAccountCard: View {
     let history: PanelStore.AccountHistory?
     var body: some View {
         VStack(alignment: .leading, spacing: 14) {
-            let drawn = history.flatMap { PanelLimit(it: $0.value, meter: $0.meter, ink: ink, isLeft: store.picture.layout.left, isNamed: named != nil && $0.meter.id == named) }
-            if let drawn { drawn }
+            let drawn = history.flatMap { PanelLimit(history: $0, ink: ink, isLeft: store.framePart.layout.left, isNamed: named != nil && $0.meter.id == named) }
+            if let drawn { drawn.id(drawn.meter.id) }
             if let reset = account.meters.compactMap(\.weeklyReset).max(by: { $0.observedAt < $1.observedAt }) {
                 WeekResetLabel(reset: reset)
             }
-            ForEach(account.meters.filter { $0.id != said && (drawn == nil || $0.id != history?.meter.id) }) { PanelMeter(meter: $0, ink: ink, isLeft: store.picture.layout.left) }
+            ForEach(account.meters.filter { $0.id != said && (drawn == nil || $0.id != history?.meter.id) }) { PanelMeter(meter: $0, ink: ink, isLeft: store.framePart.layout.left) }
             if !account.foot.isEmpty { Text(account.foot).fixedSize(horizontal: false, vertical: true) }
             VStack(alignment: .leading, spacing: 8) {
                 if !isAged { CheckedLine(store: store, id: account.id) }
@@ -297,15 +297,34 @@ private struct CheckedLine: View {
     let store: PanelStore, id: String
     var body: some View { if let t = PanelFacts.checked(id, store.model, now: Date()) { Text(t).monospacedDigit() } }
 }
+extension PanelStore.AccountHistory {
+    /// Use the same provider readings as the large chart. An estimate after the
+    /// snapshot can extend the line, but must never go into a saved replay.
+    @MainActor var savePick: ReplaySaveButton.Pick? {
+        guard let read = meter.allowance?.points.first else { return nil }
+        let length = value.length, now = value.now, start = now.addingTimeInterval(-length)
+        let points = series?.points ?? [], gaps = series?.gaps ?? []
+        let turn = reset.flatMap { $0.readBefore < $0.observedAt && $0.observedAt > start && $0.observedAt <= now ? $0 : nil }
+        guard turn != nil || points.contains(where: { $0.at >= start && $0.at < read.at && $0.value != nil }) else { return nil }
+        return .init(.usage) {
+            try UsageReplay.limit(points.filter { $0.at < read.at } + [read], gaps: gaps, reset: turn, length: length, now: now)
+        }
+    }
+}
+
 /// The tightest limit. Its words are the ones the row has; the line shows how it went and, as dots, where it is going.
 private struct PanelLimit: View {
     let it: Allowance, meter: PanelPicture.Meter, ink: Color, isLeft: Bool, isNamed: Bool, line: AllowanceLine
     @State private var cursor = ChartCursor()
+    @State private var saver = ReplaySaver()
+    private let pick: ReplaySaveButton.Pick?
     /// `isNamed`: the row above has just said which limit it is.
-    init?(it: Allowance, meter: PanelPicture.Meter?, ink: Color, isLeft: Bool, isNamed: Bool) {
-        guard let meter, let l = AllowanceLine(it), AllowanceLine.canReplay(l.points) else { return nil }      // too little to be a line: the bar says it all
+    init?(history: PanelStore.AccountHistory, ink: Color, isLeft: Bool, isNamed: Bool) {
+        let it = history.value, meter = history.meter
+        guard let l = AllowanceLine(it), AllowanceLine.canReplay(l.points) else { return nil }      // too little to be a line: the bar says it all
         self.it = it; self.meter = meter; self.ink = ink; self.isLeft = isLeft; self.isNamed = isNamed
         line = l.menuHistory(it)
+        pick = history.savePick
     }
     private func time(_ d: Date) -> String { it.kind == .fiveHour ? PanelWords.clock(d) : PanelWords.when(d, now: it.now) }
     private func percent(_ y: Double) -> String { PanelWords.percent((isLeft ? 1 - y : y) * 100) }
@@ -313,8 +332,10 @@ private struct PanelLimit: View {
         VStack(alignment: .leading, spacing: 8) {
             // The answer is what is on its way, when that is known, else how much is gone.
             LimitLine(id: "panel." + it.id, title: isAhead ? it.words : meter.said, caption: isNamed ? "" : isAhead ? meter.name + " " + meter.figure : meter.name, colour: ink, points: line.points, forecast: line.forecast, value: meter.figure, start: line.isEnough ? line.began : time(line.from), reset: line.isEnough ? line.ends : time(line.resets), spoken: PanelWords.join([it.finding.spoken, pace]),
-                      height: 72, isLeft: isLeft, isQuiet: true, percent: percent, time: { time(line.date($0)) }, cursor: cursor, shortHistory: true)
+                      height: 72, isLeft: isLeft, isQuiet: true, percent: percent, time: { time(line.date($0)) }, cursor: cursor, shortHistory: true,
+                      save: pick.map { ReplaySaveButton(picks: [$0], saver: saver) })
                 .foregroundStyle(Color.primary).help(pace ?? "")
+            SavedGraphLine(saver: saver)
         }
     }
     private var isAhead: Bool { line.isEnough && [.early, .lost, .tooLate].contains(it.situation) }

@@ -150,6 +150,11 @@ final class SettingsStore {
             reportProblem = isOlder ? Failure(.failed, SettingsWords.oldHelper) : Failure(.failed, SettingsWords.cantLoadSetup)
         }
     }
+    /// A read that was cancelled, or ended with nothing, leaves no problem of its own. The set-up must never wait for it silently: it says it, and is read again.
+    func noteMissingRead() {
+        if config == nil, configProblem == nil { configProblem = Failure(.failed, SettingsWords.cantLoadSetup) }
+        if report == nil, reportProblem == nil { reportProblem = Failure(.failed, SettingsWords.cantLoadSetup) }
+    }
     /// The helper that answers is from before this app.
     private(set) var isOlder = false
     /// `build`: this app's own. A helper that does not say its build is from before updates.

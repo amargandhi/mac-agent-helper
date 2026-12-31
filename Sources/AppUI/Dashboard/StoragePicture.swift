@@ -40,11 +40,12 @@ struct StoragePicture: Equatable {
         isGone = chosen != nil && self.chosen == nil
         places = (m.storage?.stores ?? []).map { Self.place($0, m, p, now) }
     }
-    /// A drive on the network is one drive, whichever Macs have it open. The figures are from a Mac that replies, this one first.
+    /// A drive on the network is one drive, whichever Macs have it open, and whatever name each Mac reached it by. The figures are from a Mac that replies, this one first.
     static func shared(_ p: PanelFacts, _ now: Date) -> [Drive] {
-        var ids: [String] = []; for d in p.fleet.macs.flatMap(\.drives) where d.kind == .network && !ids.contains(d.id) { ids.append(d.id) }
-        return ids.compactMap { id in
-            let on = p.fleet.macs.compactMap { m in m.drives.first { $0.id == id }.map { (mac: m, drive: $0) } }
+        var firsts: [DriveInfo] = []
+        for m in p.fleet.macs { for d in m.drives where d.kind == .network && !firsts.contains(where: { DriveIdentity.sameShare($0, in: m.drives)?.id == d.id }) { firsts.append(d) } }
+        return firsts.compactMap { first in
+            let id = first.id, on = p.fleet.macs.compactMap { m in DriveIdentity.sameShare(first, in: m.drives).map { (mac: m, drive: $0) } }
             guard let best = on.first(where: { p.live($0.mac) && $0.drive.spaceKnown != false }) ?? on.max(by: { $0.mac.takenAt < $1.mac.takenAt }) else { return nil }
             var d = drive(best.drive, best.mac, p, now); d.id = "net|\(id)"
             if best.drive.label == nil, let l = on.compactMap(\.drive.label).first { d.name = Text.safe(l, max: 60) }

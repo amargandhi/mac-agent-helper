@@ -24,7 +24,7 @@ final class World: @unchecked Sendable {
 
     static let gate = "/Applications/Mac Agent Helper.app/Contents/MacOS/agentbar"
 
-    func mac(_ name: String, uuid: String = UUID().uuidString, port: UInt16 = Listener.open.port, folder: String? = nil, extra: [String] = []) async throws -> Mac {
+    func mac(_ name: String, uuid: String = UUID().uuidString, port: UInt16 = Listener.open.port, folder: String? = nil, extra: [String] = [], tweak: (inout LinkEngine.Setup) -> Void = { _ in }) async throws -> Mac {
         let home = root.appending(path: folder ?? name), etc = home.appending(path: "etc-ssh")
         try FileManager.default.createDirectory(at: etc, withIntermediateDirectories: true)
         try keygen(etc.appending(path: "ssh_host_ed25519_key").path)
@@ -37,6 +37,7 @@ final class World: @unchecked Sendable {
         s.hosts = [Text.slug(name) + ".local", "192.168.1.\(Int.random(in: 2...250))"]; s.extraNames = extra
         s.agentbar = Self.gate; s.appVersion = "1.0"
         let c = clock; s.clock = { c.now }
+        tweak(&s)
         return Mac(name: name, uuid: uuid, home: home, setup: s, db: db, engine: LinkEngine(HelperContext(config: config, db: db), setup: s))
     }
 

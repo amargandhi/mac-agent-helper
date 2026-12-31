@@ -223,7 +223,7 @@ func (e *child) stream(t *testing.T, req []byte) net.Conn {
 
 func TestStartup(t *testing.T) {
 	valid, _ := config()
-	for _, name := range []string{"empty", "short", "oversize", "malformed", "wrong peer", "zero secret", "zero public", "low order", "self", "arg", "env", "wrong control", "wrong udp"} {
+	for _, name := range []string{"empty", "short", "short psk", "bad psk frame", "oversize", "malformed", "wrong peer", "zero secret", "zero public", "low order", "self", "arg", "env", "wrong control", "wrong udp"} {
 		t.Run(name, func(t *testing.T) {
 			a, b := pair(unix.SOCK_STREAM)
 			c, d := pair(unix.SOCK_DGRAM)
@@ -235,6 +235,10 @@ func TestStartup(t *testing.T) {
 				cfg = nil
 			case "short":
 				cfg = cfg[:64]
+			case "short psk":
+				cfg = append(cfg[:64], make([]byte, 32)...)
+			case "bad psk frame":
+				cfg = append(append(cfg[:64], make([]byte, 33)...), fields...)
 			case "oversize":
 				cfg = append(cfg, make([]byte, maxSettings)...)
 			case "malformed":
@@ -368,7 +372,7 @@ func (g *gate) serve(t *testing.T, keys []byte) {
 	dest := netip.MustParseAddr("93.184.216.34")
 	p := &policy{server: netip.MustParseAddrPort("127.0.0.1:51821"), local: []netip.Addr{dns, dest}, mtu: 1280}
 	stack := p.start(g, keys)
-	if stack == nil || !bytes.Equal(keys, make([]byte, 64)) {
+	if stack == nil || !bytes.Equal(keys, make([]byte, len(keys))) {
 		t.Fatal("server startup or key clearing")
 	}
 	ns, err := stack.ListenUDPAddrPort(netip.AddrPortFrom(dns, 53))
@@ -473,12 +477,13 @@ func complete(t *testing.T, c net.Conn) {
 	c.Close()
 }
 
-func TestWireGuard(t *testing.T) { exercise(t, false) }
+func TestWireGuard(t *testing.T)    { exercise(t, false, false) }
+func TestPresharedKey(t *testing.T) { exercise(t, false, true) }
 func TestSandbox(t *testing.T) {
 	if os.Getenv("SANDBOX_TEST") != "1" {
 		t.Skip("requires sandbox-exec and loopback permission")
 	}
-	exercise(t, true)
+	exercise(t, true, true)
 }
 
 // Both UDP sockets are bound to loopback and connected before launch.
@@ -499,8 +504,19 @@ func loopback(t *testing.T) (net.Conn, int, string) {
 	return take(f[0]), f[1], strconv.Itoa(addrs[0].(*unix.SockaddrInet4).Port)
 }
 
-func exercise(t *testing.T, sandbox bool) {
+func exercise(t *testing.T, sandbox, shared bool) {
 	cfg, keys := config()
+	if shared {
+		var frame [34]byte
+		rand.Read(frame[1:33])
+		cfg = append(append(cfg[:64], frame[:]...), fields...)
+		keys = append(keys, frame[:]...)
+		// Two peers ignoring the key would still interoperate. Check the UAPI line too.
+		config := (&policy{}).peerConfig(keys)
+		if !bytes.Contains(config, []byte("\npreshared_key="+hex.EncodeToString(frame[1:33])+"\n")) {
+			t.Fatal("missing preshared key in peer configuration")
+		}
+	}
 	a, b := pair(unix.SOCK_STREAM)
 	var server net.Conn
 	var cmd *exec.Cmd
@@ -552,7 +568,7 @@ func exercise(t *testing.T, sandbox bool) {
 		}
 		t.Log("echo after 3 minutes of silence")
 	}
-	inspect(t, e, cfg[:64], sandbox)
+	inspect(t, e, cfg[:len(keys)], sandbox)
 	left, right := pair(unix.SOCK_STREAM)
 	left.Close()
 	check(t, pass(int(a.Fd()), right))
@@ -620,7 +636,11 @@ func exercise(t *testing.T, sandbox bool) {
 func inspect(t *testing.T, e *child, keys []byte, sandbox bool) {
 	pid := strconv.Itoa(e.cmd.Process.Pid)
 	checkKeys := func(out []byte) {
-		for _, k := range [][]byte{keys[:32], keys[32:]} {
+		secrets := [][]byte{keys[:32], keys[32:64]}
+		if len(keys) > 64 {
+			secrets = append(secrets, keys[65:97])
+		}
+		for _, k := range secrets {
 			for _, v := range [][]byte{k, []byte(hex.EncodeToString(k)), []byte(base64.StdEncoding.EncodeToString(k))} {
 				if bytes.Contains(out, v) {
 					t.Fatal("key in process surface")

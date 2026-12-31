@@ -110,8 +110,8 @@ df() { if [[ -n ${FULL:-} ]]; then print 'Filesystem 1024-blocks Used Available\
 # Check the transport arguments, then make the same transfer entirely locally. The other Mac is this same pretend home.
 remotePath=/tmp/agenthelper.abcdefgh
 ssh() {
-    [[ $# == 14 && "$1 $2 $3 $4 $5 $6 $7 $8 $9 ${10} ${11} ${12}" == '-o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 -o ForwardAgent=no -o ClearAllForwardings=yes' ]] || return 64
-    shift 4       # the name and the command stand at 9 and 10 below
+    [[ $# == 16 && "$1 $2 $3 $4 $5 $6 $7 $8 $9 ${10} ${11} ${12} ${13} ${14}" == '-o KexAlgorithms=^mlkem768x25519-sha256,sntrup761x25519-sha512 -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 -o ForwardAgent=no -o ClearAllForwardings=yes' ]] || return 64
+    shift 6       # the name and the command stand at 9 and 10 below
     print -r -- "$9" >> "$HOME/called"
     if [[ -n ${HANG_SSH:-} ]]; then exec /bin/sleep 600; fi
     [[ $9 == ${~${ANSWERS:-test-mac}} ]] || return 255          # a pattern, for several names
@@ -132,7 +132,7 @@ ssh() {
 }
 rsync() {
     [[ $# == 6 && $1 == -a && $2 == --timeout=30 && $3 == -e &&
-        $4 == 'ssh -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 -o ForwardAgent=no -o ClearAllForwardings=yes' &&
+        $4 == 'ssh -o KexAlgorithms=^mlkem768x25519-sha256,sntrup761x25519-sha512 -o BatchMode=yes -o ConnectTimeout=10 -o ServerAliveInterval=10 -o ServerAliveCountMax=3 -o ForwardAgent=no -o ClearAllForwardings=yes' &&
         $5 == "$sourceApp" && $6 == "$host:$remotePath/" ]] || return 64
     [[ -z ${SEND_FAILS:-} ]] || return 30
     /usr/bin/rsync -a "$5" "$HOME/incoming/"

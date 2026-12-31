@@ -27,8 +27,9 @@ public struct CopyLeft: Codable, Sendable, Equatable { public var why: String, t
             case "kept": "Old versions are not being deleted for now. Every version stays."; default: "Could not read \(n). Check Files and Folders." } } }
 public struct CopyProblem: Codable, Sendable, Equatable { public var id: String, text: String, provider: Provider?, fix: String?
     public init(_ id: String, _ text: String, provider: Provider? = nil, fix: String? = nil) { self.id = id; self.text = text; self.provider = provider; self.fix = fix } }
-public struct CopyMove: Codable, Sendable, Equatable { public var id: String, from: String, to: String, done: Int, of: Int, message: String
-    public init(id: String, from: String, to: String, done: Int, of: Int, message: String) { self.id = id; self.from = from; self.to = to; self.done = done; self.of = of; self.message = message } }
+/// `paused`: true while `backup --pause` holds this change of folder as well, since the move is a copy too. Missing when it is not paused.
+public struct CopyMove: Codable, Sendable, Equatable { public var id: String, from: String, to: String, done: Int, of: Int, message: String, paused: Bool? = nil
+    public init(id: String, from: String, to: String, done: Int, of: Int, message: String, paused: Bool? = nil) { self.id = id; self.from = from; self.to = to; self.done = done; self.of = of; self.message = message; self.paused = paused } }
 /// `count`: older versions that will go one day. `from`: when the first of them may, said at least a day before, with how many (`due`) and how much space (`bytes`).
 public struct CopyExpiry: Codable, Sendable, Equatable { public var days: Int, next: Date?, count: Int, from: Date?, due: Int?, bytes: Int64?
     public init(days: Int, next: Date?, count: Int, from: Date? = nil, due: Int? = nil, bytes: Int64? = nil) { self.days = days; self.next = next; self.count = count; self.from = from; self.due = due; self.bytes = bytes } }

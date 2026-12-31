@@ -12,7 +12,26 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
 /// What the panel shows and what is picked in it. It copies from the model only while the panel is open, so a closed
 /// panel does no work when the facts change.
 @MainActor @Observable public final class PanelStore {
-    private(set) var picture = PanelPicture()
+    @ObservationIgnored private var drawnPicture = PanelPicture()
+    /// The picture in parts that change apart. A view that needs only one reads that one, and is not drawn again for the others.
+    private(set) var accountsPart = PanelPicture().accountsPart
+    private(set) var alertPart = PanelPicture().alertPart
+    private(set) var controlsPart = PanelPicture().controlsPart
+    private(set) var framePart = PanelPicture().framePart
+    /// Goes up when something in none of the parts changes.
+    private var restTurn = 0
+    /// The whole picture. A view that reads it is drawn again for any change in it.
+    private(set) var picture: PanelPicture {
+        get { _ = accountsPart; _ = alertPart; _ = controlsPart; _ = framePart; _ = restTurn; return drawnPicture }
+        set {
+            let old = drawnPicture; drawnPicture = newValue
+            if old.accountsPart != newValue.accountsPart { accountsPart = newValue.accountsPart }
+            if old.alertPart != newValue.alertPart { alertPart = newValue.alertPart }
+            if old.controlsPart != newValue.controlsPart { controlsPart = newValue.controlsPart }
+            if old.framePart != newValue.framePart { framePart = newValue.framePart }
+            if old.restPart != newValue.restPart { restTurn &+= 1 }
+        }
+    }
     private(set) var openAccount: String?
     /// The Mac the open account is under, by Mac. The same account under another Mac stays closed.
     private(set) var openPlace: String?
@@ -80,6 +99,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
     @ObservationIgnored private var readingYear: UsageYear.Ask?
     /// Where the pointer is on the graph: a time on a running total, or an account.
     let cursors = [ChartCursor(), ChartCursor(), ChartCursor()]
+    let weekPagers = [WeekPager(), WeekPager(), WeekPager()]
     var graphCursor: ChartCursor { cursors[0] }
     var graphSlot = 0
     var graphBar: String?
@@ -108,7 +128,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
     public let width: CGFloat
     var isShort: Bool { room < 480 }
 
-    public init(model: AppModel, links: PanelLinks = .none, width: CGFloat = PanelStore.width) { self.model = model; self.links = links; self.width = width; isInert = false; actions = PanelActions(model: model); picture = PanelFacts.picture(model); seen = model.knownNeeds }
+    public init(model: AppModel, links: PanelLinks = .none, width: CGFloat = PanelStore.width) { self.model = model; self.links = links; self.width = width; isInert = false; actions = PanelActions(model: model); seen = model.knownNeeds; picture = PanelFacts.picture(model) }
     /// For a picture of the panel beside the choices that shape it.
     init(picture model: AppModel) { self.model = model; links = .none; width = Self.width; isInert = true; actions = PanelActions(model: model); isOpen = true; update() }
 
@@ -155,7 +175,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
     }
     /// The news and the row that starts from what was last seen share one stage. Settled before the panel is on screen, so the line is there from the first frame and stays until it closes. What comes while somebody looks waits for the next opening: a list never makes room for good news.
     private func tellNews() {
-        let isCalm = isOpen && picture.alert == nil && picture.phase == .ready && awoken == nil
+        let isCalm = isOpen && alertPart.alert == nil && framePart.phase == .ready && awoken == nil
         var isNew = false; if isCalm, news == nil, let n = desk.take() { isNew = true; news = n }
         celebrate(isCalm); lookBack(isCalm)
         guard isNew, case .keptAwake? = news else { return }
@@ -170,7 +190,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
         if picture.graphs.contains(where: { $0.chart.kind.isLimit && !$0.bars.isEmpty }) { return [] }
         func row(_ a: PanelPicture.Account, _ mac: String? = nil) -> SinceYouLooked.Row? { a.shown.map { .init(account: a.id, meter: $0.id, mac: mac) } }
         guard isByMac else { return parts.contains(.usage) ? accounts.shown(whole.contains(.usage)).compactMap { row($0) } : [] }
-        return groups.shown(whole.contains(.macs)).filter { !isFolded($0) }.flatMap { g in g.accounts.compactMap { row($0, g.id) } } + picture.others.compactMap { row($0) }
+        return groups.shown(whole.contains(.macs)).filter { !isFolded($0) }.flatMap { g in g.accounts.compactMap { row($0, g.id) } } + accountsPart.others.compactMap { row($0) }
     }
     private func told(_ m: Moment, _ fact: String) -> Bool { stage.wasTold(m, fact) }
     /// At the opening: the last bit goes with its own news or alone, a fresh week only when nothing else is told.
@@ -191,7 +211,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
     }
     /// While somebody looks: the bar runs to its end by itself, and the strokes come with it.
     private func lookOn() {
-        guard isWatching, let now = seenNow, let p = past.changes(now, rows: picture.alert == nil && awoken == nil ? limitRows : [], told: told), stage.begin(p.moment, seen: true, once: p.fact) else { return }; play(p)
+        guard isWatching, let now = seenNow, let p = past.changes(now, rows: alertPart.alert == nil && awoken == nil ? limitRows : [], told: told), stage.begin(p.moment, seen: true, once: p.fact) else { return }; play(p)
     }
     /// A limit started again. Only from what the helper has seen, only at an opening, and after everything that needs the person. A whole set that came together is one scene.
     private func celebrate(_ isCalm: Bool) {
@@ -240,11 +260,11 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
         if isOpen, new.awakeHeld, !hadEye { hadEye = true }
         guard new != picture else { return }
         defer { if reset == nil { lookOn() } }; if new.alert != nil { finish() }
-        let isOther = picture.alert?.asks != new.alert?.asks
+        let isOther = alertPart.alert?.asks != new.alert?.asks
         let previous = openMeter
-        if animated, picture.down, !new.down, isOpen, !isInert { wake(new) } else if new.alert != nil, awoken != nil { awoken = nil }      // what needs the person comes first
+        if animated, framePart.down, !new.down, isOpen, !isInert { wake(new) } else if new.alert != nil, awoken != nil { awoken = nil }      // what needs the person comes first
         // While somebody looks, a row that comes or goes opens its place, and the panel's edge goes with it. Figures move by themselves.
-        if animated, isOpen, !isInert, new.rows != picture.rows || picture.down != new.down { change { picture = new } } else { picture = new }
+        if animated, isOpen, !isInert, new.rows != picture.rows || framePart.down != new.down { change { picture = new } } else { picture = new }
         readWeeks()
         if isOther { if showsItems { showsItems = false }; if [.alert, .app, .clear, .snooze, .less].contains(cursor) { cursor = nil } }   // a press meant for the old one does nothing to the new one
         if new.snoozed.isEmpty, showsSnoozed { showsSnoozed = false }
@@ -279,7 +299,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
             if let query = self.reading { tried.insert(query) }
             let year = self.readingYear
             await self.graphRead?.value
-            while !Task.isCancelled, self.picture.phase != .noAccounts,
+            while !Task.isCancelled, self.framePart.phase != .noAccounts,
                   let query = model.graphQueries.first(where: { !tried.contains($0) }) {
                 tried.insert(query)
                 await model.loadGraph(query)
@@ -297,7 +317,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
 
     private func readToday(after age: TimeInterval, forced: Bool = false) {
         guard isRead, !model.isPreview, forced || (panelRefresh == nil && reads == nil), model.connection == .live else { return }
-        let graphShowsToday = model.graphProvidesToday && (!forced || picture.phase != .noAccounts)
+        let graphShowsToday = model.graphProvidesToday && (!forced || framePart.phase != .noAccounts)
         guard model.panel.needsToday, !graphShowsToday else { todayRead?.cancel(); todayRead = nil; return }
         let now = Date()
         guard todayRead == nil, forced || now >= retryToday else { return }
@@ -448,7 +468,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
     /// Which limit the rows are about. Where one limit of every account was chosen as the graph, the list is that graph, and both change together.
     func choose(list l: PanelChart.List) { choose(model.panel.listing(l, macs: model.fleet?.macs.count ?? 0)) }
     /// What is ticked: the graph that is the list says it first.
-    var listLimit: PanelChart.List { picture.list }
+    var listLimit: PanelChart.List { framePart.list }
     /// Used or left, everywhere the same. Kept like the graph.
     func choose(limits l: CataloguePanel.Limits) {
         let was = model.panel.limits; guard !isInert, l != was, !actions.busy.contains("graph") else { return }
@@ -459,7 +479,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
     /// How long the woken face stays once its card is one line: a blink, and it goes.
     static let wakes = 1.1
     private func wake(_ new: PanelPicture) {
-        guard new.alert == nil, var a = picture.alert, a.issue == .helper else { return }
+        guard new.alert == nil, var a = alertPart.alert, a.issue == .helper else { return }
         a.title = PanelWords.helperBack; a.lines = []; a.button = ""; awoken = a
         waking?.cancel(); waking = Task { [weak self] in try? await Task.sleep(for: .seconds(Self.wakes)); guard !Task.isCancelled, let self else { return }; change { awoken = nil } }
     }
@@ -489,9 +509,9 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
 
     /// On a short screen one agent is named, so the Macs still fit.
     private func cut<T>(_ r: PanelPicture.Rows<T>, _ most: Int) -> PanelPicture.Rows<T> { var r = r; if isShort { r.most = min(r.most, most) }; return r }
-    var accounts: PanelPicture.Rows<PanelPicture.Account> { picture.accounts }
+    var accounts: PanelPicture.Rows<PanelPicture.Account> { accountsPart.accounts }
     /// Without the one the card at the top is about: it would say the same thing twice.
-    var agents: PanelPicture.Rows<PanelPicture.Agent> { var r = picture.agents; if let a = picture.alert?.agent { r.all.removeAll { $0.id == a } }; return cut(r, 1) }
+    var agents: PanelPicture.Rows<PanelPicture.Agent> { var r = picture.agents; if let a = alertPart.alert?.agent { r.all.removeAll { $0.id == a } }; return cut(r, 1) }
     var macs: PanelPicture.Rows<PanelPicture.Mac> { cut(picture.macs, 3) }
     var groups: PanelPicture.Rows<PanelPicture.MacGroup> { picture.groups }
     func shownAccounts(_ g: PanelPicture.MacGroup) -> ArraySlice<PanelPicture.Account> {
@@ -504,36 +524,36 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
     }
     /// With four Macs or more the others are a row each, until one is opened or an account under it is.
     func isFolded(_ g: PanelPicture.MacGroup) -> Bool { groups.all.count > 3 && !g.mac.isMine && openMac != g.id && openPlace != g.id }
-    var isByMac: Bool { picture.layout.group == .mac }
-    private func has(_ s: CataloguePanel.Section) -> Bool { picture.layout.middle.contains(s) }
+    var isByMac: Bool { framePart.layout.group == .mac }
+    private func has(_ s: CataloguePanel.Section) -> Bool { framePart.layout.middle.contains(s) }
     /// The parts with something to show, so an empty one leaves no gap.
     var parts: [CataloguePanel.Section] {
-        picture.layout.middle.filter { s in
+        framePart.layout.middle.filter { s in
             switch s {
-            case .usage: picture.phase != .ready || !accounts.all.isEmpty || !picture.signIns.isEmpty || !picture.allowances.isEmpty
-            case .agents: picture.phase != .noAccounts && !agents.all.isEmpty
-            case .macs: isByMac ? !groups.all.isEmpty || !picture.others.isEmpty : picture.phase != .noAccounts && !picture.down && !macs.all.isEmpty
+            case .usage: framePart.phase != .ready || !accounts.all.isEmpty || !accountsPart.signIns.isEmpty || !accountsPart.allowances.isEmpty
+            case .agents: framePart.phase != .noAccounts && !agents.all.isEmpty
+            case .macs: isByMac ? !groups.all.isEmpty || !accountsPart.others.isEmpty : framePart.phase != .noAccounts && !framePart.down && !macs.all.isEmpty
             case .history: picture.history != nil
-            case .today: picture.spend != nil
+            case .today: controlsPart.spend != nil
             default: true
             }
         }
     }
     /// The part that has the switch between its two sides. Nil with one Mac, or when one of the two lists is not shown.
-    var arranged: CataloguePanel.Section? { !picture.layout.isChoice || picture.phase != .ready ? nil : isByMac ? .macs : .usage }
+    var arranged: CataloguePanel.Section? { !framePart.layout.isChoice || framePart.phase != .ready ? nil : isByMac ? .macs : .usage }
     /// What the figures are, said once for the list. Nil when there are none.
     var column: String? {
         if let limitList { return limitList.title }
-        guard (isByMac ? groups.all.flatMap(\.accounts) + picture.others : accounts.all).contains(where: { $0.shown?.used != nil }) else { return nil }
-        return picture.list == .first ? picture.layout.left ? PanelWords.leftColumn : PanelWords.usedColumn : GraphWords.column(picture.list == .week ? .week : .hours, isLeft: picture.layout.left)
+        guard (isByMac ? groups.all.flatMap(\.accounts) + accountsPart.others : accounts.all).contains(where: { $0.shown?.used != nil }) else { return nil }
+        return framePart.list == .first ? framePart.layout.left ? PanelWords.leftColumn : PanelWords.usedColumn : GraphWords.column(framePart.list == .week ? .week : .hours, isLeft: framePart.layout.left)
     }
     /// A graph of one limit of every account is the list itself: the list has a bar and a figure for each of them already, so it shows that limit, and nothing stands twice.
     /// By Mac, or for this Mac alone, the graph has rows of its own above the list.
     var limitList: PanelPicture.Graph? { listSlot.map { picture.graphs[$0] } }
     /// Which of the chosen graphs that is.
-    var listSlot: Int? { picture.phase != .ready ? nil : picture.layout.listSlot.flatMap { picture.graphs.indices.contains($0) && !picture.graphs[$0].bars.isEmpty ? $0 : nil } }
+    var listSlot: Int? { framePart.phase != .ready ? nil : framePart.layout.listSlot.flatMap { picture.graphs.indices.contains($0) && !picture.graphs[$0].bars.isEmpty ? $0 : nil } }
     /// That limit as short as the rows say it.
-    var limitShort: String? { picture.list == .first ? nil : accounts.all.first { !$0.isOther && $0.shown?.used != nil }?.shown?.short }
+    var limitShort: String? { framePart.list == .first ? nil : accounts.all.first { !$0.isOther && $0.shown?.used != nil }?.shown?.short }
     /// The graphs that stand above the list, each with its place among those that were chosen.
     var graphsAbove: [(slot: Int, graph: PanelPicture.Graph)] { let list = listSlot; return picture.graphs.enumerated().filter { $0.offset != list && !$0.element.isOut }.map { ($0.offset, $0.element) } }
     var graph: PanelPicture.Graph? { graphsAbove.first?.graph }
@@ -541,14 +561,14 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
     /// Where the graph stands: over the list of accounts or Macs, or first when neither is shown.
     var graphPlace: CataloguePanel.Section? { parts.first { $0 == .usage || $0 == .macs } }
     /// True when the owner's layout leaves nothing to look at just now.
-    var isBare: Bool { picture.alert == nil && !picture.graphs.contains { !$0.isOut } && parts.isEmpty && picture.snoozed.isEmpty }
+    var isBare: Bool { alertPart.alert == nil && !picture.graphs.contains { !$0.isOut } && parts.isEmpty && alertPart.snoozed.isEmpty }
     /// The switches the owner put in the footer. The others are extras: Keep awake and the VPN are there while they are on, and the VPN or sync when it has failed, unless that is what the alert is about.
     /// Sync by itself is always on between Macs that share, so that alone does not put it there.
     var switches: [PanelStop] {
-        let on = picture.layout.controls.map { $0 == .awake ? PanelStop.awake : $0 == .vpn ? .vpn : .sync }
-        guard !picture.down else { return on.filter { $0 == .awake } }
-        let isAwake = !on.contains(.awake) && (picture.awakeHeld || hadEye), badVPN = picture.vpn.level >= .fast && picture.alert?.issue != .vpn && picture.alert?.issue != .route
-        return on + (isAwake ? [.awake] : []) + (!on.contains(.vpn) && (picture.vpn.isOn || badVPN) ? [.vpn] : []) + (!on.contains(.sync) && picture.syncFailed && picture.alert?.issue != .sync ? [.sync] : [])
+        let on = framePart.layout.controls.map { $0 == .awake ? PanelStop.awake : $0 == .vpn ? .vpn : .sync }
+        guard !framePart.down else { return on.filter { $0 == .awake } }
+        let isAwake = !on.contains(.awake) && (controlsPart.awakeHeld || hadEye), badVPN = controlsPart.vpn.level >= .fast && alertPart.alert?.issue != .vpn && alertPart.alert?.issue != .route
+        return on + (isAwake ? [.awake] : []) + (!on.contains(.vpn) && (controlsPart.vpn.isOn || badVPN) ? [.vpn] : []) + (!on.contains(.sync) && controlsPart.syncFailed && alertPart.alert?.issue != .sync ? [.sync] : [])
     }
 
     /// Which rows have what they would open ready. Each row holds its own until the host goes.
@@ -592,7 +612,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
             if isByMac {
                 if let id, let g = groups.all.first(where: { $0.id == place }), let j = g.accounts.firstIndex(where: { $0.id == id }), j >= accounts.most { whole.insert(.usage) }
                 if let i = picture.groups.all.firstIndex(where: { $0.id == place }), i >= picture.groups.most { whole.insert(.macs) } }
-            else if let id, let i = picture.accounts.all.firstIndex(where: { $0.id == id }), i >= picture.accounts.most { whole.insert(.usage) }
+            else if let id, let i = accountsPart.accounts.all.firstIndex(where: { $0.id == id }), i >= accountsPart.accounts.most { whole.insert(.usage) }
             openAccount = id; openPlace = place
         }
         if id == nil { drawn = nil; update() }   // one that was shown only while it was open goes
@@ -609,12 +629,12 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
         if isByMac, home(of: id, in: p) == nil, !p.others.contains(where: { $0.id == id }), let a = p.accounts.all.first(where: { $0.id == id }) { p.others.insert(a, at: 0) }
     }
     private var openMeter: PanelPicture.Meter? {
-        guard picture.layout.showsGraphs, let id = openAccount else { return nil }
-        return picture.accounts.all.first { $0.id == id }?.graph
+        guard framePart.layout.showsGraphs, let id = openAccount else { return nil }
+        return accountsPart.accounts.all.first { $0.id == id }?.graph
     }
     var allowance: Allowance? { openAccount.flatMap { accountHistory(of: $0)?.value } }
     struct AccountHistory {
-        let meter: PanelPicture.Meter, value: Allowance
+        let meter: PanelPicture.Meter, value: Allowance, series: Series?, reset: LimitReset?
         var canReplay: Bool {
             guard let last = value.points.last?.at else { return false }
             return value.points.contains { $0.at < last && $0.value != nil }
@@ -624,7 +644,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
     /// Keep the label and its samples together. A freshly reset five-hour meter
     /// can have just one reading while the same account has days of weekly data.
     func accountHistory(of id: String) -> AccountHistory? {
-        guard picture.layout.showsGraphs, let account = picture.accounts.all.first(where: { $0.id == id }),
+        guard framePart.layout.showsGraphs, let account = accountsPart.accounts.all.first(where: { $0.id == id }),
               let primary = account.graph else { return nil }
         func history(_ meter: PanelPicture.Meter) -> AccountHistory? {
             guard let it = meter.allowance else { return nil }
@@ -632,7 +652,9 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
             let series = [weekSeries[name], model.series[name]].compactMap { $0 }.max {
                 ($0.points.last?.at ?? .distantPast) < ($1.points.last?.at ?? .distantPast)
             }
-            return AccountHistory(meter: meter, value: AllowanceFacts.history(it, points: series?.points ?? []))
+            let reset = model.fleet?.accounts.first { $0.id == id }?.paces?.first { $0.windowID == meter.id }?.reset
+                .flatMap { $0.account == id && $0.window == meter.id ? $0 : nil }
+            return AccountHistory(meter: meter, value: AllowanceFacts.history(it, points: series?.points ?? []), series: series, reset: reset)
         }
         let first = history(primary)
         if first?.canReplay != true, primary.id != "week",
@@ -651,7 +673,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
             await model.loadSeries(prefix: name, hours: it.length / 3600)
             guard !Task.isCancelled, let self, self.openAccount == id, m.id != "week",
                   self.accountHistory(of: id)?.canReplay != true,
-                  let account = self.picture.accounts.all.first(where: { $0.id == id }),
+                  let account = self.accountsPart.accounts.all.first(where: { $0.id == id }),
                   let week = account.meters.first(where: { $0.id == "week" && $0.current != nil })?.allowance else { return }
             let fallback = AccountsPicture.series(id, "week")
             guard !self.weekNames.contains(fallback) else { return }
@@ -662,10 +684,10 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
     // MARK: By Mac or by account
 
     /// Seen at once and saved as the owner's choice, on every Mac. Put back when the helper does not take it.
-    var arrangement: CataloguePanel.Group { get { picture.layout.side } set { arrange(newValue) } }
+    var arrangement: CataloguePanel.Group { get { framePart.layout.side } set { arrange(newValue) } }
     /// The week as lines or as rings, in one click. Nil is neither.
     var weekStyle: PanelChart.Style? {
-        get { picture.layout.weekStyle }
+        get { framePart.layout.weekStyle }
         set {
             guard !isInert, let s = newValue, s != model.panel.weekStyle else { return }
             // Three other graphs were chosen: which of them makes room is not for this switch to say.
@@ -673,7 +695,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
         }
     }
     private func arrange(_ g: CataloguePanel.Group) {
-        guard !isInert, picture.layout.isOffered, g != picture.layout.side, !actions.busy.contains("arrange") else { return }
+        guard !isInert, framePart.layout.isOffered, g != framePart.layout.side, !actions.busy.contains("arrange") else { return }
         let was = model.panel, next = was.turned(to: g), edit = next.changes(from: was); guard case .object(let sent) = edit else { return }
         turned = CACurrentMediaTime(); change { model.panel = next; update() }
         guard !model.pretends("catalogue", sent) else { return }
@@ -695,12 +717,12 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
     func fix(_ f: PanelPicture.Fix) {
         switch f {
         case .startHelper: if model.isUnreadable { Task { await model.refresh() } } else if model.needsApproval { if !model.pretends("login items") { HelperApproval.open() } } else { actions.startHelper() }
-        case .read: let hadKeys = cursor == .alert; toggleItems(); if hadKeys, showsItems { cursor = picture.alert?.app == nil ? .clear : .app }   // the button that was ringed has gone
+        case .read: let hadKeys = cursor == .alert; toggleItems(); if hadKeys, showsItems { cursor = alertPart.alert?.app == nil ? .clear : .app }   // the button that was ringed has gone
         case .openAgent(let pid, let host): open(pid: pid, host: host)
-        case .settings where [.storage, .backup].contains(picture.alert?.issue): window { $0.go(.saved) }      // the button says "Open saved chats"
+        case .settings where [.storage, .backup].contains(alertPart.alert?.issue): window { $0.go(.saved) }      // the button says "Open saved chats"
         case .settings(let tab): links.openSettings(tab)
         case .dashboard:
-            let a = picture.alert, id = a?.agent.flatMap { id in picture.agents.all.contains { $0.id == id } ? PanelStop.agent(id) : nil }
+            let a = alertPart.alert, id = a?.agent.flatMap { id in picture.agents.all.contains { $0.id == id } ? PanelStop.agent(id) : nil }
             activate(id ?? a?.mac.map(PanelStop.showMac) ?? .window)
         case .freeSpace: if let u = URL(string: "x-apple.systempreferences:com.apple.settings.Storage") { links.close(); NSWorkspace.shared.open(u) }
         case .linkRemove(let mac): actions.run("link/\(mac)", "link-remove", ["mac": .string(mac)])
@@ -715,7 +737,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
     func clear(_ i: PanelPicture.Item) { let c = cursor; actions.clear(i) { [weak self] in self?.follow(c) } }
     func snooze(_ i: PanelPicture.Item) { let c = cursor; actions.snooze(i) { [weak self] in self?.follow(c) } }
     private func follow(_ was: PanelStop?) { if was != nil, cursor == nil || cursor == was, stops.contains(.undo) { cursor = .undo } }
-    private func snoozed(_ row: String) -> PanelPicture.Item? { picture.snoozed.first { $0.row == row } }
+    private func snoozed(_ row: String) -> PanelPicture.Item? { alertPart.snoozed.first { $0.row == row } }
     /// A while awake, or the end of the one that is running. No rule is changed. It is made with the words of the button and does what they say, however late the click:
     /// a timer that has just ended is not started again, and a newer one is not ended.
     static func timer(_ r: AwakeReport) -> [String: JSONValue] { r.preset.map { ["action": "end", "id": .string($0)] } ?? ["action": "start", "preset": true] }
@@ -727,7 +749,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
     }
     /// The eye that was shut here just now. Nil: a press opens its menu, as always.
     var reopensEye: [String: JSONValue]? {
-        guard hadEye, !picture.awakeHeld, !picture.down, let b = awakeBack else { return nil }
+        guard hadEye, !controlsPart.awakeHeld, !framePart.down, let b = awakeBack else { return nil }
         return b.change.map { ["action": "undo", "id": .string($0)] } ?? (b.isTimer && model.me?.awake?.report?.mode == .auto ? ["action": "start", "preset": true] : nil)
     }
     /// For pictures and tests: shut a moment ago.
@@ -742,8 +764,8 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
     /// Tab moves from the scrolling rows to the fixed header and footer. Arrows keep their existing list order.
     var stops: [PanelStop] { rows + (isInert ? [] : (offersArrange && arranged == nil ? [.arrange] : []) + (offersWeek && arranged == nil ? [.weekly] : [])) + bar }
     /// Both are in the fixed header, so they are there whatever the list shows and however far it is scrolled. With a list the arrows still meet the switch at its head.
-    var offersArrange: Bool { picture.layout.isOffered && picture.phase != .noAccounts }
-    var offersWeek: Bool { picture.phase != .noAccounts }
+    var offersArrange: Bool { framePart.layout.isOffered && framePart.phase != .noAccounts }
+    var offersWeek: Bool { framePart.phase != .noAccounts }
     private var rows: [PanelStop] {
         // In the order they stand: the switch and what the figures are at the top, the parts, then over the footer what asks for the person.
         let p = picture; var out: [PanelStop] = []
@@ -785,15 +807,15 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
     /// The button that plays a graph is there: the graph has lines, and has said over which time.
     private func canReplay(_ slot: Int, _ g: PanelPicture.Graph) -> Bool { g.total?.lines.isEmpty == false && (cursors[slot].replay.isOn || cursors[slot].replay.track != nil) }
     var offersAnotherGraph: Bool { !isInert && graph != nil && picture.graphs.count < 3 }
-    var offersGraph: Bool { picture.graphs.isEmpty && picture.phase != .reading && !picture.down }
+    var offersGraph: Bool { picture.graphs.isEmpty && framePart.phase != .reading && !framePart.down }
     /// After each account that has a way into its maker's app, that way.
     private func inApps(_ all: [PanelStop]) -> [PanelStop] {
-        let ids = Set(picture.accounts.all.filter { $0.app != nil }.map(\.id)); guard !ids.isEmpty else { return all }
+        let ids = Set(accountsPart.accounts.all.filter { $0.app != nil }.map(\.id)); guard !ids.isEmpty else { return all }
         return all.flatMap { s -> [PanelStop] in switch s { case .account(let id) where ids.contains(id): [s, .inApp(id, mac: nil)]; case .signedIn(let mac, let id) where ids.contains(id): [s, .inApp(id, mac: mac)]; default: [s] } }
     }
     private var bar: [PanelStop] { (updateLine.map { $0.act != .none } == true ? [.update] : []) + [.window] + switches + (isInert ? [] : [.refreshUsage]) + [.settings, .more, .quit] }
     /// While a click is at work, that is what the line says. Otherwise it is part of the picture like everything else.
-    var updateLine: UpdateFlow.Line? { let f = UpdateFlow.one; return f.phase == .idle ? picture.update : UpdateFlow.line(model.me, others: [], phase: f.phase) }
+    var updateLine: UpdateFlow.Line? { let f = UpdateFlow.one; return f.phase == .idle ? controlsPart.update : UpdateFlow.line(model.me, others: [], phase: f.phase) }
     /// Up and down go through the rows, past what only stands beside one, and stop once in the footer. Left and right move along the footer. Tab goes through everything.
     public func press(_ k: PanelKey) {
         finish()
@@ -805,12 +827,15 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
         case .previous: cursor = at.map { all[($0 + all.count - 1) % all.count] } ?? all.last
         case .left, .right:
             if let c = cursor, let i = bar.firstIndex(of: c) { cursor = bar[min(max(i + (k == .right ? 1 : -1), 0), bar.count - 1)] }
+            else if let g = graphsAbove.first(where: { cursor == .plot($0.slot) }), PanelGraph.pages(g.graph.chart), !g.graph.bars.isEmpty {
+                weekPagers[g.slot].step(k == .right ? 1 : -1)
+            }
             else if cursor == .arrange { arrangement = k == .left ? .account : .mac; if stops.contains(.arrange) { cursor = .arrange } }
             else if cursor == .weekly { weekStyle = k == .left ? .lines : .rings; if stops.contains(.weekly) { cursor = .weekly } }
             else if case .account(let id)? = cursor, isOpen(account: id) != (k == .right) { toggle(account: id) }
             else if case .signedIn(let mac, let id)? = cursor, isOpen(account: id, under: mac) != (k == .right) { toggle(account: id, under: mac) }
             else if case .mac(let id)? = cursor, isByMac, (openMac == id) != (k == .right) { toggle(mac: id) }
-            else if cursor == .alert, k == .right, !showsItems, picture.alert?.items.isEmpty == false { toggleItems(); cursor = .clear }
+            else if cursor == .alert, k == .right, !showsItems, alertPart.alert?.items.isEmpty == false { toggleItems(); cursor = .clear }
             else if [.app, .clear, .snooze, .less].contains(cursor), k == .left { toggleItems(); cursor = .alert }
         case .refreshUsage: activate(.refreshUsage)
         case .activate: if let c = cursor { activate(c) }
@@ -834,10 +859,10 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
         }
         guard !isInert else { return }
         switch s {
-        case .alert: if let a = picture.alert { fix(a.fix) }
-        case .app: if let f = picture.alert?.app { fix(f) }
-        case .clear: if let i = picture.alert?.items.first { clear(i) }
-        case .snooze: if let i = picture.alert?.items.first { snooze(i) }
+        case .alert: if let a = alertPart.alert { fix(a.fix) }
+        case .app: if let f = alertPart.alert?.app { fix(f) }
+        case .clear: if let i = alertPart.alert?.items.first { clear(i) }
+        case .snooze: if let i = alertPart.alert?.items.first { snooze(i) }
         case .undo: actions.undoLast()
         case .snoozed: change { showsSnoozed.toggle() }
         case .clearLater(let r): if let i = snoozed(r) { clear(i) }
@@ -853,14 +878,14 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
         case .update: UpdateFlow.one.click(model)
         case .review: window { $0.go(.overview) }
         case .mac(let id), .showMac(let id): window { $0.open(mac: id) }
-        case .history: window { $0.go(.history) }
+        case .history: if picture.history?.isSetupLeft == true { links.openSettings("setup") } else { window { $0.go(.history) } }
         case .agent(let id): if let a = picture.agents.all.first(where: { $0.id == id }) { if let pid = a.pid { open(pid: pid, host: a.host) } else { window { $0.go { $0.page = .overview; $0.agent = id } } } }
         case .setUp: links.openSettings("accounts")
         case .storage: links.openSettings("storage")
         case .backups: links.openSettings("backups")
         case .awake: if let x = reopensEye { awakeBack = nil; awake(x) } else { popMenu(s) }
         case .vpn, .more, .graphMenu, .otherMenu, .addGraph, .addAnotherGraph, .column, .macOptions: popMenu(s)
-        case .inApp(let id, _): if !model.pretends("open an account", ["id": .string(id)]), let app = picture.accounts.all.first(where: { $0.id == id })?.app { OpenAccountStore.shared.open(app: app, for: id, self) }
+        case .inApp(let id, _): if !model.pretends("open an account", ["id": .string(id)]), let app = accountsPart.accounts.all.first(where: { $0.id == id })?.app { OpenAccountStore.shared.open(app: app, for: id, self) }
         case .signIn(let p, let mac): signIn(p, on: mac)
         case .quit: quit()
         case .sync: if model.fleet.map({ $0.macs.count < 2 }) ?? true { links.openSettings("macs") } else { popMenu(.sync) }
@@ -869,7 +894,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
     }
     /// The maker's own command in a terminal, for this Mac or one that answers. A Mac that is away, or has no such command, opens in the window.
     private func signIn(_ p: Provider, on mac: String) {
-        let isUp = !picture.down && model.fleet?.macs.first { $0.id == mac }?.state == .live
+        let isUp = !framePart.down && model.fleet?.macs.first { $0.id == mac }?.state == .live
         guard isUp || mac == model.fleet?.me, p.signIn(far: false) != nil else { return activate(.showMac(mac)) }
         if !model.pretends("sign in", ["provider": .string(p.rawValue)]) { OpenAccountStore.shared.signIn(p, on: mac, self) }
     }

@@ -190,7 +190,10 @@ private enum Before {
         #expect(value(o, "UserKnownHostsFile") == ["\"~/.ssh/known_hosts\" \"~/.ssh/known_hosts2\" \"\(known.path)\""])
         #expect(value(o, "BatchMode") == ["yes"] && value(o, "ConnectTimeout") == ["4"] && value(o, "ControlMaster") == ["auto"] && value(o, "ControlPersist") == ["\(SSHTransport.keptOpen)"])
         #expect(value(o, "StrictHostKeyChecking").isEmpty && value(o, "IdentitiesOnly").isEmpty && !o.contains { $0.lowercased().contains("accept-new") })
-        #expect(Array(o.prefix(4)) == SSHTransport.quiet)
+        #expect(o.starts(with: SSHTransport.quiet))
+        for args in [o, MacProbe.discoveryOptions, SSHTransport.quiet] {
+            #expect(value(args, "KexAlgorithms") == ["^mlkem768x25519-sha256,sntrup761x25519-sha512"])
+        }
 
         // ssh itself reads them as meant, paths with spaces whole. -F /dev/null: none of the owner's settings are read, and nothing connects.
         let g = await Shell.run("/usr/bin/ssh", ["-F", "/dev/null", "-G"] + o + ["mini"], timeout: 10)

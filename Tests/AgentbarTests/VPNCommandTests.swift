@@ -20,6 +20,8 @@ struct VPNCommandTests {
     /// One yes or no in a few words.
     @Test func aYesOrNo() throws {
         #expect(try parse("vpn", "app", "claude-app", "yes").args == ["action": "choose", "apps": .object(["claude-app": true]), "timeout_s": 30]); #expect(try parse("vpn", "site", "claude.ai", "no", "--on", "mini").args == ["action": "choose", "sites": .object(["claude.ai": false]), "on": "mini", "timeout_s": 30])
+        #expect(try parse("vpn", "provider", "gemini", "yes").args == ["action": "choose", "providers": .object(["gemini": true]), "timeout_s": 30]); #expect(try parse("vpn", "provider", "openai", "off", "--all").args["providers"] == .object(["openai": false]))
+        #expect(throws: (any Error).self) { try parse("vpn", "provider") }; #expect(throws: (any Error).self) { try parse("vpn", "provider", "google", "maybe") }
         #expect(try parse("vpn", "only", "claude", "--all").args == ["action": "choose", "only": "claude", "on": "all", "timeout_s": 30]); #expect(try parse("vpn", "test").args["action"] == "test"); #expect(try parse("vpn", "apps").verb == "vpn-apps" && parse("vpn", "apps", "--all").args == ["all": true])
         let far = try parse("vpn", "apps", "--on", "mini"); #expect(far.verb == "vpn" && far.args["action"] == "apps" && far.args["on"] == "mini")
         for bad in [["vpn", "app", "claude"], ["vpn", "app", "claude", "perhaps"], ["vpn", "site"], ["vpn", "only", "codex"], ["vpn", "app", "claude", "yes", "now"]] { #expect(throws: Failure.self, "\(bad)") { _ = try Command.parse(bad, environment: [:]) } }

@@ -224,7 +224,33 @@ import HelperCore
         q.providers = nil; q.model = "claude-sonnet-5-6"
         #expect(marks(q).first?.names == ["Claude Sonnet 5.6"])
         #expect(!UsageRelease(.claude, "Claude Sonnet 5", 20260630).matches("claude-sonnet-5-6"))
-        #expect(!UsageReleaseRules.fits(0, [1, 73], 500))
-        #expect(UsageReleaseRules.fits(1, [5, 245, 498], 500))
+    }
+
+    @Test func modelLabelsKeepEveryReleaseAndFitAtBothEdges() {
+        let releases = UsageRelease.known
+        let marks = releases.enumerated().map { i, model in
+            UsageRelease.Mark(index: i, date: date(1, 1), models: [model])
+        }
+        let stops = marks.indices.map { Double($0) / Double(marks.count - 1) }
+        for width: CGFloat in [200, 480, 900, 1400] {
+            let labels = ReleaseLabel.place(marks, stops: stops, width: width)
+            #expect(labels.flatMap { $0.items.map(\.model) } == releases)
+            #expect(labels.contains { $0.items.count > 1 })
+            for (i, label) in labels.enumerated() {
+                #expect(label.frame.minX >= 0 && label.frame.maxX <= width)
+                #expect(label.frame.width >= ChartType.width(label.title) + 21)
+                #expect(!labels.prefix(i).contains { $0.frame.intersects(label.frame) })
+                #expect(label.items.allSatisfy { $0.brand.maker == Brand.of($0.model.provider).maker })
+            }
+        }
+    }
+
+    @Test func sameDayModelsHaveSeparateRowsAndTheirOwnIcons() {
+        let models = Array(UsageRelease.known.prefix(2))
+        let marks = [UsageRelease.Mark(index: 0, date: date(2, 5), models: models)]
+        let labels = ReleaseLabel.place(marks, stops: [0.5], width: 400)
+        #expect(labels.map(\.title) == models.map(\.name))
+        #expect(Set(labels.map { $0.frame.midY }).count == 2)
+        #expect(labels.map { $0.items[0].brand.maker } == ["anthropic", "openai"])
     }
 }

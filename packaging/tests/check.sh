@@ -14,7 +14,8 @@ here=$PWD
 fixture="$root/Example project"
 mkdir -p "$fixture"/{tools,packaging/agent,Tests/PackagingTests,Sources/AppUI,Sources/ProxyKit,Engine/tunnel}
 cp Engine/tunnel/engine{,.sb} "$fixture/Engine/tunnel/"
-cp Sources/ProxyKit/EngineSum.swift "$fixture/Sources/ProxyKit/"
+git show bfd21fb6:Engine/tunnel/engine > "$root/two-key-engine"      # 1.0.0's, which cannot use a pre-shared key
+cp Sources/ProxyKit/{EngineSum,Keys}.swift "$fixture/Sources/ProxyKit/"      # Keys.swift: the allowed keys, which make bundle.sh refuse the two-key engine
 cp tools/language.py "$fixture/tools/"
 cp -R Sources/AppUI/Languages "$fixture/Sources/AppUI/"
 mkdir "$fixture/Sources/AppUI/Films"; print film > "$fixture/Sources/AppUI/Films/hello.mahfilm"

@@ -212,7 +212,7 @@ import HelperCore
         } else if l == nil, isWaiting, !waits { make(nil, n, t) } else { drawFoot() }
         if waits { put(\.isWaiting, true) }
         drawMenus(n); drawProjects(); drawDays(q, t, waits); drawDetail()
-        put(\.saving, dash.reads.copies.map { SavingLine($0.value, problem: $0.problem, now: t) })
+        let left = !dash.model.isPreview && SetupGuide.isLeft(done: dash.model.me?.setup?.done); put(\.saving, dash.reads.copies.map { SavingLine($0.value, problem: $0.problem, now: t, setupLeft: left) })
         // Nothing at all, in the longest look taken so far.
         put(\.hasAny, l.map { !$0.facts.isEmpty || q.isNarrowed || (reads.sums[q.whole]?.value.total.chats ?? 0) > 0 } ?? true)
     }

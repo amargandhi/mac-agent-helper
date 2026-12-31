@@ -84,7 +84,6 @@ enum HistoryStore {
         "CREATE INDEX IF NOT EXISTS history_recent ON history_runs(last_seen)",
         "CREATE INDEX IF NOT EXISTS history_left ON history_files(path) WHERE complete IS NOT 1",
         "CREATE TABLE IF NOT EXISTS history_claims(run TEXT PRIMARY KEY,outcome TEXT,detail TEXT)",
-        "CREATE TABLE IF NOT EXISTS history_verdicts(run TEXT PRIMARY KEY,value TEXT,relay TEXT)",
         """
         CREATE TABLE IF NOT EXISTS history_messages(
           seq INTEGER PRIMARY KEY,run TEXT,mid TEXT,kind TEXT,author TEXT,at REAL,UNIQUE(run,mid,kind))
@@ -146,6 +145,10 @@ enum HistoryStore {
     static func prepare(_ db: Database) async throws {
         try await db.transaction { db in
             for statement in schema { try db.run(statement) }
+            // Chats are not rated. The empty table an older helper made goes; ratings an earlier build saved stay.
+            if try db.run("SELECT 1 x FROM sqlite_master WHERE type='table' AND name='history_verdicts'").isEmpty == false, try db.run("SELECT 1 x FROM history_verdicts LIMIT 1").isEmpty {
+                try db.run("DROP TABLE history_verdicts")
+            }
             try db.run("CREATE TABLE IF NOT EXISTS history_mask_due(src TEXT, file TEXT, PRIMARY KEY(src,file)) WITHOUT ROWID")
             // During a downgrade, restoring an archive bypasses file checkpoints. Keep
             // the restore marker even after the old helper removes its archive and log row.

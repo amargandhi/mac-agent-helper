@@ -89,7 +89,7 @@ launchctl print "gui/$(id -u)/com.agenthelper.helper" >/dev/null
 ~/.local/bin/MacAgentHelper show storage
 ```
 
-If no reply arrives, check background activity and the local `helper.err.log` and `helper.out.log` under `~/Library/Application Support/AgentHelper/logs`. Keep logs private. If the socket path exceeds 103 UTF-8 bytes, HelperClient cannot connect. Fix the cause and rerun the installer. If rollback itself fails, preserve the staging folder reported by the installer.
+If no reply arrives, check background activity and the local `helper.err.log` and `helper.out.log` under `~/Library/Application Support/AgentHelper/logs`. Each time the helper starts, either log over 10 MB is renamed with `.1` at the end, replacing any older `.1` file, and a fresh log begins. Keep logs private. If the socket path exceeds 103 UTF-8 bytes, HelperClient cannot connect. Fix the cause and rerun the installer. If rollback itself fails, preserve the staging folder reported by the installer.
 
 To reinstall the previous build, verify the saved copy and pass it to the same local installer. This rotates the backup again. If an interrupted update has to be settled first and that changes the saved copy, it stops so you can check which version you are going back to. It leaves configuration and databases in place. A build from before the rename goes back as `Agent Helper.app`. Check data format compatibility before downgrading.
 

@@ -171,7 +171,7 @@ private struct ImportLine: View {
         }
     }
     private func bringIn() async {
-        guard let u = await FilePicker.file(message: SettingsWords.importMessage, prompt: SettingsWords.useFile), let a = await store.run("vpn-import", "vpn-import", ["path": .string(u.path(percentEncoded: false))].merging(inOneStep ? ["use": true] : [:]) { $1 }, reloads: inOneStep) else { return }
+        guard let u = await FilePicker.file(message: SettingsWords.importMessage, prompt: SettingsWords.useFile), let a = await store.run("vpn-import", "vpn-import", await VPNImport.args(u).merging(inOneStep ? ["use": true] : [:]) { $1 }, reloads: inOneStep) else { return }
         if inOneStep { answer = a.data; done(); await store.look("vpn-state"); return }
         guard let n = a.data?["secret_file"]?.string else { return store.fail("vpn-import", Failure(.failed, SettingsWords.importUnclear, fix: SettingsWords.importAgain)) }
         await save(n)
@@ -224,4 +224,20 @@ private struct SitesCard: View {
     /// What was typed stays until it is saved.
     private func add() { guard let d = VPNRules.domain(from: new) else { return }; Task { if saved.contains(d) { new = "" } else if await save(saved + [d]) { new = "" } } }
     @discardableResult private func save(_ d: [String]) async -> Bool { await store.run(key, "vpn", ["action": "configure", "domains": .array(d.map { .string($0) })]) != nil }
+}
+/// What `vpn-import` is sent for a file the person chose. macOS lets the app open it, because the person chose it here, but not the helper: so the app reads it and sends its bytes.
+/// A file it cannot read, or one too large to be a VPN file, goes by its path, and the helper says what is wrong with it.
+enum VPNImport {
+    static let most = 65536
+    static func args(_ u: URL) async -> [String: JSONValue] {
+        let path = u.path(percentEncoded: false)
+        guard let d = try? await AppModel.offMain({ try read(u) }) else { return ["path": .string(path)] }
+        return ["content": .string(d.base64EncodedString()), "name": .string(u.lastPathComponent)]
+    }
+    /// At most one byte more than may be sent, so a larger file is known as one.
+    static func read(_ u: URL) throws -> Data? {
+        let h = try FileHandle(forReadingFrom: u); defer { try? h.close() }
+        guard let d = try h.read(upToCount: most + 1), !d.isEmpty, d.count <= most else { return nil }
+        return d
+    }
 }

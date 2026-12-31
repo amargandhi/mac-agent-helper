@@ -83,6 +83,16 @@ private struct HistoryRig {
         r.c.now.move = CopyMove(id: "m_1", from: "nas", to: "ssd", done: 0, of: 1, message: ""); #expect(await r.ask("history-set", ["action": "leave", "id": "m_2"]).error?.code == .usage); #expect(!r.c.did.contains("leave")); #expect(await r.ask("backup", ["action": "pause"]).error == nil)
         #expect(await r.ask("history-set", ["action": "leave", "id": "m_1"]).error == nil); #expect(r.c.did.contains("leave")); try await Task.sleep(for: .milliseconds(80)); #expect(!r.c.did.contains { $0.hasPrefix("run") }, "paused")
     }
+    /// The backup pause holds a change of folder too. The move says so, and says it no more once saving resumes.
+    @Test func aPausedMoveSaysItIsPaused() async throws {
+        let r = try await HistoryRig(); defer { r.done() }; #expect(await r.set(["enabled": true, "to": "ssd"]).error == nil)
+        r.c.now.move = CopyMove(id: "m_1", from: "nas", to: "ssd", done: 3, of: 20, message: "")
+        #expect(await r.ask("history").data?["move"]?["paused"] == nil)
+        #expect(await r.ask("backup", ["action": "pause"]).error == nil)
+        let held = await r.ask("history").data; #expect(held?["state"] == "paused" && held?["move"]?["paused"] == true && held?["move"]?["id"] == "m_1", "\(String(describing: held))")
+        #expect(await r.ask("backup", ["action": "resume"]).error == nil)
+        #expect(await r.ask("history").data?["move"]?["paused"] == nil)
+    }
     /// A wrong ID used to be answered with "No folder for saved chats is set", although there is one.
     @Test func aWrongChatIDIsNotBlamedOnTheFolder() {
         let none = Failure(.notFound, "No saved chat has that ID."), folder = Failure(.notMet, "No folder")

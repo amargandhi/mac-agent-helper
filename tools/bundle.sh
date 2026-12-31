@@ -34,9 +34,27 @@ bin=$bundle/Contents/MacOS
 resources=$bundle/Contents/Resources
 mkdir -p "$bin" "$resources"
 
+# The build number stays the time of the build, yyyyMMddHHmm in UTC: 1.0.0 takes a larger plain number as an update (UpdateBuild.isNewer).
+# The commit and the commit's time go in beside it, for the newer-build checks in deploy.sh and send.sh. Changes not yet committed mark the
+# commit -dirty. A copy without history, as release/public.sh makes, has both in packaging/Info.plist already. Otherwise there is no commit.
 version=$(date -u +%Y%m%d%H%M)
+commit='' committed=''
+if [[ $(git rev-parse --show-toplevel 2>/dev/null) == "${PWD:A}" ]]; then
+    if commit=$(git rev-parse --verify -q 'HEAD^{commit}') && committed=$(git log -1 --format=%ct HEAD); then
+        state=$(git status --porcelain 2>/dev/null) && [[ -z $state ]] || commit+=-dirty      # a state that cannot be read is not clean
+    else commit='' committed=''; fi
+else
+    commit=$(plutil -extract AgentHelperCommit raw packaging/Info.plist 2>/dev/null) || commit=''
+    committed=$(plutil -extract AgentHelperCommitTime raw packaging/Info.plist 2>/dev/null) || committed=''
+fi
 info=$bundle/Contents/Info.plist
 plutil -replace CFBundleVersion -string "$version" -o "$info" packaging/Info.plist
+plutil -remove AgentHelperCommit "$info" 2>/dev/null || true
+plutil -remove AgentHelperCommitTime "$info" 2>/dev/null || true
+if [[ $commit =~ '^[0-9a-f]{40}(-dirty)?$' && $committed == <-> ]]; then
+    plutil -insert AgentHelperCommit -string "$commit" "$info"
+    plutil -insert AgentHelperCommitTime -string "$committed" "$info"
+fi
 # For the owner's own Macs, from here or over SSH. A download would need a Developer ID and Apple's check, which these scripts never do.
 if [[ -n $kind ]]; then plutil -insert AgentHelperBuildKind -string "$kind" "$info"; fi
 if [[ -n $feed ]]; then plutil -replace SUFeedURL -string "$feed" "$info"; plutil -replace SUPublicEDKey -string "$key" "$info"; fi
@@ -99,6 +117,11 @@ for item in $noticeFiles; do
 done
 if [[ -f LICENSE ]]; then install -m 644 LICENSE "$resources/notices/LICENSE"; fi      # our own, once the source is public
 mkdir "$resources/engine"
+# The engine of 1.0.0 takes two keys only. A source whose VPN file allows a pre-shared key must not be built with it (release/steps.sh says the same).
+if grep -qsE '"\[Peer\]": \[[^]]*"PresharedKey"' Sources/ProxyKit/Keys.swift &&
+    [[ $(shasum -a 256 Engine/tunnel/engine | cut -c1-64) == f8b048fd2163052d7ec7fa496831a51c7f7864c625edc127fa2f88d4eb32fff5 ]]; then
+    fail 'The app takes pre-shared keys, but the VPN engine is still the one that cannot. Build the engine again and pin it first.'
+fi
 for item in $engineFiles; do
     sum=$(shasum -a 256 "Engine/tunnel/$item" | cut -c1-64)
     grep -q "\"$sum\"" Sources/ProxyKit/EngineSum.swift || fail "Engine/tunnel/$item is not the one the helper was written for."

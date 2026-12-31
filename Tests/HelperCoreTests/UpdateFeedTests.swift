@@ -66,9 +66,62 @@ struct UpdateFeedTests {
         #expect(throws: Failure.self) { try newest(Data(count: UpdateFeed.cap + 1)) }; #expect(throws: Failure.self) { try newest(Data()) }
         #expect(throws: Failure.self) { try newest(good.dropLast(40)) }
     }
+    @Test func aDualSignedReleaseStillWorksWithTheOriginalSource() throws {
+        let pq = try MLDSA65.PrivateKey()
+        let archive = Data(repeating: 42, count: 1000)
+        let ed = try key.signature(for: archive).base64EncodedString()
+        let second = try pq.signature(for: archive).base64EncodedString()
+        let info = ["SUFeedURL": "https://github.com/made/up/releases/latest/download/appcast.xml",
+                    "SUPublicEDKey": pub, "AgentHelperMLDSA65PublicKey": pq.publicKey.rawRepresentation.base64EncodedString()]
+        let pinned = try #require(UpdateSource(info))
+        func release(_ signature: String?) -> Data {
+            let extra = signature.map { " agentbar:mlDSA65Signature=\"\($0)\"" } ?? ""
+            return feed(item("202612311200", "1.0.1").replacingOccurrences(of: "sparkle:edSignature=\"c2ln\"", with: "sparkle:edSignature=\"\(ed)\"\(extra)"))
+        }
+        let dual = release(second)
+        let current = try #require(try UpdateFeed.newest(dual, source: pinned, app: app, system: v26))
+        #expect(current.mlDSA65Signature == second)
+        #expect(UpdateFeed.holds(current, archive, source: pinned))
+        let old = try #require(try newest(dual))
+        #expect(old.version == "1.0.1")
+        #expect(UpdateFeed.holds(old.signature, archive, key: key.publicKey.rawRepresentation))
+        #expect(try Wire.decoder().decode(UpdateItem.self, from: Wire.encoder().encode(current)) == current)
+        let legacy = try #require(try newest(release(nil)))
+        #expect(legacy.mlDSA65Signature == nil)
+        #expect(try Wire.decoder().decode(UpdateItem.self, from: Wire.encoder().encode(legacy)) == legacy)
+        #expect(try UpdateFeed.holds(legacy, archive, source: #require(source())))
+        #expect(!UpdateFeed.holds(legacy, archive, source: pinned))
+        for invalid: String? in [nil, "", "%%%", "AA=="] {
+            #expect(throws: Failure.self) { try UpdateFeed.newest(release(invalid), source: pinned, app: app) }
+        }
+        for pin: Any in ["", "%%%", "AA==", 0] {
+            var malformed: [String: Any] = info
+            malformed["AgentHelperMLDSA65PublicKey"] = pin
+            #expect(UpdateSource(malformed) == nil)
+        }
+        // The second signature itself is inside Sparkle's signed XML.
+        let changed = String(decoding: dual, as: UTF8.self).replacingOccurrences(of: second, with: "missing")
+        #expect(throws: Failure.self) { try newest(Data(changed.utf8)) }
+    }
+
     @Test func buildsAreComparedAsNumbers() {
         #expect(UpdateBuild.isNewer("202612271200", than: "202612271159")); #expect(!UpdateBuild.isNewer("202612271200", than: "202612271200")); #expect(UpdateBuild.isNewer("10", than: "9"))
         for bad in ["", "1.2", "-1", "１", "abc", "9999999999999999999"] { #expect(!UpdateBuild.isNewer(bad, than: "1"), "\(bad)") }; #expect(!UpdateBuild.isNewer(nil, than: "1")); #expect(!UpdateBuild.isNewer("1", than: nil))
         #expect(UpdateFeed.runs("26", on: v26) && UpdateFeed.runs("25.9.9", on: v26) && !UpdateFeed.runs("26.0.1", on: v26) && !UpdateFeed.runs("x", on: v26))
+    }
+    /// The installed 1.0.0 is build 202612302112 and decides "newer" only with isNewer. tools/bundle.sh still numbers a build by the minute it was made,
+    /// yyyyMMddHHmm in UTC, so any 1.0.1 build made later has to be a larger plain number, whatever commit it says it came from.
+    @Test func aLaterBuildNumberIsNewerThan100() {
+        let shipped = "202612302112", made = 1_798_665_120.0           // 2026-12-30 21:12 UTC
+        let minute = DateFormatter(); minute.locale = Locale(identifier: "en_US_POSIX"); minute.timeZone = .gmt; minute.dateFormat = "yyyyMMddHHmm"
+        func number(_ seconds: Double) -> String { minute.string(from: Date(timeIntervalSince1970: seconds)) }
+        #expect(number(made) == shipped)
+        for later: Double in [60, 3600, 86_400, 34_560_000, 2_522_880_000] {
+            let next = number(made + later)
+            #expect(next.count == 12 && UpdateBuild.number(next) != nil, "\(next)")
+            #expect(UpdateBuild.isNewer(next, than: shipped), "\(next)"); #expect(!UpdateBuild.isNewer(shipped, than: next))
+        }
+        #expect(!UpdateBuild.isNewer(shipped, than: shipped) && !UpdateBuild.isNewer(number(made - 60), than: shipped))
+        #expect(UpdateBuild.isNewer("202612310930", than: shipped))       // the form of a 1.0.1 build, written out
     }
 }

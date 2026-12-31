@@ -8,6 +8,8 @@ struct PanelFacts {
     let fleet: FleetSnapshot, down: Bool, readAt: Date?, panel: CataloguePanel, now: Date
     /// Antigravity's limits are only in its own app. Without that app here there is nowhere to send anybody.
     var hasAntigravity = true
+    /// The first set-up on this Mac was left before Finish (SetupGuide.isUnfinished).
+    var setupLeft = false
     init(_ fleet: FleetSnapshot, down: Bool = false, readAt: Date? = nil, panel: CataloguePanel = .init(), now: Date = Date()) { self.fleet = fleet; self.down = down; self.readAt = readAt; self.panel = panel; self.now = now }
     /// These rows are asked for once for each Mac and more, and nothing here can change, so they are made once.
     private final class Kept { var accounts: [PanelPicture.Account]?, agents: [PanelPicture.Agent]? }
@@ -18,6 +20,7 @@ struct PanelFacts {
         var p: PanelPicture
         if let fleet = m.fleet {
             var f = PanelFacts(fleet, down: down, readAt: m.readAt, panel: m.panel, now: now)
+            f.setupLeft = !m.isPreview && SetupGuide.isLeft(done: m.me?.setup?.done)      // found in review: set-up finished another way is not left
             f.hasAntigravity = m.isPreview || !fleet.accounts.contains { $0.provider == .antigravity } || AccountApp.here("antigravity") != nil
             p = f.picture; p.history = p.phase == .noAccounts ? nil : f.history(m.today); p.graphs = m.panel.charts.map { var g = f.graph($0, m.graph, tones: m.tones, years: m.years); g.isOut = p.phase == .noAccounts && $0.kind != .cpu; return g }
             if !down { p.spend = .init(m.today, now: now) }

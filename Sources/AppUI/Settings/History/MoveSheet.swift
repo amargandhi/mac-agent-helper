@@ -19,7 +19,7 @@ struct MoveSheet: View {
     /// Each plan already checks its own room. Several together need checking here.
     private var fits: Bool { ready.count < 2 || free.map { MoveMaths.fits(ready.compactMap { plans[$0.id]?.bytes }, free: $0, keepFree: keepFree) } == true }
     /// The helper keeps this much free on the drive, so a move that would eat into it is refused here, before it starts.
-    private var keepFree: Int64 { Int64((request.root?.driveID.flatMap { store.config?.driveLabels[$0]?.keepFreeGB } ?? store.config?.defaultKeepFreeGB ?? 15) * 1e9) }
+    private var keepFree: Int64 { Int64((request.root?.driveID.flatMap { store.config?.driveLabels[$0]?.keepFreeGB } ?? store.config?.defaultKeepFreeGB ?? Config(macID: "", macTitle: "").defaultKeepFreeGB) * 1e9) }
     private var warnings: [String] { plans.values.flatMap(\.warnings).reduce(into: []) { if !$0.contains($1), !$1.hasPrefix("The original is kept until"), !$1.hasPrefix("While the drive is away"), !(all.count > 1 && $1.contains("to the same place too")) { $0.append($1) } } }
 
     var body: some View {

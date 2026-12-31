@@ -61,7 +61,16 @@ enum EngineTalk {
         guard !mine.isEmpty, !dns.isEmpty, (1...32).contains(hosts.count) else { throw ProxyError.invalidFile }
         // A router forgets a quiet connection, and a slow reply with it, unless something is sent now and then. So never off, whatever the file says.
         let keep = f.keepAlive.flatMap { $0 > 0 ? $0 : nil } ?? 25, words = [server.authority, mine.joined(separator: ","), dns.joined(separator: ","), hosts.joined(separator: ","), "\(f.mtu.map { min($0, 1420) } ?? 0)", "\(min(120, max(10, keep)))"]
-        let d = key + peer + Data(words.joined(separator: " ").utf8); guard d.count <= 4096 else { throw ProxyError.invalidFile }; return d
+        var d = key + peer
+        if let encoded = f.presharedKey {
+            guard var shared = Data(base64Encoded: encoded), shared.count == 32 else { throw ProxyError.invalidFile }
+            defer { shared.resetBytes(in: 0..<shared.count) }
+            // NUL cannot start a numeric address. An older engine must refuse this frame.
+            d.append(0); d.append(shared); d.append(0)
+        }
+        d.append(contentsOf: words.joined(separator: " ").utf8)
+        guard d.count <= 4096 else { throw ProxyError.invalidFile }
+        return d
     }
     /// The makers' sites with everything under them, and the two pages the checks use. Nil: a name the engine would not take.
     static func rules(_ sites: [String]) -> [String]? {

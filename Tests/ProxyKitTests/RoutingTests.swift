@@ -7,6 +7,11 @@ import Testing
 let vpnIP = "203.0.113.9", homeIP = "198.51.100.1"
 
 @Suite(.serialized) struct RoutingTests {
+    @Test func sshPrefersHybridExchange() {
+        let args = ChildExit.sshArguments(at: "127.0.0.1:1234", host: "example.com")
+        #expect(args.starts(with: ["-o", "KexAlgorithms=^mlkem768x25519-sha256,sntrup761x25519-sha512"]))
+        #expect(args.suffix(2) == ["--", "example.com"])
+    }
     @Test func byApp() async throws {
         let w = try await World(); #expect(await w.report.state == .off)
         #expect(try Visit(w.port(.codex), "api.openai.com:443").ask() == homeIP)       // off: an app started earlier still works

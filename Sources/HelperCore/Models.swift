@@ -172,7 +172,8 @@ public struct AgentLoad: Codable, Sendable, Hashable {
     public var mostly: String?            // the program it started that uses most, by name only
     public var waiting: Bool?             // the tool says it waits for an answer from a person
     public var quietSeconds: Double?      // mid-turn, but nothing written and nothing it started is working. Set after 10 minutes. A sign, not proof.
-    public init(memoryBytes: Int64? = nil, gpuPercent: Double? = nil, diskBytesPerSecond: Double? = nil, processes: Int = 1, mostly: String? = nil, waiting: Bool? = nil, quietSeconds: Double? = nil) { self.memoryBytes = memoryBytes; self.gpuPercent = gpuPercent; self.diskBytesPerSecond = diskBytesPerSecond; self.processes = processes; self.mostly = mostly; self.waiting = waiting; self.quietSeconds = quietSeconds }
+    public var unread: Int? = nil         // programs it started that macOS keeps closed to us, such as one run with sudo: left out of the figures above, which are then partial. Never quiet while one runs. nil: none
+    public init(memoryBytes: Int64? = nil, gpuPercent: Double? = nil, diskBytesPerSecond: Double? = nil, processes: Int = 1, mostly: String? = nil, waiting: Bool? = nil, quietSeconds: Double? = nil, unread: Int? = nil) { self.memoryBytes = memoryBytes; self.gpuPercent = gpuPercent; self.diskBytesPerSecond = diskBytesPerSecond; self.processes = processes; self.mostly = mostly; self.waiting = waiting; self.quietSeconds = quietSeconds; self.unread = unread }
 }
 /// Can this Mac take another agent?
 public struct Room: Codable, Sendable, Hashable {
@@ -353,6 +354,8 @@ public struct SyncStatus: Codable, Sendable, Equatable {
 public struct BackupSource: Codable, Sendable, Identifiable, Equatable { public var id: String; public var title: String; public var found: Int; public var saved: Int; public var skipped: Int; public var oldestUnprotected: Date?; public var verifiedTo: Date?; public var error: String?
     public init(id: String, title: String, found: Int, saved: Int, skipped: Int, oldestUnprotected: Date?, verifiedTo: Date?, error: String?) { self.id = id; self.title = title; self.found = found; self.saved = saved; self.skipped = skipped; self.oldestUnprotected = oldestUnprotected; self.verifiedTo = verifiedTo; self.error = error } }
 public struct BackupStatus: Codable, Sendable, Equatable { public var running: Bool; public var destination: String?; public var lastFinished: Date?; public var sources: [BackupSource]; public var health: Health; public var message: String
+    /// A change of folder for saved chats that is under way, as in `history`. `move.paused` says that the backup pause holds it too.
+    public var move: CopyMove? = nil
     public init(running: Bool, destination: String?, lastFinished: Date?, sources: [BackupSource], health: Health, message: String) { self.running = running; self.destination = destination; self.lastFinished = lastFinished; self.sources = sources; self.health = health; self.message = message } }
 
 extension BackupStatus {

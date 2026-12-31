@@ -1672,6 +1672,26 @@
     }
    }
   },
+  "Chart.earlier": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "移至更早"
+     }
+    }
+   }
+  },
+  "Chart.later": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "移至更晚"
+     }
+    }
+   }
+  },
   "Chart.more.button.accounts": {
    "localizations": {
     "zh-Hans": {
@@ -1998,6 +2018,46 @@
      "stringUnit": {
       "state": "translated",
       "value": "%1$@ 当周：已用 %2$@，未用 %3$@"
+     }
+    }
+   }
+  },
+  "Chart.resetZoom": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "重置缩放"
+     }
+    }
+   }
+  },
+  "Chart.zoomHelp": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "捏合或按住 Option 滚动可在指针处缩放，双指左右滚动可移动，双击可重置。"
+     }
+    }
+   }
+  },
+  "Chart.zoomIn": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "放大"
+     }
+    }
+   }
+  },
+  "Chart.zoomOut": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "缩小"
      }
     }
    }
@@ -12367,7 +12427,7 @@
     "zh-Hans": {
      "stringUnit": {
       "state": "translated",
-      "value": "从菜单打开账号时使用的终端 App。“自动”会选用你最常用的终端。"
+      "value": "从菜单打开账号时使用的终端 App。“自动”会依次选用你设为打开 shell 脚本的 App、运行最久的终端或最常用的终端。"
      }
     }
    }
@@ -14919,7 +14979,37 @@
     "zh-Hans": {
      "stringUnit": {
       "state": "translated",
-      "value": "未开启的 App 会直接连接网络。"
+      "value": "开启的 App 仅对上方开启的服务使用 VPN，其余均直接连接网络。"
+     }
+    }
+   }
+  },
+  "Field.vpn.vendor.anthropic": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Claude (Anthropic)"
+     }
+    }
+   }
+  },
+  "Field.vpn.vendor.google": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Gemini, Antigravity (Google)"
+     }
+    }
+   }
+  },
+  "Field.vpn.vendor.openai": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Codex, ChatGPT (OpenAI)"
      }
     }
    }
@@ -14929,7 +15019,7 @@
     "zh-Hans": {
      "stringUnit": {
       "state": "translated",
-      "value": "服务商"
+      "value": "AI 服务"
      }
     }
    }
@@ -14939,7 +15029,7 @@
     "zh-Hans": {
      "stringUnit": {
       "state": "translated",
-      "value": "网站流量经由 VPN 的服务商，适用于通过 VPN 启动的 App 和桌面 App。"
+      "value": "在下方开启的 App 中，仅此处开启的服务会经由 VPN；其他服务直接连接网络，同一 App 内也是如此。"
      }
     }
    }
@@ -16814,6 +16904,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "无法写入此 Mac 上的 ~/.ssh/authorized_keys，该文件保持原样。"
+     }
+    }
+   }
+  },
+  "Helper.link.card_unread": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "iCloud Drive 中有一张或多张其他 Mac 的卡片暂时无法读取，可能尚未下载到此 Mac。应用已向 iCloud 请求下载，稍后会自动重试。"
      }
     }
    }
@@ -24179,7 +24279,7 @@
     "zh-Hans": {
      "stringUnit": {
       "state": "translated",
-      "value": "左右轻扫查看每个账号"
+      "value": "轻扫、拖移或按方向键查看每个账号"
      }
     }
    }
@@ -27042,6 +27142,26 @@
      "stringUnit": {
       "state": "translated",
       "value": "保留至 %1$@"
+     }
+    }
+   }
+  },
+  "Saving.firstUnderway": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "首次保存进行中（已保存 %1$d 个对话）"
+     }
+    }
+   }
+  },
+  "Saving.offSetupLeft": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "保存已关闭，完成设置后即可开始。"
      }
     }
    }
@@ -34020,16 +34140,6 @@
     }
    }
   },
-  "Settings.vpn.onlyClaude": {
-   "localizations": {
-    "zh-Hans": {
-     "stringUnit": {
-      "state": "translated",
-      "value": "仅为 Claude 开启 VPN"
-     }
-    }
-   }
-  },
   "Settings.vpn.restore": {
    "localizations": {
     "zh-Hans": {
@@ -35112,6 +35222,26 @@
     }
    }
   },
+  "Setup.leftEarly.body": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "尚未保存任何内容。已保留当前选择，完成设置后将开始保存。"
+     }
+    }
+   }
+  },
+  "Setup.leftEarly.title": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "尚未完成设置"
+     }
+    }
+   }
+  },
   "Setup.macs.ask": {
    "localizations": {
     "zh-Hans": {
@@ -35504,6 +35634,16 @@
     }
    }
   },
+  "Setup.place.inFolder": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "%1$@ › %2$@"
+     }
+    }
+   }
+  },
   "Setup.place.noNAS": {
    "localizations": {
     "zh-Hans": {
@@ -35540,6 +35680,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "仅剩 %1$@，需要 %2$@"
+     }
+    }
+   }
+  },
+  "Setup.place.smallWithMinimum": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "剩余 %1$@，需要 %3$@，另需保留 %2$@ 空闲"
      }
     }
    }
@@ -35690,6 +35840,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "%1$@ 目前无法连接 %2$@，暂未保存到那里，会在对应 Mac 的屏幕上询问保存位置。"
+     }
+    }
+   }
+  },
+  "Setup.waitingHelper": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "仍在等待后台助手响应。"
      }
     }
    }
@@ -37768,6 +37928,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "%1$@ 支持的国家/地区"
+     }
+    }
+   }
+  },
+  "VPN.import.osRefused": {
+   "localizations": {
+    "zh-Hans": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "macOS 未允许助手打开该 VPN 文件。未添加任何内容。"
      }
     }
    }

@@ -81,6 +81,7 @@ public struct SetupGlance: Codable, Sendable, Equatable {
     public var access: String, chosen: Int, total: Int   // main choices only
     public var left: [SetupNeed], progress: SetupProgress?
     public var asked: SetupRequest? = nil               // only while it waits for a person
+    public var done: Bool? = nil                        // set-up finished on this Mac (`setup.done`), however it was. nil: an older version
     public var agentChanges: [SetupChange]          // the last 7 days, newest first, 10 at most
     public init(access: String, chosen: Int, total: Int, left: [SetupNeed], progress: SetupProgress?, agentChanges: [SetupChange], asked: SetupRequest? = nil) { self.asked = asked; self.access = access; self.chosen = chosen; self.total = total; self.left = left; self.progress = progress; self.agentChanges = agentChanges }
 }

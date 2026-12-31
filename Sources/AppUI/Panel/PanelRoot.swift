@@ -43,7 +43,7 @@ public struct PanelRoot: View {
             // What asks for the person and what went wrong stand together over the footer, always in sight however long the list is.
             VStack(spacing: 0) { PanelBottom(store: store); PanelControls(store: store) }.onGeometryChange(for: CGFloat.self, of: \.size.height) { foot = $0 }
         }
-        .font(PanelLook.name).environment(\.panelSizes, .init(isCompact: store.picture.layout.isCompact, isShort: store.isShort))
+        .font(PanelLook.name).environment(\.panelSizes, .init(isCompact: store.framePart.layout.isCompact, isShort: store.isShort))
         .frame(maxHeight: .infinity, alignment: .top)
         .background(PanelLook.backing(dark: scheme == .dark, solid: isSolid))
     }
@@ -160,8 +160,8 @@ private struct PanelBottom: View {
     let store: PanelStore
     @Environment(\.panelSizes) private var sizes
     var body: some View {
-        let p = store.picture, alert = p.alert ?? store.awoken
-        let history = store.parts.contains(.history) ? p.history : nil
+        let p = store.alertPart, alert = p.alert ?? store.awoken
+        let history = store.parts.contains(.history) ? store.picture.history : nil
         let note = store.isInert || store.refreshingUsage ? nil : store.model.usageRefreshNote
         if alert != nil || store.actions.undo != nil || history != nil || note != nil || store.offersGraph {
             VStack(alignment: .leading, spacing: sizes.gap) {
@@ -211,7 +211,7 @@ private struct PanelNoAccounts: View {
             }
             .frame(maxWidth: .infinity, alignment: .leading)
             // At most one face: a need above has the word then.
-            if store.picture.alert == nil { LiveFace(.noAccounts, side: 64, toward: .init(dx: -0.9, dy: 0.7)).padding(.trailing, 8) }
+            if store.alertPart.alert == nil { LiveFace(.noAccounts, side: 64, toward: .init(dx: -0.9, dy: 0.7)).padding(.trailing, 8) }
         }
         .padding(PanelLook.pad).frame(maxWidth: .infinity, alignment: .leading)
     }

@@ -4,10 +4,10 @@ import SwiftUI
 struct PanelControls: View {
     let store: PanelStore
     var body: some View {
-        let p = store.picture
+        let p = store.controlsPart
         VStack(alignment: .leading, spacing: store.isShort ? 4 : 8) {
             // A graph can be the list itself, and the button that adds one can be gone: what went wrong with them is said here, whichever is there.
-            ForEach(["graph", "awake", "vpn", "sync"] + (p.alert == nil ? ["open"] : []), id: \.self) { PanelProblem(store: store, row: $0).padding(.horizontal, PanelLook.pad) }
+            ForEach(["graph", "awake", "vpn", "sync"] + (store.alertPart.alert == nil ? ["open"] : []), id: \.self) { PanelProblem(store: store, row: $0).padding(.horizontal, PanelLook.pad) }
             PanelUpdateLine(store: store)
             ViewThatFits(in: .horizontal) {
                 bar(p, tight: false, showTimer: true)
@@ -18,7 +18,7 @@ struct PanelControls: View {
         .padding(.horizontal, PanelLook.inset).padding(.vertical, store.isShort ? 5 : 8)
         .overlay(alignment: .top) { Rectangle().fill(.primary.opacity(0.12)).frame(height: 1).padding(.horizontal, PanelLook.edge) }
     }
-    private func bar(_ p: PanelPicture, tight: Bool, showTimer: Bool) -> some View {
+    private func bar(_ p: PanelPicture.ControlsPart, tight: Bool, showTimer: Bool) -> some View {
         HStack(spacing: tight ? 0 : 4) {
             // The one thing most people come for next, so it is the only one with a ground of its own. Its edge stands under the edge of the list.
             PanelRow(store: store, stop: .window) { Text(PanelWords.openWindow).font(.system(size: 13, weight: .medium)).lineLimit(1).fixedSize().padding(.horizontal, tight ? 10 : 12).frame(minHeight: 28).background(.primary.opacity(0.1), in: .rect(cornerRadius: PanelLook.corner)) }

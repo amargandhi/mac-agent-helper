@@ -17,19 +17,26 @@ final class Gate: @unchecked Sendable {
         var id: String? { app?.id ?? bundle } }
     struct Chosen: Sendable, Equatable {
         var through: Set<String> = [], without: Set<String> = [], browsers: Set<String> = [], others: Set<String> = [], web = SplitRules.none      // others: found here, and not a browser
+        /// By destination: these providers' sites go through from every chosen app, and the others' go direct. So T3 Code's Claude can use the VPN while its Codex goes direct.
+        var providers: Set<VPNVendor> = Set(VPNVendor.allCases)
         /// Claude Code as the Claude app starts it. It comes to the desktop port under a name of its own, and belongs to both.
         static let inClaude = "com.anthropic.claude-code"
+        /// For a chosen app a provider's site goes by the provider's yes or no, even when it is also listed as a website: found in review, a provider turned off still went through.
+        /// Browsers keep their websites as ticked.
+        private func site(_ host: String) -> Bool { VPNVendor.of(host).map(providers.contains) ?? web.matches(host) }
         func covers(_ host: String, _ f: From) -> Bool {
             if f.app == nil, f.bundle == Self.inClaude { return covers(host, From(.claudeApp)) || covers(host, From(.claude)) }
-            if let a = f.app { return through.contains(a.id) && (VPNVendor.of(host).map(a.vendors.contains) == true || web.matches(host)) }
+            if let a = f.app { return through.contains(a.id) && site(host) }
             // Nobody can say whose it is: what was chosen for any app that comes this way never goes direct by mistake.
-            guard let id = f.bundle else { return web.matches(host) || VPNVendor.of(host).map { v in desktop.contains { $0.vendors.contains(v) } } == true }
+            guard let id = f.bundle else { return web.matches(host) || !desktop.isEmpty && VPNVendor.of(host).map(providers.contains) == true }
             guard web.matches(host) else { return false }
-            return through.contains(id) || !without.contains(id) && (browsers.contains(id) || !others.contains(id))      // one that is new here counts as a browser until it was looked at
+            // An app chosen by its bundle ID alone: the provider's no wins over its websites, as for ours (found in review).
+            if through.contains(id) { return VPNVendor.of(host).map(providers.contains) != false }
+            return !without.contains(id) && (browsers.contains(id) || !others.contains(id))      // one that is new here counts as a browser until it was looked at
         }
         private var desktop: [VPNApp] { VPNApp.allCases.filter { !$0.bundles.isEmpty && through.contains($0.id) } }
-        /// What macOS is told to ask us about: the websites, and the makers' sites of chosen apps that have a window.
-        var pac: [String] { var all = web.domains; for v in desktop.flatMap(\.vendors) { all += v.sites.filter { !all.contains($0) } }; return all }
+        /// What macOS is told to ask us about: the websites, and the chosen providers' sites while a chosen app has a window.
+        var pac: [String] { var all = web.domains; for v in desktop.isEmpty ? [] : VPNVendor.allCases.filter(providers.contains) { all += v.sites.filter { !all.contains($0) } }; return all }
     }
     private struct Key: Hashable { let app: String?, vendor: VPNVendor? }
 

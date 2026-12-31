@@ -252,6 +252,24 @@ struct MeterTests {
         func known(_ a: ProcUse?, _ b: ProcUse?) -> Bool? { var m = AgentMeter(); _ = m.measure(look(500, a), roots: [p.key: "claude"], name: \.name); return m.measure(look(510, b), roots: [p.key: "claude"], name: \.name)?.trees[9]?.known }
         let u = ProcUse(cpu: 1, ended: 0, memory: 1, disk: 0); #expect(known(u, u) == true && known(nil, u) == false && known(u, nil) == false)
     }
+    /// An agent ran /usr/bin/top, which is setuid root, so its counters are closed. The agent and the rest of its tree are still known.
+    @Test func oneClosedChildDoesNotHideTheAgent() {
+        var m = M(); let t = [p(10, 1, "codex"), p(11, 10, "zsh"), p(12, 11, "top")], roots = [t[0].key: "codex"]
+        func look(_ s: Double, _ use: [Int32: ProcUse], _ table: [Proc] = t, closed: Set<Int32> = [12]) -> M.Look { var l = at(s, table, use); l.unread = closed; return l }
+        _ = m.measure(look(0, [10: u(5), 11: u(1)]), roots: roots, name: \.name)
+        let x = m.measure(look(10, [10: u(6), 11: u(2)]), roots: roots, name: \.name)!.trees[10]!
+        #expect(x.known && x.unread == 1 && x.processes == 3 && x.cpu.rounded() == 20 && x.memory == 200_000_000)
+        // When top ends, its whole time lands on its parent at once: that one look is not known, the next is again.
+        let y = m.measure(look(20, [10: u(7), 11: u(3, ended: 4)], Array(t.prefix(2)), closed: []), roots: roots, name: \.name)!.trees[10]!
+        #expect(!y.known && y.unread == 0)
+        let z = m.measure(look(30, [10: u(8), 11: u(4, ended: 4)], Array(t.prefix(2)), closed: []), roots: roots, name: \.name)!.trees[10]!
+        #expect(z.known && z.cpu.rounded() == 20)
+        // A child with no counters that is not known to be closed still makes the figure unknown, and so does a closed agent.
+        var n = M(); _ = n.measure(at(0, t, [10: u(5), 11: u(1), 12: u(1)]), roots: roots, name: \.name)
+        #expect(n.measure(at(10, t, [10: u(6), 11: u(2)]), roots: roots, name: \.name)!.trees[10]!.known == false)
+        var o = M(); _ = o.measure(look(0, [11: u(1)], closed: [10, 12]), roots: roots, name: \.name)
+        #expect(o.measure(look(10, [11: u(2)], closed: [10, 12]), roots: roots, name: \.name)!.trees[10]!.known == false)
+    }
     @Test func shortJobsThatEndedStillCount() {
         var m = M(); let t = [p(10, 1), p(11, 10)], roots = [t[0].key: "codex"]
         _ = m.measure(at(0, t + [p(12, 11)], [10: u(1), 11: u(1, ended: 100), 12: u(4)]), roots: roots, name: \.name)

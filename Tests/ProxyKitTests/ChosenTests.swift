@@ -39,7 +39,7 @@ private final class Open: @unchecked Sendable { private let lock = NSLock(); pri
     /// The owner's wish: Claude Code, the Claude app and Claude's websites, and nothing else.
     @Test func onlyClaude() async throws {
         let who = Who(), w = try await world(who); var s = try await w.vpn.choose(.claude); #expect(s.vpn?.by == "chosen" && s.vpn?.choices?.active == true)
-        s = try await w.vpn.set(on: true); let r = try #require(s.vpn); #expect(r.state == .on && r.exit?.code == "NL" && s.scope == "Covers Claude Code and Claude app, and anthropic.com, claude.ai, claude.com and claudeusercontent.com in browsers. Everything else goes direct.", "\(s.scope)")
+        s = try await w.vpn.set(on: true); let r = try #require(s.vpn); #expect(r.state == .on && r.exit?.code == "NL" && s.scope == "Covers Claude Code and Claude app to Anthropic, and anthropic.com, claude.ai, claude.com and claudeusercontent.com in browsers. Everything else goes direct.", "\(s.scope)")
         #expect(try Visit(w.port(.claude), "api.anthropic.com:443").ask() == vpnIP); #expect(try Visit(w.port(.claude), "github.com:443").ask() == homeIP)
         #expect(try Visit(w.port(.codex), "api.openai.com:443").ask() == homeIP); #expect(try Visit(w.port(.t3), "api.anthropic.com:443").ask() == homeIP)
         for b in [claudeApp, safari, chrome, nil] { who.now = b; #expect(try Visit(w.port(nil), "claude.ai:443").ask() == vpnIP, "\(b ?? "nobody known")"); #expect(try Visit(w.port(nil), "www.claude.com:443").ask() == vpnIP) }
@@ -50,6 +50,51 @@ private final class Open: @unchecked Sendable { private let lock = NSLock(); pri
         for u in ["https://apple.com/", "https://notclaude.ai/", "https://claude.ai.example.com/", "https://chatgpt.com/", "https://github.com/"] { #expect(way(p, u) == "direct", "\(u)") }
         let c = try #require(await w.report.choices); #expect(c.setting == .ready && c.apps.map(\.id) == ["claude", "claude-app", chrome, safari] && c.apps.allSatisfy(\.through) && c.more == 1 && c.sites.map(\.id) == ["anthropic.com", "claude.ai", "claude.com", "claudeusercontent.com"], "\(c)")
         #expect(c.apps.first { $0.id == chrome }?.state == "through" && c.apps.first { $0.id == "claude" }?.start == "command"); await w.end()
+    }
+    /// The owner's case, 30 December 2026: T3 Code carries Claude and Codex. By destination its Claude goes through the VPN and its Codex goes direct, and Gemini can be added on its own.
+    @Test func byDestinationNotByApp() async throws {
+        let who = Who(), w = try await world(who)
+        _ = try await w.vpn.choose(VPNChange(apps: ["t3": true, "claude": true], providers: [.anthropic: true], only: true)); _ = try await w.vpn.set(on: true)
+        #expect(try Visit(w.port(.t3), "api.anthropic.com:443").ask() == vpnIP); #expect(try Visit(w.port(.t3), "api.openai.com:443").ask() == homeIP); #expect(try Visit(w.port(.t3), "chatgpt.com:443").ask() == homeIP)
+        _ = try await w.vpn.choose(VPNChange(providers: [.google: true]))
+        #expect(try Visit(w.port(.t3), "generativelanguage.googleapis.com:443").ask() == vpnIP); #expect(try Visit(w.port(.claude), "cloudcode-pa.googleapis.com:443").ask() == vpnIP)
+        #expect(try Visit(w.port(.t3), "api.openai.com:443").ask() == homeIP); #expect(try Visit(w.port(.codex), "generativelanguage.googleapis.com:443").ask() == homeIP)      // an app that is not chosen stays direct
+        _ = try await w.vpn.choose(VPNChange(providers: [.anthropic: false]))
+        #expect(try Visit(w.port(.claude), "api.anthropic.com:443").ask() == homeIP); #expect(try Visit(w.port(.t3), "generativelanguage.googleapis.com:443").ask() == vpnIP)
+        let k = await w.context.config.value.proxy; #expect(k.providers == ["google"] && k.through == ["claude", "t3"])
+        let r = await w.report; #expect(r.choices?.providers?.filter(\.through).map(\.id) == ["google"] && r.vendors.filter(\.chosen).map(\.id) == ["google"], "\(String(describing: r.choices?.providers))")
+        // Ticking another app adds no destination: it only sends what is chosen.
+        _ = try await w.vpn.choose(VPNChange(apps: ["codex": true])); #expect(try Visit(w.port(.codex), "api.openai.com:443").ask() == homeIP); #expect(await w.context.config.value.proxy.providers == ["google"])
+        await w.end()
+    }
+    /// Found in review: a provider turned off goes direct from every chosen app, even while its sites are also ticked as websites. Browsers keep their websites as ticked.
+    @Test func aProviderOffWinsForApps() async throws {
+        let who = Who(), w = try await world(who)
+        _ = try await w.vpn.choose(.claude); _ = try await w.vpn.set(on: true); #expect(try Visit(w.port(.claude), "api.anthropic.com:443").ask() == vpnIP)
+        _ = try await w.vpn.choose(VPNChange(providers: [.anthropic: false]))
+        #expect(try Visit(w.port(.claude), "api.anthropic.com:443").ask() == homeIP); #expect(try Visit(w.port(.claude), "claude.ai:443").ask() == homeIP)
+        _ = try await w.vpn.choose(VPNChange(apps: ["codex": true], sites: ["chatgpt.com": true], providers: [.google: true]))
+        #expect(try Visit(w.port(.codex), "chatgpt.com:443").ask() == homeIP); #expect(try Visit(w.port(.codex), "api.openai.com:443").ask() == homeIP)
+        who.now = safari; #expect(try Visit(w.port(nil), "chatgpt.com:443").ask() == vpnIP)
+        // An app chosen by its bundle ID alone follows the provider's no as well.
+        _ = try await w.vpn.choose(VPNChange(apps: ["com.example.editor": true]))
+        who.now = "com.example.editor"; #expect(try Visit(w.port(nil), "chatgpt.com:443").ask() == homeIP); #expect(try Visit(w.port(nil), "anthropic.com:443").ask() == homeIP)
+        await w.end()
+    }
+    /// Somebody on "Claude only" in 1.0.0 arrives with Anthropic chosen, and nothing else changed: not the file, not a single route.
+    @Test func claudeOnlyFrom100() async throws {
+        let who = Who(), w = try await world(who) { $0.by = "chosen"; $0.through = ["claude", "claude-app"]; $0.web = VPNVendor.anthropic.sites; $0.without = nil; $0.apps = nil }
+        _ = try await w.vpn.set(on: true); let before = await w.context.config.value.proxy
+        #expect(before.providers == nil && before.chosenProviders == [.anthropic])
+        let r = await w.report; #expect(r.choices?.providers?.filter(\.through).map(\.id) == ["anthropic"] && r.vendors.filter(\.chosen).map(\.id) == ["anthropic"])
+        #expect(try Visit(w.port(.claude), "api.anthropic.com:443").ask() == vpnIP); #expect(try Visit(w.port(.codex), "api.openai.com:443").ask() == homeIP); #expect(try Visit(w.port(.t3), "api.anthropic.com:443").ask() == homeIP)
+        who.now = claudeApp; #expect(try Visit(w.port(nil), "claude.ai:443").ask() == vpnIP); #expect(try Visit(w.port(nil), "api.openai.com:443").ask() == homeIP)
+        let p = try await pac(w), us = "127.0.0.1:\(w.base)"; #expect(way(p, "https://api.anthropic.com/v1") == us && way(p, "https://api.openai.com/v1") == "direct" && way(p, "https://generativelanguage.googleapis.com/") == "direct")
+        // The first change keeps Anthropic, written down, and adds no provider for the new app.
+        _ = try await w.vpn.choose(VPNChange(apps: ["t3": true])); let after = await w.context.config.value.proxy
+        #expect(after.providers == ["anthropic"] && after.through == ["claude", "claude-app", "t3"] && after.web == before.web)
+        #expect(try Visit(w.port(.t3), "api.anthropic.com:443").ask() == vpnIP); #expect(try Visit(w.port(.t3), "api.openai.com:443").ask() == homeIP)
+        await w.end()
     }
     @Test func oneYesAndOneNo() async throws {
         let who = Who(), w = try await world(who); _ = try await w.vpn.choose(.claude); _ = try await w.vpn.set(on: true)
@@ -204,7 +249,22 @@ private final class Open: @unchecked Sendable { private let lock = NSLock(); pri
         func why(_ s: String) throws -> String { try Data(s.utf8).write(to: at); do { _ = try k.add(at); return "good" } catch let f as Failure { #expect(!f.message.contains(madeUpKey) && !(f.fix ?? "").contains(madeUpKey)); return f.message } }
         #expect(try why(Self.us) == "good"); #expect(try why("client\ndev tun\nremote us-nyc.prod.surfshark.com 1194\n<ca>\nx\n</ca>") == "That is an OpenVPN file. Nothing was added.")
         #expect(try why(Self.us.replacingOccurrences(of: "PrivateKey = \(madeUpKey)", with: "PrivateKey = <insert_your_private_key_here>")) == "The file has no key in it. Nothing was added.")
-        #expect(try why(Self.us + "PresharedKey = \(madeUpKey)\n").hasPrefix("The file needs a second, shared key")); #expect(try why(Self.us.replacingOccurrences(of: "0.0.0.0/0", with: "10.0.0.0/8")).hasPrefix("The file covers only part")); #expect(try why(Self.us.replacingOccurrences(of: "192.0.2.53, 192.0.2.54", with: "2001:db8::53")).hasPrefix("That is not a VPN file")); #expect(try why("hello").hasPrefix("That is not a WireGuard file"))
+        #expect(try why(Self.us + "PresharedKey = \(madeUpKey)\n") == "good"); #expect(try why(Self.us.replacingOccurrences(of: "0.0.0.0/0", with: "10.0.0.0/8")).hasPrefix("The file covers only part")); #expect(try why(Self.us.replacingOccurrences(of: "192.0.2.53, 192.0.2.54", with: "2001:db8::53")).hasPrefix("That is not a VPN file")); #expect(try why("hello").hasPrefix("That is not a WireGuard file"))
+    }
+    /// The app reads the file and sends its bytes; the command line's path is opened here, and macOS refusing that is said apart from a file that cannot be read.
+    @Test func itComesAsBytesOrAsAPathMacOSMayRefuse() throws {
+        let k = Keys(keeper: FakeKeys())
+        #expect(try k.add(Data(Self.us.utf8), kind: "conf").hasPrefix("wireguard-"))
+        #expect(throws: Failure.self) { try k.add(Data(count: 65537), kind: "conf") }
+        let at = FileManager.default.temporaryDirectory.appending(path: "vpn-shut-" + UUID().uuidString.prefix(6) + ".conf"); defer { try? FileManager.default.removeItem(at: at) }
+        try Data(Self.us.utf8).write(to: at); try FileManager.default.setAttributes([.posixPermissions: 0o000], ofItemAtPath: at.path)
+        defer { try? FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: at.path) }
+        do { _ = try k.add(at); Issue.record("a file nobody may read was read") } catch let f as Failure { #expect(f.code == .notMet && f.fix == Keys.notAllowed.fix && f.message == Keys.notAllowed.message) }
+        // The helper speaks English only: its line is Neon's en-GB text, word for word.
+        let catalogue = URL(fileURLWithPath: #filePath).deletingLastPathComponent().deletingLastPathComponent().deletingLastPathComponent().appending(path: "Sources/AppUI/Languages/en-GB.xcstrings")
+        let all = try JSONSerialization.jsonObject(with: Data(contentsOf: catalogue)) as? [String: Any], unit = ((((all?["strings"] as? [String: Any])?["VPN.import.osRefused"] as? [String: Any])?["localizations"] as? [String: Any])?["en-GB"] as? [String: Any])?["stringUnit"] as? [String: Any]
+        #expect(Keys.notAllowed.message == unit?["value"] as? String && Keys.notAllowed.message == "macOS did not let the helper open the VPN file. Nothing was added.")
+        do { _ = try k.add(at.appendingPathExtension("gone")); Issue.record("a missing file was read") } catch let f as Failure { #expect(f.code == .usage && f.message == Keys.unopened.message) }
     }
     @Test func theCountryInItsName() throws {
         func from(_ h: String) throws -> VPNFile { try WireGuardFile(Data(conf.replacingOccurrences(of: "127.0.0.1", with: h).utf8)).from }
@@ -212,10 +272,14 @@ private final class Open: @unchecked Sendable { private let lock = NSLock(); pri
         #expect(try from("192.0.2.1") == VPNFile(provider: "WireGuard", code: nil)); #expect(try from("zz-top.example.com").code == nil && from("vpn.example.com").code == nil)
     }
     @Test func itIsTriedWithoutTouchingWhatIsInUse() async throws {
-        let w = try await World(), at = w.folder.appending(path: "a.conf"), us = try Place("203.0.113.77", "US"); defer { us.close() }; try Data(Self.us.utf8).write(to: at)
+        let w = try await World(), at = w.folder.appending(path: "a.conf"), us = try Place("203.0.113.77", "US"); defer { us.close() }
+        let shared = Data(repeating: 9, count: 32).base64EncodedString()
+        try Data((Self.us + "PresharedKey = \(shared)\n").utf8).write(to: at)
         w.parts.pace = 0.05; for (way, answer) in [(Way(us), VPNFileCheck.Answer.works), (Way(nil), .silent), (Way(nil, no: Failure(.usage, "no")), .refused)] {
             w.parts.trial = { _ in way }; _ = await w.restart(); let name = try await w.vpn.importSecret(from: at), c = await w.vpn.tryFile(name)
             #expect(c.answer == answer && c.file == VPNFile(provider: "Surfshark", code: "US") && (c.exit?.code == "US") == (answer == .works), "\(c)"); #expect(!String(describing: c).contains(madeUpKey))
+            let report = await w.report
+            #expect(!String(describing: c).contains(shared) && !String(describing: report).contains(shared))
         }
         #expect(await w.report.state == .off); #expect(await w.desktop.events.isEmpty); let r = try await w.on(); #expect(r.exit?.code == "NL"); await w.end()
     }

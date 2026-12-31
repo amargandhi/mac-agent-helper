@@ -56,6 +56,49 @@ import Testing
         let card = try #require(try store.weekReplay(g.bars) { now }?())
         #expect(card.samples.compactMap(\.used) == [50, 90, 97, 1, 4, 12] && card.samples.count(where: \.reset) == 1)
     }
+    @Test func exportFromAnOpenCardUsesTheLimitShownEvenWhenItFallsBackToTheWeek() throws {
+        let store = PanelPreview.openAccount.store
+        let id = try #require(store.openAccount)
+        let first = try #require(store.accountHistory(of: id))
+        let short = try #require(first.savePick)
+        #expect(first.meter.id == "5h")
+        #expect(try short.card().samples.last?.used == first.meter.allowance?.points.first?.value)
+        store.model.series[AccountsPicture.series(id, "5h")] = nil
+        let name = AccountsPicture.series(id, "week")
+        store.model.series[name] = Series(id: name, title: "", unit: "%", points: [
+            .init(at: Date().addingTimeInterval(-3600), value: 25)
+        ])
+        // A fresh five-hour period has no estimate after its single reading either.
+        let i = try #require(store.model.fleet?.accounts.firstIndex { $0.id == id })
+        let j = try #require(store.model.fleet?.accounts[i].paces?.firstIndex { $0.windowID == "5h" })
+        store.model.fleet?.accounts[i].paces?[j].usedNow = nil
+        let fresh = PanelStore(model: store.model)
+        let week = try #require(fresh.accountHistory(of: id))
+        #expect(week.meter.id == "week")
+        let card = try #require(try week.savePick?.card())
+        #expect(card.samples.compactMap(\.used) == [25, 48])
+    }
+
+    @Test func expandedAccountSavesOnlyProviderReadingsWithGapsAndResets() throws {
+        var meter = try #require(PanelPreview.openAccount.store.accounts.all.first?.graph)
+        var allowance = Allowance(account: "private@example.invalid", kind: .fiveHour, from: at(-60), resets: at(240), now: now)
+        allowance.points = points([(-10, 6), (0, 7)])  // the second is an estimate
+        meter.id = "5h"
+        meter.allowance = allowance
+        let reset = LimitReset(account: "private-id", window: meter.id, observedAt: at(-60), expectedAt: at(-60),
+                               resetsAt: nil, used: 1, usedBefore: 97, readBefore: at(-62))
+        var series = Series(id: "private-id", title: allowance.account, unit: "%", points: points([(-320, 10), (-90, 89), (-40, 4)]))
+        series.gaps = [.init(from: at(-30), to: at(-20), why: .sleep)]
+        let history = PanelStore.AccountHistory(meter: meter, value: AllowanceFacts.history(allowance, points: series.points),
+                                                series: series, reset: reset)
+        let pick = try #require(history.savePick), card = try pick.card()
+        #expect(pick.metric == .usage && card.metric == .usage && card.partial)
+        #expect(card.samples.map(\.used) == [89, 97, 1, 4, nil, 6])
+        #expect(card.samples.filter(\.reset).map(\.used) == [1])
+        #expect(card.duration == 80 * 60)
+        #expect(PanelStore.AccountHistory(meter: meter, value: allowance, series: nil, reset: nil).savePick == nil)
+    }
+
     @Test func theAccountsPageUsesWhatIsReadAlreadyAndNoEstimate() throws {
         let store = DashPreview.accountHours.store, id = try #require(store.accounts.chosen?.id), limit = try #require(store.accounts.limit), it = try #require(limit.allowance)
         let clock = store.clock(), name = AccountsPicture.series(id, limit.id), read = try #require(limit.meter.allowance?.points.first)

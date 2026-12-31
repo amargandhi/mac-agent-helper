@@ -4,10 +4,12 @@ import HelperCore
 /// How saving stands, in the reader's language, from the codes of the helper's report. A code this app does not know stays in the helper's words.
 enum HistorySaid {
     /// Titles, and the sentence under one. nil: the helper's own message says it.
-    static func line(_ r: JSONValue, in l: Language = .current) -> (title: String, more: String?)? {
+    /// `setupLeft`: saving is off because the first set-up was left before Finish; the sentence says the answers are kept, beside a button that goes on.
+    static func line(_ r: JSONValue, in l: Language = .current, setupLeft: Bool = false) -> (title: String, more: String?)? {
         func say(_ key: String) -> String { l.text(key, []) ?? key }
         let c = r["counts"], n = { (k: String) in Int(c?[k]?.double ?? 0) }
         switch r["state"]?.string {
+        case "off" where setupLeft: return (say("Saving.offSetupLeft"), say("Settings.resumeDetail"))
         case "off": return (say("Helper.hist.off"), say(n("versions") + n("waiting") > 0 ? "Helper.hist.off.kept" : "Helper.hist.off.none"))
         case "paused": return (say("Helper.hist.paused"), nil)
         case "no_place": return (say("Helper.hist.noPlace"), nil)

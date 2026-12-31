@@ -86,14 +86,23 @@ import Testing
         #expect(!missing)
         try bundle(installed)
         let denied = InstalledCopy.Running(url: installed, id: id) { false }
-        let refused = await welcome.open(current: download, places: places, running: [denied]) { _, _ in
+        let handedOver = await InstalledCopy().open(current: download, places: places, running: [denied]) { _, _ in
             Issue.record("Failed activation must not start another copy"); return nil
         }
-        #expect(!refused)
+        #expect(handedOver) // Focus was declined, but the installed copy is already running.
         for reply: InstalledCopy.Running? in [nil, .init(url: download, id: id) { true }, .init(url: installed, id: "other") { true }, denied] {
             let done = await welcome.open(current: download, places: places, running: []) { _, _ in reply }
             #expect(done == (reply?.url == installed && reply?.id == id))
         }
+    }
+
+    @Test func onlyAnOpenInstalledCopyTakesOverWelcome() {
+        #expect(InstalledCopy.shouldHandOver(.same, isOpen: true))
+        #expect(InstalledCopy.shouldHandOver(.install, isOpen: true))
+        #expect(!InstalledCopy.shouldHandOver(.same, isOpen: false))
+        #expect(!InstalledCopy.shouldHandOver(.repair, isOpen: true))
+        #expect(!InstalledCopy.shouldHandOver(.update(from: "1", to: "2"), isOpen: true))
+        #expect(!InstalledCopy.shouldHandOver(.older(installed: "2"), isOpen: true))
     }
 
     @Test func repairInPlaceNeedsNoOtherProcess() async throws {

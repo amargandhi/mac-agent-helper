@@ -33,6 +33,8 @@ extension Router {
         var wait = plan.on ? status.waitingFor : nil; if wait == nil, case .wait(let w) = step { wait = w }
         var place = status.place; if place == nil, let r = p.config.roots.first(where: { $0.id == plan.place }) { place = CopyPlace(id: r.id, title: Text.safe(r.title, max: 40), kind: r.kind.rawValue, path: r.path, connected: nil, freeBytes: nil, keepFreeBytes: Int64(p.config.defaultKeepFreeGB * 1e9)) }
         var st = status; st.place = place; let paused = await historyPaused(); let n = status.counts
+        // The pause holds a change of folder too: said on the move itself, so nobody reads it as still going.
+        if plan.on && paused { st.move?.paused = true; st.backup?.move?.paused = true }
         // Keep the local check and wait in their own fields. A checked archive
         // alone does not mean that the requested second copy was verified.
         let summary: (state: String, message: String)

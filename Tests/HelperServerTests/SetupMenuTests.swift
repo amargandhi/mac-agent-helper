@@ -1,3 +1,4 @@
+import Foundation
 import HelperOperations
 import Testing
 @testable import HelperServer
@@ -44,6 +45,17 @@ import HelperCore
 }
 /// The panel tells "not chosen" from a fault by these words.
 @Suite struct SavedStateTests {
+    /// `show backup` names a change of folder under way, and whether the backup pause holds it as well.
+    @Test func aMoveShowsWhetherThePauseHoldsIt() throws {
+        var s = CopiesStatus(); s.move = CopyMove(id: "m_1", from: "nas", to: "ssd", done: 3, of: 20, message: "")
+        let held = Maintenance.backup(s, on: true, paused: true), going = Maintenance.backup(s, on: true, paused: false)
+        #expect(held.isPaused && held.move?.id == "m_1" && held.move?.paused == true)
+        #expect(going.move?.done == 3 && going.move?.paused == nil); #expect(Maintenance.backup(CopiesStatus(), on: true, paused: true).move == nil)
+        let wire = try JSONSerialization.jsonObject(with: JSONEncoder().encode(held)) as? [String: Any], move = wire?["move"] as? [String: Any]
+        #expect(move?["paused"] as? Bool == true)
+        // A Mac that has not heard of the field reads the rest as before.
+        let older = try JSONDecoder().decode(BackupStatus.self, from: Data(#"{"running":false,"sources":[],"health":"ok","message":"Backups paused."}"#.utf8)); #expect(older.move == nil && older.isPaused)
+    }
     @Test func stoppedAndPausedAreNotFaults() {
         #expect(Maintenance.backup(CopiesStatus(), on: false, paused: false).isOff); let p = Maintenance.backup(CopiesStatus(), on: true, paused: true); #expect(p.isPaused)
         var s = CopiesStatus(); s.place = CopyPlace(id: "d", title: "UNAS", kind: "network", path: "/x", connected: nil, freeBytes: nil, keepFreeBytes: 0); let on = Maintenance.backup(s, on: true, paused: false); #expect(!on.isOff && !on.isPaused); #expect(Maintenance.backup(s, on: false, paused: false).isOff)

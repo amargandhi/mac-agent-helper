@@ -53,11 +53,11 @@ extension FakeHistory: JobCarding {
         for args in [rating, rating.merging(["owner": true]) { $1 }, ["values": .object(["r1": "good"])]] {
             let a = await x.answer(Request(verb: "verdict", args: args, caller: caller), peer: Rig.agent)
             #expect(a.error != nil)
-            #expect(try await db.run("SELECT * FROM history_verdicts").isEmpty)
+            #expect(try await db.run("SELECT 1 x FROM sqlite_master WHERE name='history_verdicts'").isEmpty)
         }
         let owner = Request(verb: "verdict", args: rating, caller: Caller(agent: "app", pid: 1))
         #expect(await x.answer(owner, peer: Rig.app).error != nil)
-        #expect(try await db.run("SELECT * FROM history_verdicts").isEmpty)
+        #expect(try await db.run("SELECT 1 x FROM sqlite_master WHERE name='history_verdicts'").isEmpty)
     }
 
     @Test func sharedNotesAndExportsLeaveTheCardHere() async throws {

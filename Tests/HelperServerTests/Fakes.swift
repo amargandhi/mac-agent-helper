@@ -129,6 +129,7 @@ struct FakeHistory: HistoryService { let w: World
     func week(ending: Date) async throws -> WeekReview { WeekReview(from: ending, to: ending, runs: 0, ownerPrompts: 0, tokensOut: 0, byModel: [:], byProject: [:], verdicts: [:], notes: []) } }
 struct FakeProxy: ProxyService { let w: World; func status(check: Bool) async -> ProxyStatus { ProxyStatus(state: .off, provider: nil, domains: [], exitIP: "203.0.113.9", checkedAt: nil, blockIfDown: true, covers: [], message: "") }
     func configure(_ change: @escaping @Sendable (inout ProxyConfig) throws -> Void) async throws -> ProxyStatus { var c = ProxyConfig(); try change(&c); w.did("vpn configure"); return await status(check: false) }; func importSecret(from f: URL) async throws -> String { "x.conf" }
+    func importSecret(_ data: Data, kind: String) async throws -> String { w.did("vpn import \(data.count) \(kind)"); return "x.conf" }
     func set(on: Bool) async throws -> ProxyStatus { while w.vpnHeld { try? await Task.sleep(for: .milliseconds(10)) }; w.did("vpn \(on)"); return await status(check: false) } }
 struct FakePeers: PeerIdentifying { let info: PeerInfo; func identify(fd: Int32) -> PeerInfo? { info } }
 

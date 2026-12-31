@@ -90,7 +90,7 @@ struct WeekStack: View, Equatable {
 
     init(store: PanelStore, bars: [PanelPicture.Graph.Bar], slot: Int, hasAxis: Bool = true, now: Date = .now) {
         self.store = store; self.bars = bars; self.slot = slot; self.hasAxis = hasAxis
-        left = store.picture.layout.left
+        left = store.framePart.layout.left
         minute = Int(now.timeIntervalSince1970 / 60)
     }
 

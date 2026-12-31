@@ -78,6 +78,12 @@ extension LimitPeriodTests {
         }
     }
 
+    /// Found in review: any file named by an agent could add millions of made-up readings. Reading a file named by hand is for a person; the known backups stay open to agents.
+    @Test func aFileByNameIsForAPerson() async throws {
+        let r = try await SetupRig(.manage); defer { r.done() }
+        #expect(await r.ask("limit-import-old", ["from": "/x/helper.sqlite"]).error?.code == .ownerOnly)
+        #expect(AccessTable.need("limit-import-old") == .agent(.tasks))
+    }
     @Test func importIsALocalLoggedAct() async throws {
         let r = try await Rig()
         defer { r.done() }

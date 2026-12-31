@@ -108,8 +108,9 @@ extension Say {
             return t + "." + (p.error.map { " " + Text.safe($0, max: 120) } ?? "")
         }
     }
+    /// While the first save runs, "Saving now." stands alone: "Nothing saved yet." beside rows of saved chats read as a contradiction (install run, 30 December 2026).
     static func backup(_ b: BackupStatus) -> [String] {
-        [(b.running ? "Saving now. " : "") + (b.lastFinished.map { "Last saved \(age($0)). " } ?? "Nothing saved yet. ") + (b.message == BackupStatus.stoppedWords ? "Saving is off." : b.isPaused ? "Saving is paused." : b.lastFinished == nil && b.message == "Nothing saved yet." ? "" : short(b.message, 220))].map(trim) + b.sources.map { x in
+        [(b.running ? "Saving now. " : "") + (b.lastFinished.map { "Last saved \(age($0)). " } ?? (b.running ? "" : "Nothing saved yet. ")) + (b.message == BackupStatus.stoppedWords ? "Saving is off." : b.isPaused ? "Saving is paused." : b.lastFinished == nil && b.message == "Nothing saved yet." ? "" : short(b.message, 220))].map(trim) + b.sources.map { x in
             "\(Text.safe(x.title, max: 40)): \(x.saved) of \(x.found) saved, \(x.skipped) skipped." + (x.error.map { " " + Text.safe($0, max: 120) } ?? "")
         }
     }
