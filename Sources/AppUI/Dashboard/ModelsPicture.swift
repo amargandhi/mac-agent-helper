@@ -38,7 +38,7 @@ struct ModelsPicture: Equatable {
     var notes: [Command] = [], tools: [Command] = []
 
     init() {}
-    init(_ r: SetupReview?, _ f: DashFacts?, group g: Group?, isScanning: Bool, problem: String?, isDown: Bool, now: Date) {
+    init(_ r: SetupReview?, _ f: DashFacts?, group g: Group?, isScanning: Bool, problem: String?, isDown: Bool, shown: ProvidersShown = .init(), now: Date) {
         self.isScanning = isScanning; self.problem = problem
         guard let r else { phase = isDown ? .down : .reading; return }
         phase = .ready
@@ -55,7 +55,7 @@ struct ModelsPicture: Equatable {
         }
         if let logs = r.logs {
             missing = r.missing; days = Self.days(logs, f, now: now)
-            macs = logs.map { l in .init(id: l.mac, title: f?.panel.short(l.mac) ?? Text.safe(l.title, max: 30), settings: Self.settings(l.now), since: l.since.map { DashWords.recordFrom(PanelWords.when($0, now: now)) }) }
+            macs = logs.map { l in .init(id: l.mac, title: f?.panel.short(l.mac) ?? Text.safe(l.title, max: 30), settings: Self.settings(l.now, shown), since: l.since.map { DashWords.recordFrom(PanelWords.when($0, now: now)) }) }
         }
         notes = (r.notes ?? []).map { .init(id: $0.id, provider: $0.provider, text: "", why: Text.safe($0.why, max: 200), maker: Self.maker($0.source, $0.checked)) }
         // The new model's name comes from this Mac's own settings, so the line is ready to paste.
@@ -71,8 +71,8 @@ struct ModelsPicture: Equatable {
         guard let u = URL(string: s), u.scheme == "https", let h = u.host() else { return nil }
         return .init(url: u, label: DashWords.makersPage(h.hasPrefix("www.") ? String(h.dropFirst(4)) : h, day.map { $0.start.formatted(Date.FormatStyle(locale: Figures.locale, timeZone: .gmt).day().month(.abbreviated).year()) }))
     }
-    private static func settings(_ now: [String: String]) -> [Setting] {
-        [Provider.claude, .codex, .antigravity].compactMap { p in
+    private static func settings(_ now: [String: String], _ shown: ProvidersShown) -> [Setting] {
+        shown.all.compactMap { p in
             let k = p.rawValue, v = PanelWords.join([now["\(k).version"], now["\(k).model"].map(model), now["\(k).effort"].map(DashWords.effortOf)].map { $0.map { Text.safe($0, max: 40) } }); return v.isEmpty ? nil : .init(id: k, provider: p, value: v)
         }
     }

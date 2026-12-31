@@ -359,10 +359,12 @@ struct DashPlace: Equatable {
         var span: WorkPicture.Span? = nil, measure: WorkPicture.Measure? = nil
         /// The limit the split by Mac is about. Choosing another limit asks for its split.
         var split: DashReads.SplitKey? = nil
+        /// accounts.shown: another choice there asks again, without the providers now hidden.
+        var shown = ProvidersShown()
     }
     private(set) var reading = Reading(part: .now, isSeen: false)
     private func updateReading() {
-        var r = Reading(part: part, isSeen: isSeen && shell.hasFleet)
+        var r = Reading(part: part, isSeen: isSeen && shell.hasFleet); r.shown = model.shown
         if r.isSeen {
             switch part {
             case .now: r.span = workSpan; r.measure = workSpan == nil ? workMeasure : nil
@@ -615,7 +617,7 @@ struct DashPlace: Equatable {
             put(\.agents, n)
         case .look: look.draw()
         case .findings: reviews.draw()
-        case .changed: put(\.models, ModelsPicture(reads.review, f, group: p.review, isScanning: reads.isScanning, problem: reads.reviewProblem, isDown: isDown, now: t))
+        case .changed: put(\.models, ModelsPicture(reads.review, f, group: p.review, isScanning: reads.isScanning, problem: reads.reviewProblem, isDown: isDown, shown: model.shown, now: t))
         case .saved: put(\.history, HistoryPicture(f, hitsFor: nil, isSaved: false, mac: nil, reads: reads, now: t))
         case .activity: put(\.activity, ActivityPicture(f, days: p.eventDays, mac: p.runsMac, reads: reads, folders: chatStore?.reads.folderNames ?? [:], now: t))
         case .watch, .vpn, .awake, .speed, .stats, .connections, .historySettings, .macSettings, .providerSettings: break      // these read for themselves
@@ -643,8 +645,9 @@ struct DashPlace: Equatable {
         func only(_ g: UsageGroup) -> String? { place.filters.first { $0.group == g }?.id }
         let dates = place.day ?? (place.range == .custom ? place.customDates?.interval(at: clock()) : nil)
         var q = UsageQuery(dates == nil ? place.range : .custom, from: dates?.lowerBound, to: dates?.upperBound, by: place.group == .day ? nil : place.group, account: only(.account), mac: only(.mac), provider: only(.provider).flatMap(Provider.init), model: only(.model), project: only(.project), compare: true, zone: TimeZone.current.identifier)
-        if q.provider == nil, place.shownProviders.count < Provider.allCases.count {
-            let shown = Provider.allCases.filter(place.shownProviders.contains)
+        // Only those shown in the app can be chosen here. The helper leaves out the hidden ones (`DashReads.loadUsage`).
+        let all = model.shown.all, shown = all.filter(place.shownProviders.contains)
+        if q.provider == nil, !shown.isEmpty, shown.count < all.count {
             if shown.count == 1 { q.provider = shown.first } else { q.providers = shown }
         }
         q.app = only(.app); q.chat = only(.chat); q.lines = true; return q
@@ -665,8 +668,13 @@ struct DashPlace: Equatable {
     }
     var visibleProviders: Set<Provider> {
         if let single = query.provider { return [single] }
-        return place.shownProviders
+        let all = Set(model.shown.all), some = place.shownProviders.intersection(all)
+        return some.isEmpty ? all : some
     }
+    /// The providers the app shows, which are the ones this page can show.
+    var allProviders: [Provider] { model.shown.all }
+    /// accounts.shown changed: what was read about the others is let go, and the page asks again.
+    func providersChanged() { reads.forgetUsage(); draw() }
     func showProviders(_ shown: Set<Provider>) {
         guard !shown.isEmpty else { return }
         set { p in

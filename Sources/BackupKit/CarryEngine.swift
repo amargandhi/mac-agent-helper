@@ -133,7 +133,8 @@ struct CarryRun: Sendable {
             }
             if m.skipped?.isEmpty == false { m.status.wait = .carrierFull }
         }
-        let todo = all.filter { m.skipped?[$0.id] == nil }
+        // A copy of a provider that Mac cannot read waits here for the drive, as it would if that Mac were away.
+        let todo = all.filter { m.skipped?[$0.id] == nil && w.reads($0.provider) }
         var sent = Set<String>(), lacking = 0, at = 0, singles = 0
         while at < todo.count {
             var batch: [Copy] = [], weight = 0, bytes: Int64 = 0

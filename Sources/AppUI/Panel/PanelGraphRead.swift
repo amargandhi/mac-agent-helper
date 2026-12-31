@@ -47,6 +47,7 @@ extension UsageQuery {
     var graphArgs: [String: JSONValue] {
         var a: [String: JSONValue] = ["range": .string(range.rawValue), "compare": .bool(compare)]
         if lines == true { a["lines"] = true }
+        if let providers { a["providers"] = .array(providers.map { .string($0.rawValue) }) }
         for (key, value) in [("by", by?.rawValue), ("mac", mac), ("zone", zone), ("account", account), ("provider", provider?.rawValue), ("model", model), ("project", project)] {
             if let value { a[key] = .string(value) }
         }
@@ -98,16 +99,19 @@ extension AppModel {
         return all
     }
 
+    /// Kept by the question as the panel asks it. The helper is asked it without the providers that are hidden.
     private func panelReport(_ q: UsageQuery) async -> UsageReport? {
-        await PanelRequests.read(.init(model: ObjectIdentifier(self), query: q)) { [self] in
-            guard !Task.isCancelled, let report = try? await typedAnswer(UsageReport.self, "usage", q.graphArgs, timeout: 12).data, !Task.isCancelled else { return nil }
+        let wire = shown.usage(q)
+        return await PanelRequests.read(.init(model: ObjectIdentifier(self), query: wire)) { [self] in
+            guard !Task.isCancelled, let report = try? await typedAnswer(UsageReport.self, "usage", wire.graphArgs, timeout: 12).data, !Task.isCancelled else { return nil }
             return report
         }
     }
 
     func loadPanelToday() async -> Bool {
+        let asked = shown
         guard !isPreview, let report = await panelReport(UsageQuery(.today, compare: false, zone: TimeZone.current.identifier)),
-              !Task.isCancelled, PanelFacts.isToday(report, .now) else { return false }
+              !Task.isCancelled, asked == shown, PanelFacts.isToday(report, .now) else { return false }
         if (today?.to ?? .distantPast) < report.to { today = report; onRefresh?() }
         return true
     }
@@ -115,8 +119,8 @@ extension AppModel {
     func loadGraph(_ q: UsageQuery) async {
         guard !isPreview, !Task.isCancelled, graphQueries.contains(q) else { return }
         if q.by == .project { await tones.read(self) }
-        let started = Date(), report = await panelReport(q)
-        guard !Task.isCancelled, graphQueries.contains(q), (graph?.result(q)?.at ?? .distantPast) < started else { return }
+        let started = Date(), asked = shown, report = await panelReport(q)
+        guard !Task.isCancelled, asked == shown, graphQueries.contains(q), (graph?.result(q)?.at ?? .distantPast) < started else { return }
         var cache = graph?.others ?? [:]
         if var last = graph { last.others = [:]; cache[last.query] = last }
         let old = cache.removeValue(forKey: q)

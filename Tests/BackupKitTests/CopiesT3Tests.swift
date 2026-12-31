@@ -106,6 +106,12 @@ final class T3 {
         let s = await e.run("asked"); #expect(quiet(s) && !s.leftOut.contains { $0.why == "short" }); #expect(try await r.copies().map(\.key).suffix(2).sorted() == ["t3/t3/a.jsonl", "t3/t3/b.jsonl"])
         let fresh = try await CopyRig(); try await on(fresh); try FileManager.default.copyItem(at: r.home.appending(path: ".t3"), to: fresh.home.appending(path: ".t3")); #expect(quiet(await fresh.engine().run("asked"))); #expect(Set(try await fresh.copies().map(\.key)) == ["t3/t3/a.jsonl", "t3/t3/b.jsonl", "t3/t3-earlier/b.jsonl", "t3/t3-earlier/c.jsonl"])
     }
+    /// Whose chat it is, from T3 Code's driver. A newer driver is that provider's even when it runs another maker's model, and only its whole name counts.
+    @Test func theDriverSaysWhoseChatItIs() {
+        for (driver, p) in [("claudeAgent", Provider.claude), ("codex", .codex), ("antigravity", .antigravity), ("cursor", .grok), ("grok", .grok), ("opencode", .opencode),
+                            ("githubCopilot", .copilot), ("copilot", .copilot), ("muse", .muse), ("claude-sonnet-5", .claude), ("gpt-made-up", .codex)] { #expect(T3Store.provider(driver) == p, "\(driver)") }
+        #expect(T3Store.provider("museum-model") != .muse)
+    }
     /// One that was deleted in T3 Code is not copied, and an earlier copy of it stays.
     @Test func aDeletedChat() async throws {
         let r = try await CopyRig(); try await on(r); let t = try await T3(r), e = r.engine(); for id in ["a", "b"] { try await t.thread(id); try await t.say("m" + id, "x", "said in \(id)", in: id) }; try await t.db.run("UPDATE orchestration_v2_projection_threads SET deleted_at='2026-12-20T10:00:00.000Z' WHERE thread_id='b'"); _ = await e.run("asked"); #expect(try await r.copies().map(\.chat) == ["a"])

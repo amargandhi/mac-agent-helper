@@ -9,7 +9,8 @@ struct ProviderReaderTests {
     private static let codex = #"{"type":"session_meta","payload":{"id":"sample"}}"#
     private static let gravity = #"{"type":"PLANNER_RESPONSE","step_index":1}"#
 
-    @Test(arguments: Provider.allCases)
+    /// The three whose chats this reader and the transcript reader both read. Copilot CLI's are counted only (CopilotUsageTests).
+    @Test(arguments: [Provider.claude, .codex, .antigravity])
     func bothReadersKeepTheFirstChoiceWhenResuming(_ provider: Provider) throws {
         let home = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString)
         let path: String
@@ -24,6 +25,9 @@ struct ProviderReaderTests {
         case .antigravity:
             path = ".gemini/antigravity/brain/sample/.system_generated/logs/transcript.jsonl"
             first = Self.gravity
+        // Their chats are not searched yet (docs/PROVIDERS.md), so there is no transcript reader to agree with. GeminiUsageTests and GrokUsageTests cover their usage readers.
+        case .grok, .gemini, .opencode, .copilot, .muse:
+            return
         }
         let url = home.appending(path: path)
         try FileManager.default.createDirectory(at: url.deletingLastPathComponent(), withIntermediateDirectories: true)

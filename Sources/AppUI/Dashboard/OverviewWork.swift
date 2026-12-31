@@ -70,7 +70,7 @@ struct WorkPicture: Equatable {
             let index = chatBin(x(max(chat.began, start)), count: n)
             counts[provider, default: Array(repeating: 0, count: n)][index] += 1
         }
-        for v in Provider.allCases {
+        for v in reads.model.shown.all {
             var parts: [(x: Double, used: Double)] = []
             if p.measure == .tokens {
                 var i = 0

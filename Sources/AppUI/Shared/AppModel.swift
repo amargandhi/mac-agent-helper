@@ -7,7 +7,13 @@ import HelperFacts
 @MainActor @Observable public final class AppModel {
     public enum Connection: Equatable, Sendable { case connecting, live, down(String) }
 
+    /// What is drawn: the helper's snapshot without the providers `accounts.shown` hides. Every view reads this one.
     public internal(set) var fleet: FleetSnapshot? { didSet { changes += 1 } }
+    /// The snapshot as the helper sent it, hidden providers too, so showing one again needs no new reading.
+    @ObservationIgnored private var heard: FleetSnapshot?
+    /// accounts.shown. Read from the helper's settings, and set at once by Settings when it changes there.
+    private(set) var shown = ProvidersShown()
+    @ObservationIgnored private var shownAsked = Date.distantPast
     /// When what is shown was last known to be true. It moves only when the picture changes or the helper stops, so a quiet read redraws nothing.
     public internal(set) var readAt: Date? { didSet { changes += 1 } }
     public internal(set) var connection: Connection = .connecting { didSet { changes += 1 } }
@@ -94,7 +100,7 @@ import HelperFacts
 
     public init(socket: String = Paths.socket.path) { self.socket = socket; isPreview = false }
     init(previewFleet: FleetSnapshot, series: [String: Series]) {
-        socket = ""; isPreview = true; fleet = previewFleet; self.series = series; connection = .live; readAt = Date(); lastGoodRead = Date()
+        socket = ""; isPreview = true; heard = previewFleet; fleet = previewFleet; self.series = series; connection = .live; readAt = Date(); lastGoodRead = Date()
     }
 
     // MARK: Keeping up
@@ -140,7 +146,7 @@ import HelperFacts
         layoutRead?.cancel()
         layoutRead = Task { [weak self] in
             guard let self, viewers > 0, !Task.isCancelled else { return }
-            await loadPanelLayout()
+            await loadPanelLayout(); await readShown()
         }
     }
     private func stopWatchingLayout() {
@@ -232,7 +238,7 @@ import HelperFacts
             guard let new = try await typed(FleetReply.self, "snapshot", ask) else { throw Failure(.failed, say("AppModel.theHelperSentNo")) }
             guard new.fleet != nil || fleet != nil && new.revision != nil && new.revision == revision else { throw DecodingError.dataCorrupted(.init(codingPath: [], debugDescription: "No fleet and no matching revision")) }
             lastGoodRead = Date()   // only now: a reply that could not be read is not a good one
-            if let f = new.fleet { keepPaces(of: f, now: lastGoodRead!); fleet = f; revision = new.revision; readAt = lastGoodRead; here.isUnderWay = PanelRules.isUnderWay(f) }
+            if let f = new.fleet { keepPaces(of: shown.fleet(f), now: lastGoodRead!); heard = f; fleet = shown.fleet(f); revision = new.revision; readAt = lastGoodRead; here.isUnderWay = PanelRules.isUnderWay(f) }
             if isUnreadable { isUnreadable = false }
             if connection != .live { connection = .live }
         } catch {
@@ -351,10 +357,35 @@ import HelperFacts
 
     /// Today's tokens. Read when the panel opens with that line in it.
     public func loadToday() async {
-        let q = UsageQuery(.today, compare: false)
-        guard !isPreview, let r = try? await typed(UsageReport.self, "usage", ["range": .string(q.range.rawValue), "compare": .bool(q.compare), "zone": .string(TimeZone.current.identifier)]), !Task.isCancelled else { return }
+        let q = shown.usage(UsageQuery(.today, compare: false)), asked = shown
+        var args: [String: JSONValue] = ["range": .string(q.range.rawValue), "compare": .bool(q.compare), "zone": .string(TimeZone.current.identifier)]
+        if let p = q.provider { args["provider"] = .string(p.rawValue) }; if let list = q.providers { args["providers"] = .array(list.map { .string($0.rawValue) }) }
+        guard !isPreview, let r = try? await typed(UsageReport.self, "usage", args), !Task.isCancelled, asked == shown else { return }
         today = r; onRefresh?()
     }
+
+    // MARK: Providers shown
+
+    /// Settings has changed `accounts.shown`, or the helper's settings say so. Everything drawn follows at once, from what was already read.
+    func show(_ next: ProvidersShown) {
+        guard next != shown else { return }
+        shown = next; if let heard { fleet = next.fleet(heard) }
+        graph = nil       // the panel's charts were of other providers. They are asked for again as they are drawn
+        // Today's figures were added up over other providers: asked for again at once, as the menu bar may show them.
+        if today != nil, !isPreview { today = nil; Task { [weak self] in await self?.loadToday() } }
+        onRefresh?()
+    }
+    /// The setting is read where the layout is, as the panel or a window opens, at most twice a minute. It is changed in Settings, which tells this model at once,
+    /// or now and then by an agent. Never with the snapshot, which asks for nothing else.
+    func readShown() async {
+        guard !isPreview, !Task.isCancelled, Date().timeIntervalSince(shownAsked) > Self.shownEvery else { return }
+        shownAsked = Date()
+        guard let a = try? await ask("config", [:], timeout: 5), case .object(let c)? = a.data, !Task.isCancelled else { return }
+        show(ProvidersShown(hidden: Set((c["hiddenProviders"]?.items ?? []).compactMap { $0.string.flatMap(Provider.init(rawValue:)) })))
+    }
+    static let shownEvery: TimeInterval = 30
+    /// For pictures, which change `fleet` by hand: what is there now is what the helper sent, and these are hidden from it.
+    func previewHides(_ hidden: Set<Provider>) { guard isPreview else { return }; heard = fleet; shown = .init(); show(.init(hidden: hidden)) }
     /// One read, decoded away from the main thread straight into `T`. Nil when the helper sent no data.
     func typed<T: Decodable & Sendable>(_: T.Type, _ verb: String, _ args: [String: JSONValue], timeout: TimeInterval = 12) async throws -> T? {
         let r = request(verb, args), path = socket

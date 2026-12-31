@@ -11,7 +11,8 @@ public enum AwakeCondition: Sendable, Hashable {
         let t = text.trimmingCharacters(in: .whitespaces); guard let i = t.firstIndex(of: ":"), i != t.startIndex, t.index(after: i) != t.endIndex, t.count <= 300, t == Text.safe(t, max: 300) else { throw no("A condition is a kind and a value, such as drive:ID.") }
         let kind = t[..<i].lowercased(), v = String(t[t.index(after: i)...]), low = v.lowercased()
         switch kind {
-        case "agent": guard low == "any" || Provider(rawValue: low) != nil else { throw no("agent is claude, codex, antigravity or any.") }; self = .agent(low)
+        case "agent": guard low == "any" || Provider(rawValue: low).map(Provider.first.contains) == true else {      // only the agents MacKit sees running: a rule on another would never hold
+            throw no("agent is claude, codex, antigravity or any.") }; self = .agent(low)
         case "app": self = .app(v)
         case "front": self = .front(v)
         case "pid": guard let p = Int32(v), p > 1 else { throw no("pid is the number of a running process.") }; self = .pid(p)

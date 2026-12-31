@@ -90,7 +90,7 @@ extension CatalogueRules {
         guard o["source"] != nil else { throw no("A stale item needs the maker's page that says so.", fix: "Add --source https://… with the maker's own page.") }
         if o["checked"] == nil { o["checked"] = .string(today.text) }
         do { return try Wire.decode(StaleItem.self, from: .object(o)) } catch {
-            throw no("A stale item needs id, kind (\(StaleItem.Kind.allCases.map(\.rawValue).joined(separator: ", "))), provider (claude, codex or antigravity), match (a list), why and source. Days look like 2026-12-26. A scoped one also needs scope with product (\(ToolProduct.allCases.map(\.rawValue).joined(separator: ", "))), subject and effect.")
+            throw no("A stale item needs id, kind (\(StaleItem.Kind.allCases.map(\.rawValue).joined(separator: ", "))), provider (\(Provider.idList)), match (a list), why and source. Days look like 2026-12-26. A scoped one also needs scope with product (\(ToolProduct.allCases.map(\.rawValue).joined(separator: ", "))), subject and effect.")
         }
     }
     static func check(_ s: StaleItem, today: Day) throws {
@@ -118,7 +118,8 @@ extension CatalogueRules {
     static func notePage(_ s: String, provider: Provider) throws {
         let (sites, code): ([String], [String]) = switch provider {
         case .claude: (["anthropic.com", "claude.com", "claude.dev"], ["/anthropics/"]); case .codex: (["openai.com", "chatgpt.com"], ["/openai/"])
-        case .antigravity: (["google.dev", "google.com", "googleblog.com", "antigravity.google"], ["/google/", "/google-gemini/"])
+        case .antigravity, .gemini: (["google.dev", "google.com", "googleblog.com", "antigravity.google"], ["/google/", "/google-gemini/"])
+        case .grok: (["x.ai", "grok.com"], ["/xai-org/"]); case .opencode: (["opencode.ai"], ["/sst/", "/anomalyco/"]); case .copilot: (["github.com", "github.blog"], ["/github/"]); case .muse: (["meta.com"], ["/facebookresearch/", "/meta-llama/"])
         }
         guard s.utf8.count <= 300, s.utf8.allSatisfy({ (48...57).contains($0) || (65...90).contains($0) || (97...122).contains($0) || "-._~/:#%".utf8.contains($0) }), let u = URLComponents(string: s), u.scheme == "https", let host = u.host, u.user == nil, u.password == nil, u.port == nil, u.query == nil, !u.path.contains(".."),
               sites.contains(where: { host == $0 || host.hasSuffix("." + $0) }) || host == "github.com" && code.contains(where: u.path.hasPrefix) else { throw no("The source must be an https page of the maker: \(sites.joined(separator: ", ")), or its own code on github.com.") }

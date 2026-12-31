@@ -63,6 +63,7 @@ public struct Config: Codable, Sendable {
     public var notifyKinds: [String: Bool]?                  // NoticeKind -> its switch, only those somebody chose
     public var notifyLong: Int?                              // minutes a job has to last to be told of. nil: NoticeChoice.long
     public var statusPages: Bool?                            // read a provider's public status page when it is asked for. nil: yes
+    public var hiddenProviders: [String]?                    // accounts.shown, kept as what is NOT shown so a new provider shows by itself. nil: every one shown. Readings and history go on either way
     public var readsTemperature: Bool?                       // the menu bar shows the temperature, so every ordinary look reads it. nil: only while Stats is open
     public var updates: UpdateChoices?                       // nil: look once a day, install nothing by itself, and agents ask
     public var linkOn = true                                 // macs.icloud: link Macs through iCloud cards (Link.swift). On unless turned off
@@ -351,3 +352,8 @@ public actor Database {
 /// Handed to every kit.
 public struct HelperContext: Sendable { public let config: ConfigStore; public let db: Database
     public init(config: ConfigStore, db: Database) { self.config = config; self.db = db } }
+
+extension Config {
+    /// Whether the app and its answers show this provider. Hiding it changes only what is shown: its limits and chats are still read and kept.
+    public func shows(_ p: Provider) -> Bool { !(hiddenProviders ?? []).contains(p.rawValue) }
+}

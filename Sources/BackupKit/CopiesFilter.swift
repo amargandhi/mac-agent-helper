@@ -283,6 +283,7 @@ struct ChatFacts: Codable, Sendable, Equatable {
             if chat == nil { chat = row["sessionId"] as? String }
             if row["isSidechain"] as? Bool == true { isChild = true; parent = parent ?? row["sessionId"] as? String }
         case .antigravity: if let r = (row["rootConversationId"] ?? body?["rootConversationId"]) as? String, !r.isEmpty { parent = parent ?? r }
+        case .grok, .gemini, .opencode, .copilot, .muse: if chat == nil { chat = (row["sessionId"] ?? row["session_id"] ?? row["sessionID"]) as? String }
         }
         if title == nil, let w = Self.words(row, p), w.fromPerson { let t = w.text.trimmingCharacters(in: .whitespacesAndNewlines); if !t.isEmpty { title = Text.safe(t, max: 80) } }
     }
@@ -309,6 +310,10 @@ struct ChatFacts: Codable, Sendable, Equatable {
             if row["type"] as? String == "response_item", b["type"] as? String == "message", let r = b["role"] as? String, r == "user" || r == "assistant" { person = r == "user"; text = join(b["content"]) } else { return nil }
         case .antigravity:
             guard let t = row["type"] as? String, t == "USER_INPUT" || t == "PLANNER_RESPONSE" else { return nil }; person = t == "USER_INPUT"; text = row["content"] as? String ?? ""
+        // Newer providers: a person's or the model's turn by its role or type, as most chat files name them. Their own readers can say more.
+        case .grok, .gemini, .opencode, .copilot, .muse:
+            guard let r = (row["role"] ?? row["type"]) as? String, ["user", "assistant", "model", "gemini"].contains(r) else { return nil }
+            person = r == "user"; text = join(row["content"] ?? row["text"] ?? (row["message"] as? [String: Any])?["content"])
         }
         guard !text.isEmpty, !notWords.contains(where: text.hasPrefix) else { return nil }; return (text, person)
     }

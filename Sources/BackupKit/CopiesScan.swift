@@ -141,9 +141,10 @@ struct CopyScan {
     /// Whether the folder a copy came from was listed this time, so that a file that is not in it is really gone.
     /// What is kept inside chats has no file of its own, and several folders give skills and settings: nothing says for certain that those are gone.
     func canTell(_ c: Copy) -> Bool {
-        guard unread[c.provider] == nil, ![.pictures, .plans, .settings, .skills, .t3].contains(c.kind) else { return false }
+        // A newer provider's folders are not listed this way yet, so nothing can be called gone.
+        guard Provider.first.contains(c.provider), unread[c.provider] == nil, ![.pictures, .plans, .settings, .skills, .t3].contains(c.kind) else { return false }
         var p = c.name.split(separator: "/").map(String.init); let folders: Set = ["agent-memory", "file-history", "sessions", "archived_sessions", "memories_v2", "memories", "knowledge"]; var home = ""
-        func isHere(_ s: String) -> Bool { switch c.provider { case .claude: s.hasPrefix("-") || s == "projects" || folders.contains(s); case .codex: folders.contains(s); case .antigravity: !s.hasPrefix("antigravity-") } }
+        func isHere(_ s: String) -> Bool { switch c.provider { case .claude: s.hasPrefix("-") || s == "projects" || folders.contains(s); case .codex: folders.contains(s); case .antigravity: !s.hasPrefix("antigravity-"); case .grok, .gemini, .opencode, .copilot, .muse: false } }
         if let f = p.first, !isHere(f) { home = f + "/"; p.removeFirst() }; guard let f = p.first else { return false }
         return listed.contains("\(c.provider.rawValue)/\(home)\(folders.contains(f) ? f : c.provider == .antigravity ? "brain" : "projects")")
     }

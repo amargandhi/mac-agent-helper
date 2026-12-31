@@ -282,6 +282,20 @@ import HelperCore
         let b = try await Bench(); defer { b.done() }; for h in [b.home, b.peerHome] { for v in ["antigravity", "antigravity-cli"] { let d = h.appending(path: ".gemini/\(v)/brain/one"); try b.write(h.lastPathComponent + v, d.appending(path: ".system_generated/logs/transcript.jsonl")); try b.write("page", d.appending(path: "page.html")) } }
         _ = try await b.engine.sync(force: false) { _ in }; #expect(Set(kept(b).values.filter { $0.contains("antigravity") }).count == 4 && !kept(b).values.contains("page"), "\(kept(b))")
     }
+    /// Gemini CLI keeps logs, tool output, checkpoints and its programs beside its chats. Neither this Mac's own nor the other Mac's are copied.
+    @Test func geminiChatsAreCopiedAndNothingBesideThem() async throws {
+        let b = try await Bench(); defer { b.done() }
+        let chats = ["p/chats/session-2026-12-30T10-00-a1b2c3d4.jsonl", "p/chats/session-2026-12-29T10-00-e5f6a7b8.json", "p/chats/session-p1/h1.jsonl", "p/.project_root"]
+        let others = ["p/logs.json", "p/checkpoint-tag.json", "p/shell_history", "p/tool-outputs/session-p1/out.json", "p/plans/plan.md", "p/chats/notes.json", "p/chats/session-p1/deeper/h2.jsonl", "bin/rg", "bin/chats/session-x.jsonl"]
+        var want = Set<String>()
+        for h in [b.home, b.peerHome] { for t in [".gemini/tmp", ".cache/.gemini/tmp"] {
+            for c in chats { let s = "\(h.lastPathComponent) \(t) \(c)\n"; try b.write(s, h.appending(path: t).appending(path: c)); want.insert(s) }
+            for o in others { try b.write("LEFT \(o)\n", h.appending(path: t).appending(path: o)) }
+        } }
+        let s = try await b.engine.sync(force: false) { _ in }, k = kept(b)
+        #expect(Set(k.values.filter { $0.contains(".gemini/tmp") }) == want, "\(s) \(k)")
+        #expect(!k.values.contains { $0.hasPrefix("LEFT") } && !k.keys.contains { $0.hasSuffix("logs.json") || $0.contains("tool-outputs") || $0.contains("/bin/") }, "\(k.keys.sorted())")
+    }
 
     // MARK: a full sync on the other Mac
     @Test func aFullSyncIsDoneThereAndSaid() async throws {

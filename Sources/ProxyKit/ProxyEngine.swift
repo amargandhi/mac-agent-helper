@@ -382,12 +382,12 @@ public actor ProxyEngine: ProxyService {
             var pause = 1.0, misses = 0
             while !Task.isCancelled {
                 guard let up = await self?.look(misses) else { return }
-                if up { pause = 1; misses = 0; await bell.wait(await self?.settled == false ? 300 : nil); try? await Task.sleep(for: .milliseconds(300)) } else { misses += 1; await bell.wait(pause); pause = min(30, pause * 2) }
+                if up { pause = 1; misses = 0; await bell.wait(await self?.nextCheck); try? await Task.sleep(for: .milliseconds(300)) } else { misses += 1; await bell.wait(pause); pause = min(30, pause * 2) }
             }
         }
     }
-    /// Nothing more to find out until something fails.
-    private var settled: Bool { seenExit?.same == false }
+    /// Keep checking while a task has an open connection or made a request recently.
+    private var nextCheck: Double? { gate.checkingTasks ? 60 : seenExit?.same == false ? nil : 300 }
     /// Nil when it was turned off meanwhile.
     private func look(_ misses: Int, manual: Bool = false) async -> Bool? {
         guard let way, !Task.isCancelled else { return nil }
@@ -411,7 +411,7 @@ public actor ProxyEngine: ProxyService {
             if changed { forget() }
             seenExit = exit
             let first = changed || gate.state.health != .up || !wasUp || checks.contains { $0.seenBy == "vendor" && $0.route == .vpn && $0.address != exit.address }
-            gate.set(.up); outage = nil; wasUp = true; everUp = true; if exit.same == false { provenAt = exit.at }
+            gate.set(.up, verifiedUS: exit.same == false && exit.code == "US"); outage = nil; wasUp = true; everUp = true; if exit.same == false { provenAt = exit.at }
             if first && !manual { Task { await self.proveVendors() } }
         } else {
             forget()
@@ -424,7 +424,7 @@ public actor ProxyEngine: ProxyService {
         return observed != nil
     }
     /// An old address must not look like the exit now, nor must a check that is still on its way.
-    private func forget() { seenExit = nil; checks = []; forgot += 1 }
+    private func forget() { seenExit = nil; checks = []; forgot += 1; gate.set(gate.state.health) }
     private func proveAll() async {
         guard let way else { return }
         if await look(0, manual: true) == true, self.way === way { await proveVendors() }

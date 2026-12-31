@@ -7,7 +7,14 @@ import Testing
         #expect(Set(Brand.all.map(\.id)).count == Brand.all.count); #expect(Set(Brand.apps.map { $0.title.lowercased() }).count == Brand.apps.count)
         for b in Brand.all { #expect(!b.initial.isEmpty && !b.title.isEmpty && !b.maker.isEmpty, "\(b.id)"); #expect(b.kind == .provider ? Brand.providers.contains(b) : Brand.apps.contains(b)) }
         for b in Brand.all { if let l = b.like { #expect(Brand[l] != nil && Brand[l]?.like == nil && Brand[l]?.maker == b.maker, "\(b.id) borrows from its own maker") } }
-        for p in Provider.allCases { #expect(Brand.of(p).title == p.title) }
+        // A provider's colours and pictures are keyed by its id. Gemini CLI and Grok Build share theirs with their maker's models ("gemini-3.5-pro" is Gemini's,
+        // "grok-5-code" Grok's), so that brand has the models' name. Their own product is still known under the provider's name, from the same maker.
+        let family: [Provider: String] = [.gemini: "gemini-cli", .grok: "grok-build"]
+        for p in Provider.allCases {
+            let b = Brand.of(p); #expect(b.id == p.rawValue && b.kind == .provider, "\(p)")
+            if let own = family[p] { #expect(Brand[own]?.title == p.title && Brand[own]?.maker == b.maker, "\(p)") } else { #expect(b.title == p.title, "\(p)") }
+        }
+        #expect(Provider.first.allSatisfy { family[$0] == nil })
         // The file it is kept in is made from its id.
         #expect(Brand.all.allSatisfy { $0.id.allSatisfy { $0.isASCII && ($0.isLowercase || $0.isNumber || $0 == "-") } })
     }

@@ -43,7 +43,7 @@ public enum CatalogueRules {
             var prices: [ModelPrice] = []
             if let p = o["prices"] { guard case .array(let a) = p else { throw no("prices must be a list.") }; prices = try a.map { try price($0, source: source, today: today) } }
             guard Set(prices.map(\.from)).count == prices.count else { throw no("\(q(id)) has two prices from the same day. Use one for each day.") }
-            return .model(id: Catalogue.plain(id), provider: try o["provider"].map { try typed(Provider.self, $0, "provider (claude, codex or antigravity)") }, name: try o["name"].map { try typed(String.self, $0, "name") }, prices: prices)
+            return .model(id: Catalogue.plain(id), provider: try o["provider"].map { try typed(Provider.self, $0, "provider (\(Provider.idList))") }, name: try o["name"].map { try typed(String.self, $0, "name") }, prices: prices)
         }
         if v["limit"] != nil { _ = try fields(v, ["limit", "title"], "A limit"); return .limit(try typed(CatalogueLimit.self, v, "A limit")) }
         if v["panel"] != nil {
@@ -128,7 +128,7 @@ public enum CatalogueRules {
     }
     /// Only ever shown. Nothing in the app opens or fetches it.
     static func source(_ s: String, provider: Provider, rate: Bool = false) throws {
-        let sites = switch provider { case .claude: ["anthropic.com", "claude.com"]; case .codex: rate ? ["openai.com", "chatgpt.com"] : ["openai.com"]; case .antigravity: ["google.dev", "google.com"] }
+        let sites = switch provider { case .claude: ["anthropic.com", "claude.com"]; case .codex: rate ? ["openai.com", "chatgpt.com"] : ["openai.com"]; case .antigravity, .gemini: ["google.dev", "google.com"]; case .grok: ["x.ai", "grok.com"]; case .opencode: ["opencode.ai"]; case .copilot: ["github.com"]; case .muse: ["meta.com"] }
         let bad = no("The source must be an https page on \(sites.joined(separator: " or "))" + (rate ? "." : ", or a pinned BerriAI/litellm file on raw.githubusercontent.com."))
         guard s.utf8.count <= 300, s.utf8.allSatisfy({ isWord($0) || "-._~/:#%".utf8.contains($0) }), let u = URLComponents(string: s), u.scheme == "https", let host = u.host, u.user == nil, u.password == nil, u.port == nil, u.query == nil else { throw bad }
         if sites.contains(where: { host == $0 || host.hasSuffix("." + $0) }) { return }

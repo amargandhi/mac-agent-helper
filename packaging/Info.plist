@@ -3,9 +3,9 @@
 <plist version="1.0">
 <dict>
 	<key>AgentHelperCommit</key>
-	<string>5846606005a9bf84b3ee9d6f0f106d6712983daf</string>
+	<string>9b0d82765e6ce1e3bb0bb24b15edbb12112abe23</string>
 	<key>AgentHelperCommitTime</key>
-	<string>1798695889</string>
+	<string>1798734230</string>
 	<key>AppIconIdea</key>
 	<string>Helper</string>
 	<key>CFBundleDisplayName</key>
@@ -25,7 +25,7 @@
 	<key>CFBundlePackageType</key>
 	<string>APPL</string>
 	<key>CFBundleShortVersionString</key>
-	<string>1.0.1</string>
+	<string>1.0.2</string>
 	<key>CFBundleVersion</key>
 	<string>1</string>
 	<key>LSEnvironment</key>

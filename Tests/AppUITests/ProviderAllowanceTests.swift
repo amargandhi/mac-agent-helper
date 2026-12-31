@@ -24,7 +24,7 @@ import Testing
         #expect(p.allowances.count == 1 && row.title == "Grok Build")
         #expect(row.leading?.id == "overall" && row.current.count == 2)
         #expect(row.brand.id == "grok")
-        #expect(rows[1].brand.id == "meta")
+        #expect(rows[1].brand.id == "muse" && rows[1].brand.maker == "meta")     // Muse Code is a provider of its own now, made by Meta
         #expect(!rows[1].note.contains("Allowance."))
         #expect(rows[2].current.isEmpty)
     }

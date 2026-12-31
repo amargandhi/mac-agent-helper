@@ -145,7 +145,7 @@ public enum PanelKey: Sendable { case up, down, left, right, activate, next, pre
             guard !Task.isCancelled else { return }
             async let icons: Void = ProviderIcons.shared.prepare()
             await model.checkApproval()
-            await model.loadPanelLayout()
+            await model.loadPanelLayout(); await model.readShown()
             await icons; guard !Task.isCancelled else { return }
             self?.reads = nil; self?.readToday(after: 60)
         }

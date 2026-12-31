@@ -54,6 +54,7 @@ struct FieldRegistryTests {
             case .choice: value = try #require(field.choices?.first { $0.value != old }?.value)
             case .number: value = .number(try #require(field.range?.upperBound))
             case .choices where field.id == "macs.extra_names": value = .array(["studio-vpn.example"])
+            case .choices where field.id == "accounts.shown": value = .array(Provider.allCases.dropFirst().map { .string($0.rawValue) })
             case .map, .choices, .macs:
                 Issue.record("Missing sample for \(field.id)")
                 continue

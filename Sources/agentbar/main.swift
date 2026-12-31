@@ -39,7 +39,7 @@ MacAgentHelper answers questions about your coding agents: what they did, what e
   access    activity    undo [CHANGE]    what agents may do here, what they changed, put it back
   setup scan [FOLDER]    changes    switch    for a new model: what is old, what changed, what to review
   config    raw
-  vpn show|check|on|off|apps|app|site|only|test|configure [--on MAC|--all]    vpn run APP    vpn env APP
+  vpn show|check|on|off|apps|app|provider|site|only|test|configure [--on MAC|--all]    vpn run APP    vpn env APP    vpn task APP -- COMMAND
   mailbox [on|off] [--all]    mailbox new-key    sealed notes in iCloud Drive for Macs that can’t reach each other
   hold --for 2h --reason TEXT [--pid N] [--on MAC]    release ID
   awake    awake start --for 2h | --while drive:SSD    awake rule add NAME --when power:ac    sessions, rules and limits
@@ -87,7 +87,7 @@ func helpText() -> String {
           Graph above the menu list: off, week or 5-hour limit, tokens or API price; period, split and Macs.
           list is the limit every row of the menu shows: week, hours (5-hour), first (the one that runs out first), or auto.
           {"stale": {"id": "claude-old-command", "kind": "command", "provider": "claude", "match": ["/old"], "why": "Removed.", "removed": true}}
-        provider is claude, codex or antigravity. A model id may end in * to match every id that starts that way.
+        provider is \(Provider.idList). A model id may end in * to match every id that starts that way.
         Prices from other days are kept. Send a price again to record that it was checked today.
         Leave out what the official page does not say. Never guess, and never send 0.
         By default the app reads two public price lists daily. catalogue show says when, and what happened.

@@ -15,6 +15,9 @@ MacAgentHelper vpn configure --apps \(VPNApp.routable.map(\.rawValue).joined(sep
   --kind wireguard|socks5|http|ssh|none  --endpoint HOST:PORT|MAC  --title TEXT  --secret-file NAME  --domains SITE,SITE
 MacAgentHelper vpn run APP [--if-on] [-- ARGUMENTS]    starts the app so that its traffic goes through the VPN. Changes no settings
   --if-on also starts it when the VPN is off. For an alias: alias claude='MacAgentHelper vpn run claude --if-on --'
+MacAgentHelper vpn task APP -- COMMAND [ARGUMENTS]    require a verified US exit for one local command and its children
+  Use claude, codex or t3. Only HTTPS to chosen sites via the task proxy. Direct sockets are blocked, even when the VPN goes off.
+  This does not cover separate apps, Docker containers or system services. To end the restriction, finish the command.
 MacAgentHelper vpn env APP    the same variables, to put in front of a command you start yourself
 Add --on MAC, --on MAC,MAC or --all to show, check, on, off, provider, app, site, only, test and configure. Every yes and no is listed with who did it: MacAgentHelper setup activity
 \(VPNReport.covers) \(VPNReport.asks)
@@ -58,9 +61,13 @@ extension Options {
     }
 }
 
-/// `vpn env` and `vpn run`. Nil: another command.
-func vpnStart(_ argv: [String], ask: (Request) throws -> Answer = { try Transport().send($0, timeout: 10) }, start: ([String], [String: String]) throws -> Void = startInPlace) throws -> String? {
-    guard argv.first == "vpn", argv.count > 1, ["env", "run"].contains(argv[1]), !argv.contains("--help") || argv.contains("--") else { return nil }
+/// `vpn env`, `vpn run` and `vpn task`. Nil: another command.
+func vpnStart(_ argv: [String], ask: (Request) throws -> Answer = { try Transport().send($0, timeout: $0.verb == "vpn" ? 35 : 10) }, portFor: (UInt16) throws -> UInt16 = VPNTask.portFor, start: ([String], [String: String]) throws -> Void = startInPlace) throws -> String? {
+    guard argv.first == "vpn", argv.count > 1, ["env", "run", "task"].contains(argv[1]), !argv.contains("--help") || argv.contains("--") else { return nil }
+    if argv[1] == "task" {
+        try VPNTask.launch(Array(argv.dropFirst(2)), ask: ask, portFor: portFor, start: start)
+        return ""
+    }
     guard argv.count > 2, let app = VPNApp(rawValue: argv[2].lowercased()), let command = app.command else { throw usage("Name an app: \(VPNApp.routable.map(\.rawValue).joined(separator: ", ")). Nothing was started.") }
     var rest = Array(argv.dropFirst(3)), anyway = false; if rest.first == "--if-on" { anyway = true; rest.removeFirst() }
     if rest.first == "--" { rest.removeFirst() } else if !rest.isEmpty { throw usage("Put -- before the app’s own arguments. Nothing was started.", "MacAgentHelper vpn run \(app.id) -- …") }

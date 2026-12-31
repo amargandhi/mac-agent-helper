@@ -131,7 +131,7 @@ struct UsageProviderButton: View {
     let store: DashStore
     @State private var open = false
     var body: some View {
-        let shown = store.visibleProviders, all = Set(Provider.allCases)
+        let shown = store.visibleProviders, list = store.allProviders, all = Set(list)
         Button { open.toggle() } label: {
             HStack(spacing: 4) {
                 Image(systemName: shown == all ? "line.3.horizontal.decrease.circle" : "line.3.horizontal.decrease.circle.fill")
@@ -140,11 +140,11 @@ struct UsageProviderButton: View {
         }
         .buttonStyle(.borderless).font(.callout)
         .help(say("Usage.showProviders")).accessibilityLabel(say("Usage.showProviders"))
-        .accessibilityValue(Provider.allCases.filter(shown.contains).map(\.title).joined(separator: ", "))
+        .accessibilityValue(list.filter(shown.contains).map(\.title).joined(separator: ", "))
         .keyboardPopover(isPresented: $open, arrowEdge: .bottom) {
             VStack(alignment: .leading, spacing: 10) {
                 Text(say("Usage.showProviders")).font(.headline)
-                ForEach(Provider.allCases, id: \.self) { provider in
+                ForEach(list, id: \.self) { provider in
                     Toggle(provider.title, isOn: Binding(get: { store.visibleProviders.contains(provider) }, set: { enabled in
                         let selected = store.visibleProviders
                         store.showProviders(enabled ? selected.union([provider]) : selected.subtracting([provider]))

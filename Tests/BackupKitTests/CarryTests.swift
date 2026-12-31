@@ -52,6 +52,23 @@ import Testing
         // Back at home the engine takes it for its own work: nothing is copied twice and nothing is wrong.
         t.back = true; let after = await t.copies.run("asked"); #expect(quiet(after)); #expect(after.counts.versions == 1); #expect(after.counts.waiting == 0); #expect(t.away.parts().count == c.pieces.count)
     }
+    /// A Mac on 1.0.1 or older reads only the first three providers, and one newer provider in a batch would make it refuse all of it. Its welcome names none,
+    /// so a copy of a newer provider waits here for the drive. A Mac that names them is sent everything.
+    @Test func aCopyOfANewerProviderGoesOnlyToAMacThatCanReadIt() async throws {
+        let t = try await Two(); try await t.away.on(["history.data": .array(["chats", "t3"])])
+        try t.away.write(t.away.chat, CopyRig.said("hello from the train"))
+        let t3 = try await T3(t.away); try await t3.thread("g", "Said there", "cursor"); try await t3.say("m1", "x", "Asked in T3 with Grok Build", in: "g")
+        _ = await t.copies.run("asked"); #expect(try await t.waiting() == 2)
+        #expect(Set(try await CopyLedger(db: t.away.db).all(place: "ssd", mac: "pro", waiting: true).map(\.provider)) == [.claude, .grok])
+        // What a helper of 1.0.1 says: the same welcome without the providers it can read.
+        t.change = { out in
+            guard let d = out["d"]?.string, var o = try? JSONSerialization.jsonObject(with: Data(d.utf8)) as? [String: Any], o["providers"] != nil else { return out }
+            o["providers"] = nil; return .object(["d": .string(String(decoding: try! JSONSerialization.data(withJSONObject: o), as: UTF8.self))])
+        }
+        var s = await t.send(); #expect(s.placed.files == 1); #expect(try await t.waiting() == 1)
+        #expect(try await CopyLedger(db: t.away.db).all(place: "ssd", mac: "pro", waiting: true).map(\.provider) == [.grok])
+        t.change = nil; s = await t.send(); #expect(s.placed.files == 2); #expect(try await t.waiting() == 0)        // placed counts both sends
+    }
     @Test func aChatThatGrewSendsOnlyWhatIsNew() async throws {
         let t = try await Two(); try t.away.write(t.away.chat, Self.big(9000)); _ = await t.copies.run("asked"); await t.send(); let first = t.bytes; t.bytes = 0
         try t.away.append(t.away.chat, CopyRig.said("one more line")); t.away.clock += 60; _ = await t.copies.run("asked"); #expect(try await t.waiting() == 1); let s = await t.send()

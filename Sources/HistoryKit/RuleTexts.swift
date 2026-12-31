@@ -115,7 +115,7 @@ struct RulePast: Sendable {
     static func next(_ db: Database) async throws -> [(n: Int64, path: String)]? {
         try await db.reading { d in
             guard try isLeft(d) else { return nil }
-            return try d.run("SELECT rowid n,path FROM usage_file WHERE rowid>? AND path NOT LIKE '%.db' ORDER BY rowid LIMIT \(page)", [.int(d.get(key).flatMap(Int64.init) ?? .min)])
+            return try d.run("SELECT rowid n,path FROM usage_file WHERE rowid>? AND path NOT LIKE '%.db' AND path NOT LIKE '%/usage.json' ORDER BY rowid LIMIT \(page)", [.int(d.get(key).flatMap(Int64.init) ?? .min)])
                 .compactMap { r in r["n"]?.int.flatMap { n in r["path"]?.string.map { (n, $0) } } }
         }
     }

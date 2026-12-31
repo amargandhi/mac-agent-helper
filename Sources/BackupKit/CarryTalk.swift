@@ -13,6 +13,10 @@ enum CarryTalk {
     struct Welcome: Codable, Sendable {
         var ready: Bool, why: String? = nil, here = false, title: String? = nil, isSame = false, mac: String? = nil        // mac: the folder it goes to. nil while the drive is away
         var placed: [String] = [], list: String? = nil, held: [String] = []                                 // of the versions that were asked about
+        /// The providers the Mac that takes them can read. A helper of 1.0.1 or older says none, and reads only the first three: one newer provider
+        /// in a batch would make it refuse the whole batch.
+        var providers: [String]? = nil
+        func reads(_ p: Provider) -> Bool { Provider.first.contains(p) || providers?.contains(p.rawValue) == true }
     }
     /// A file on its way. `sum`: of all of it.
     struct Item: Codable, Sendable { var name: String, bytes: Int64, sum: String }

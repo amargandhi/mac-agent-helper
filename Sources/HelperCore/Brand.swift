@@ -73,6 +73,8 @@ public struct Brand: Sendable, Hashable, Identifiable {
         Brand("sakana", "Sakana AI", .provider, "sakana", [], ["sakana", "sakanaai"]),
         Brand("plamo", "PLaMo", .provider, "pfn", [], ["plamo", "pfnet"]),
         Brand("meta", "Meta", .provider, "meta", [], ["llama", "muse", "meta"]),
+        // Muse Code has accounts here (`Provider.muse`), so it needs a brand of its own under that id. Its models are still Meta's.
+        Brand("muse", "Muse Code", .provider, "meta", like: "muse-code"),
         Brand("nova", "Amazon Nova", .provider, "amazon", [], ["nova", "amazon"]),
         Brand("nemotron", "NVIDIA", .provider, "nvidia", [], ["nemotron", "nvidia"]),
         Brand("microsoft", "Microsoft", .provider, "microsoft", [], ["phi", "mai", "microsoft"]),

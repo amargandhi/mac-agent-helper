@@ -10,7 +10,7 @@ enum Schedule {
     static let active: TimeInterval = 300
     /// While somebody watches an account in heavy use. No provider says how often it may be asked, and one refusal costs half an hour without figures, so this stays well over
     /// the minute that a check by hand waits. Codex writes its limits into the chat after each turn: those are read every few seconds and start no program.
-    static func watched(_ p: Provider) -> TimeInterval { switch p { case .claude, .antigravity: 180; case .codex: active } }
+    static func watched(_ p: Provider) -> TimeInterval { switch p { case .codex: active; default: 180 } }
     /// While Codex's own chats give newer figures, its program is asked only this often, to be sure whose they are.
     static let sureEvery: TimeInterval = 3600
     static func backOff(refusals: Int) -> TimeInterval { min(4 * 3600, 1800 * pow(2, Double(max(0, refusals - 1)))) }

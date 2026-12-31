@@ -33,7 +33,7 @@ import Testing
         try await d.run("CREATE TABLE setup_choice(field TEXT PRIMARY KEY, value TEXT)"); try await d.run("INSERT INTO setup_choice VALUES('history.outages','false')"); #expect(try await !due(Outages.every))
         try await save(d, [Outages.read(page([one()]), provider: "claude")]); #expect(try await list(d) == [])
     }
-    @Test func onlyPagesWithAListAreAsked() { #expect(Outages.pages.map(\.id) == ["claude", "codex"] && Outages.pages.allSatisfy { $0.pastURL?.scheme == "https" && $0.pastURL?.path == "/api/v2/incidents.json" }) }
+    @Test func onlyPagesWithAListAreAsked() { #expect(Outages.pages.map(\.id) == ["claude", "codex", "copilot"] && Outages.pages.allSatisfy { $0.pastURL?.scheme == "https" && $0.pastURL?.path == "/api/v2/incidents.json" }) }
 
     @Test func everyPartHasItsSwitchAndIsOnUntilItIsTurnedOff() async throws {
         let d = try Database(path: ":memory:"); for p in SavedPart.allCases {

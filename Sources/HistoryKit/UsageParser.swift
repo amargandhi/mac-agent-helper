@@ -9,6 +9,7 @@ final class UsagePlaces {
     /// About how much text is kept, in bytes. Outside text can be of any length, so what is too long to be a name is not looked at.
     private(set) var remembered = 0
     let gravity = GravityChats()
+    let gemini = GeminiProjects()
     let home: String
     init(home: String = NSHomeDirectory()) { self.home = home }
     private func keep(_ n: Int) { remembered += n; if remembered > 1 << 20 { seen = [:]; labels = [:]; remembered = n } }
@@ -121,10 +122,15 @@ struct UsageParser {
     /// Which tool wrote this whole line, or nil when it does not say. A guess from half a line would hide the rest of the file.
     private func tool(of b: UsageBytes) -> Provider? {
         if path.contains("/.system_generated/") { return .antigravity }
-        var kind: String?, payload = -1, claude = false
-        guard b.isWhole({ k, v, e in switch k { case "type": kind = b.text(v, e); case "payload": payload = v; case "sessionId", "message": claude = true; default: break } }) else { return nil }
+        if GeminiChats.isChat(path) { return .gemini }
+        if path.contains("/.copilot/session-state/") { return .copilot }
+        var kind: String?, payload = -1, data = -1, claude = false
+        guard b.isWhole({ k, v, e in switch k { case "type": kind = b.text(v, e); case "payload": payload = v; case "data": data = v; case "sessionId", "message": claude = true; default: break } }) else { return nil }
         if b.isObject(payload), ["session_meta", "turn_context", "event_msg", "response_item", "token_usage_record", "compacted"].contains(kind) { return .codex }
-        return claude ? .claude : nil
+        if claude { return .claude }
+        // Copilot CLI's events, wherever the file is: {"type":"session.start","data":{…}}.
+        if b.isObject(data), let kind, CopilotUsage.isEvent(kind) { return .copilot }
+        return nil
     }
     /// The first line at or after `from` that may matter: its start, and its end if the line is finished.
     func next(_ p: UnsafePointer<UInt8>, from: Int, _ n: Int) -> (start: Int, end: Int?)? {
@@ -133,10 +139,18 @@ struct UsageParser {
         guard let tool = state.tool else { return from < n ? (from, lineEnd(from)) : nil }
         // Only names are looked for: how much space follows them is up to the tool that wrote it.
         if tool == .claude { return LineSigns.claude(p, from: from, n, waiting: state.job?.open, instructions: gone == nil) }
+        if tool == .copilot {
+            var start = from
+            while start < n { let e = lineEnd(start), len = (e ?? n) - start
+                if CopilotUsage.matters(p + start, len) { return (start, e) }
+                guard let e else { return nil }; start = e + 1
+            }
+            return nil
+        }
         guard tool == .codex else {
             var start = from
             while start < n { let e = lineEnd(start), len = (e ?? n) - start
-                if Self.gravityMatters(p + start, len) { return (start, e) }
+                if tool == .gemini ? Self.geminiMatters(p + start, len) : Self.gravityMatters(p + start, len) { return (start, e) }
                 guard let e else { return nil }; start = e + 1
             }
             return nil
@@ -157,7 +171,9 @@ struct UsageParser {
         case .claude: (UsageBytes.find(#""usage""#, p, n) != nil ? 1 : 0) | (UsageBytes.find(#""type":"assistant""#, p, n) != nil ? 2 : 0)
         case .codex: front && UsageBytes.find(#""token_"#, p, min(n, 256)) != nil ? 3 : 0
         case .antigravity: UsageBytes.find(#""input_tokens""#, p, n) != nil ? 3 : 0
-        case nil: 0
+        case .gemini: (UsageBytes.find(#""tokens":{"#, p, n) != nil ? 1 : 0) | (front && UsageBytes.find(#""type":"gemini""#, p, min(n, 256)) != nil ? 2 : 0)
+        case .copilot: UsageBytes.find(#""session.shutdown""#, p, n) != nil ? 3 : 0
+        case .grok, .opencode, .muse, nil: 0
         }
     }
     /// Codex names the kind of line at the front. Only when it does not is the whole line searched.
@@ -193,7 +209,7 @@ struct UsageParser {
             if state.tool == .claude || state.tool == .codex { state.ownersFromStart = true }
             if state.tool == .claude { state.totalsFromStart = true }
         }
-        switch state.tool { case .codex: codex(b, filtered); case .antigravity: antigravity(b); case .claude: claude(b, filtered); case nil: break }
+        switch state.tool { case .codex: codex(b, filtered); case .antigravity: antigravity(b); case .claude: claude(b, filtered); case .gemini: gemini(b); case .copilot: copilot(b); case .grok, .opencode, .muse, nil: break }      // newer providers are read by their own readers, not line by line here
     }
 
     // MARK: Claude. Its input leaves the cache out.
@@ -582,5 +598,71 @@ struct UsageParser {
         let resolved = places.claudeModel(state.model), fast = settings.fast || resolved.fast
         state.run = run; state.chat = chat; state.span(at, state.origin, state.version, effort: effort, speed: fast ? "fast" : nil)
         add(UsageItem(key: UsageItem.key("antigravity|\(run)|\(step.isEmpty ? "\(at)" : step)"), at: at, provider: .antigravity, model: resolved.name, project: place?.project, chat: chat, run: run, fast: fast, ran: place?.ran ?? 1, effort: effort, told: said != nil || found?.told == true, folderName: place?.folder, tokens: .init(newInput: input, cacheRead: read, output: output, thinking: same ? answer!.thinking : 0)))
+    }
+
+    // MARK: Gemini CLI. Its prompt counts the cache in. GeminiUsage.swift says how its chats are written.
+    /// The chat's own line, a change to it, or a message: everything else is in the message text.
+    private static func geminiMatters(_ p: UnsafePointer<UInt8>, _ n: Int) -> Bool {
+        UsageBytes.at(#"{"sessionId":""#, p, 0, n) || UsageBytes.at(#"{"$set":{"#, p, 0, n)
+            || UsageBytes.find(#""projectHash":""#, p, min(n, 400)) != nil || UsageBytes.find(#""tokens":{"#, p, n) != nil
+    }
+    private mutating func gemini(_ b: UsageBytes) {
+        var type: String?, id: String?, at: Double?, model: String?, tokens = -1, session: String?, hash: String?, kind: String?, set = -1, folders = -1
+        let whole = b.isWhole { k, v, e in
+            switch k {
+            case "type": type = b.text(v, e); case "id": id = b.text(v, e); case "timestamp": at = b.time(v, e); case "model": model = b.text(v, e)
+            case "tokens": tokens = v; case "sessionId": session = b.text(v, e); case "projectHash": hash = b.text(v, e); case "kind": kind = b.text(v, e)
+            case "directories": folders = v; case "$set": set = v
+            default: break
+            }
+        }
+        guard whole else { if b.has(#""tokens":{"#) { unread += 1 }; return }
+        if b.isObject(set) {
+            b.each(set) { k, v, e in switch k { case "sessionId": session = b.text(v, e); case "kind": kind = b.text(v, e); case "directories": folders = v; default: break } }
+        }
+        if session != nil || hash != nil || folders >= 0 { geminiChat(b, session: session, hash: hash, kind: kind, folders: folders); return }
+        // A reply before its figures came has `"tokens":null`. It is written again with them.
+        guard type == "gemini", b.isObject(tokens) else { return }
+        var n = [0, 0, 0, 0, 0], bad = false
+        b.each(tokens) { k, v, e in
+            let i: Int? = switch k { case "input": 0; case "output": 1; case "cached": 2; case "thoughts": 3; case "tool": 4; default: nil }
+            guard let i else { return }
+            if let c = b.count(v, e) { n[i] = c } else if !b.isNull(v, e) { bad = true }
+        }
+        guard !bad, let at, let raw = id, !raw.isEmpty, raw.utf8.count <= 1024 else { unread += 1; return }
+        let t = GeminiChats.tokens(input: n[0], cached: n[2], output: n[1], thoughts: n[3], tool: n[4])
+        guard t.total > 0 else { return }
+        meet(at)
+        let run = state.run ?? "gemini-" + Text.shortHash(path), chat = state.chat ?? run, said = places.label(model)
+        let resolved = places.claudeModel(model), place = state.cwd.map(places.look)
+        state.span(at, nil, nil, asked: said)
+        // The message id is a UUID of its own, the same in a chat written whole and in its JSONL copy.
+        add(UsageItem(key: UsageItem.key("gemini|" + raw), at: at, provider: .gemini, model: resolved.name, project: place?.project, chat: chat, run: run, fast: resolved.fast, ran: place?.ran ?? 1, told: said != nil, folderName: place?.folder, tokens: t))
+    }
+    /// Which chat this is, and for which folder. A helper's chat is in a folder named after the chat that started it.
+    private mutating func geminiChat(_ b: UsageBytes, session: String?, hash: String?, kind: String?, folders: Int) {
+        if let s = places.label(session, limit: 160) {
+            let parent = GeminiChats.folders(path)?.parent.flatMap { places.label($0, limit: 160) }
+            state.run = s; state.chat = parent ?? s
+        }
+        if let root = places.gemini.root(path, hash: hash) { state.cwd = root; return }
+        guard state.cwd == nil, folders >= 0 else { return }
+        var first: String?
+        b.items(folders) { i in if first == nil, b.p[i] == 34, let q = LineSigns.quote(b.p, i + 1, b.end) { first = b.text(i, q + 1) } }
+        if let f = Self.folder(first), f.hasPrefix("/") { state.cwd = f }
+    }
+}
+
+extension UsageParser {
+    // MARK: Copilot CLI. Only the end of a session says its tokens: see CopilotUsage.
+    fileprivate mutating func copilot(_ b: UsageBytes) {
+        guard let line = CopilotUsage.line(b) else { return }
+        if line.broken { unread += 1 }
+        if let at = line.at, let g = gone, at > g { gone = nil; state.routes = []; state.tally = RunTally(whole: true) }
+        if let cwd = line.cwd.flatMap(Self.folder) { state.cwd = cwd }
+        if let model = line.model { state.model = places.label(model) }
+        let chat = CopilotUsage.chat(path), place = state.cwd.map(places.look)
+        state.chat = places.label(chat, limit: 160) ?? "copilot-" + Text.shortHash(path); state.run = state.chat
+        for i in CopilotUsage.items(line, chat: state.chat!, place: place, places) where items[i.key]?.join(i) == nil { items[i.key] = i }
     }
 }

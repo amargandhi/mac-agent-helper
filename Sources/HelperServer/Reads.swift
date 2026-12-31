@@ -47,8 +47,10 @@ extension Router {
             }
         }
         switch verb {
-        case "now": return await saysBehind(now(try await picture(args), past: try args.date("at"), note: await catalogueNote(), shared: await sharing(who)), args)
-        case "show": return await saysBehind(try await show(args, who), args)
+        case "now": let shown = try await shown(args, who); return await saysBehind(Self.sayingHidden(now(shown.picture(try await picture(args)), past: try args.date("at"), note: await catalogueNote(), shared: await sharing(who)), shown), args)
+        case "show":
+            let a = try await show(args, who), topic = args["topic"]?.string ?? "now"
+            return await saysBehind(["now", "usage", "fleet"].contains(topic) ? Self.sayingHidden(a, try await shown(args, who, names: Self.showNames(args))) : a, args)
         case "snapshot":
             let scope = try args.text("scope") ?? "me", at = try args.date("at")
             guard scope == "me" || scope == "fleet" else { throw Failure(.usage, "scope must be me or fleet.") }
@@ -117,17 +119,20 @@ extension Router {
             return try await same.answer("runs|\(days)|\(after ?? "")|\(titles)|\(may)") { [self] in try await runs(h, days: days, after: after, titles: titles, may: may) }
         case "icon":
             if try args.flag("list") == true { let ids = ProductIcons.here(); return Answer(req: "", text: ids.joined(separator: ", "), data: .object(["brands": .array(ids.map { .string($0) })])) }
-            guard let p = Brand[try args.text("brand") ?? args.need("provider")] else { throw Failure(.usage, "provider must be claude, codex or antigravity.") }
+            guard let p = Brand[try args.text("brand") ?? args.need("provider")] else { throw Failure(.usage, "provider must be \(Provider.idList).") }
             guard let d = ProductIcons.png(p) else { throw Failure(.notFound, "\(p.title) is not installed on this Mac.") }
             return Answer(req: "", text: "\(p.title) icon.", data: .object(["png": .string(d.base64EncodedString())]))
-        case "usage": return try await usage(args, includeShares: who.isHere)
+        case "usage":
+            // Only the providers shown, unless the question names some, or an account (Shown.swift).
+            var a = args; if let list = try await shown(args, who).providers { a["providers"] = .array(list.map { .string($0.rawValue) }) }
+            return try await usage(a, includeShares: who.isHere)
         case "limit-periods": return try await limitPeriods(args, who, includeOld: who.isHere)
         case "usage-split": return try await usageSplit(args, who)
         case "capacity": return try await capacity(args, who)
         case "limit-facts": return try await limitFacts(args, who)
         case "export": return try await export(args, who)
         case "before": return try await before(args, who)
-        case "review": return try await review(args)
+        case "review": return try await review(args, shown: try await shown(args, who))
         case "look": return try await look(args, who)
         case "reviews": return try await reviews(args)
         case "projects": return try await projects(args, who)
@@ -223,7 +228,8 @@ extension Router {
     func show(_ args: Args, _ who: Who) async throws -> Answer {
         let topic = try args.text("topic") ?? "now"
         if topic == "change" { return try await showChange(args) }
-        let past = try args.date("at"), picture = try await self.picture(args), f = picture.fleet
+        // Only the providers shown, unless one is asked for by name, or an account (Shown.swift).
+        let past = try args.date("at"), picture = try await shown(args, who, names: Self.showNames(args)).picture(try await self.picture(args)), f = picture.fleet
         var macs = f.macs, unasked: String?
         let named = try Self.macName(args, "mac") ?? Self.macName(args, "on") ?? (topic == "macs" ? Self.macName(args, "id") : nil)
         if let m = named {

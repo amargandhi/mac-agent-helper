@@ -6,7 +6,7 @@ import HelperCore
 struct OpenCommand {
     static let help = """
     MacAgentHelper open ACCOUNT [--on MAC] [--in FOLDER] [--continue] [--app] [--here] [--try]
-    ACCOUNT is the name shown in the menu, an email, an id, or claude, codex or antigravity when there is one account.
+    ACCOUNT is the name shown in the menu, an email, an id, or \(Provider.idList) when there is one account.
     For the owner in a terminal this opens a window with that account's tool. For an agent it prints the exact command and opens nothing.
       --on MAC      use the account on that Mac, over SSH    --in FOLDER    start in this folder
       --continue    go on with the last chat in that folder    --app    the maker's app, which keeps its own sign-in

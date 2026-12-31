@@ -132,7 +132,7 @@ private struct GraphChoices: View {
     private var items: [MenuItemRow] {
         let m = store.model
         switch kind {
-        case .provider: return Provider.allCases.map { .init(id: $0.rawValue, title: $0.title) }
+        case .provider: return m.shown.all.map { .init(id: $0.rawValue, title: $0.title) }
         case .mac: return (m.fleet?.macs ?? []).map(MenuItemRow.mac)
         case .account:
             return (store.facts?.accounts ?? []).filter { a in

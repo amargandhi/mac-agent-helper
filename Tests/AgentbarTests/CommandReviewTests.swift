@@ -64,8 +64,10 @@ struct CommandReviewTests {
     }
     @Test func aCountOfTokensIsOnlyAskedForWhenItCanBeGiven() {
         let day = "2026-12-01"
-        for s in [["--range", "30d", "--by", "hour"], ["--since", "2026-12-05", "--until", day], ["--window", "5h"], ["--range", "reset"], ["--range", "reset", "--account", "unknown"], ["--provider", "gemini"], ["--since", "2099-01-01"]] { #expect(refusal(["usage"] + s)?.code == .usage, "\(s)") }
+        for s in [["--range", "30d", "--by", "hour"], ["--since", "2026-12-05", "--until", day], ["--window", "5h"], ["--range", "reset"], ["--range", "reset", "--account", "unknown"], ["--provider", "nobody"], ["--since", "2099-01-01"]] { #expect(refusal(["usage"] + s)?.code == .usage, "\(s)") }
         for s in [["--range", "7d", "--by", "hour"], ["--since", day, "--until", day], ["--range", "reset", "--account", "Work", "--window", "5h"]] { #expect(refusal(["usage"] + s) == nil, "\(s)") }
+        // Gemini CLI was refused while it was no provider. Every provider can be asked for by name now; a name that is none is still refused.
+        for p in Provider.allCases { #expect(refusal(["usage", "--provider", p.rawValue]) == nil, "\(p)") }
     }
 
     // MARK: What a reply proves

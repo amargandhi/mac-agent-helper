@@ -3,7 +3,7 @@ import HelperCore
 
 let usageHelp = """
 MacAgentHelper usage [--range 24h|today|7d|30d|90d|month|reset] [--by account|mac|provider|model|app|project|chat|day|hour]
-  [--since 2026-12-01] [--until 2026-12-26] [--account NAME] [--mac all|MAC] [--provider claude|codex|antigravity]
+  [--since 2026-12-01] [--until 2026-12-26] [--account NAME] [--mac all|MAC] [--provider \(Provider.idChoices)]
   [--model ID] [--app NAME] [--project NAME] [--json]
 MacAgentHelper usage year [2026] [--weeks 24] [--account NAME] [--mac MAC] [--provider NAME] [--model ID] [--json]
 Tokens, and an API estimate: what they would cost at API prices. Your subscription is billed separately.
@@ -60,7 +60,7 @@ extension Options {
         }
         if a["by"] == "hour", ["30d", "90d", "month"].contains(a["range"]?.string ?? "") { throw usage("That is too long to list by hour.", "Use --range 7d or shorter, or --by day.") }
         for k in ["account", "mac", "provider", "model", "app", "project", "chat", "window"] { a[k] = take(k).map(JSONValue.string) }
-        if let p = a["provider"]?.string, Provider(rawValue: p) == nil { throw usage("Unknown provider.", "Choose claude, codex or antigravity.") }
+        if let p = a["provider"]?.string, Provider(rawValue: p) == nil { throw usage("Unknown provider.", "Choose \(Provider.idList).") }
         if a["window"] == "true" { throw usage("Missing option value.", "Choose week or 5h.") }
         if a["range"] == "reset" {
             guard let name = a["account"]?.string, name != "unknown" else { throw usage("A reset belongs to one account.", "Add --account NAME. MacAgentHelper show limits lists them.") }
@@ -72,7 +72,7 @@ extension Options {
         if let y = take("year") ?? pop() { guard let n = Int(y), (2000...9999).contains(n) else { throw usage("Unknown year.", "MacAgentHelper usage year 2026") }; a["year"] = .number(Double(n)) }
         if let w = take("weeks") { guard let n = Int(w), (1...53).contains(n), a["year"] == nil else { throw usage("Weeks go from 1 to 53, without a year.", "MacAgentHelper usage year --weeks 24") }; a["weeks"] = .number(Double(n)); a["first_weekday"] = .number(Double(Calendar.current.firstWeekday)) }
         for k in ["account", "mac", "provider", "model", "app", "project", "chat"] { a[k] = take(k).map(JSONValue.string) }
-        if let p = a["provider"]?.string, Provider(rawValue: p) == nil { throw usage("Unknown provider.", "Choose claude, codex or antigravity.") }
+        if let p = a["provider"]?.string, Provider(rawValue: p) == nil { throw usage("Unknown provider.", "Choose \(Provider.idList).") }
     }
     /// `agentbar usage split`: one account, one limit, a range of at most 92 days.
     mutating func splitArguments(_ a: inout Arguments, _ now: Date, zone: TimeZone = .current) throws {

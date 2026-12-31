@@ -9,6 +9,8 @@ let package = Package(
     name: "AgentHelper", defaultLocalization: "en-GB", platforms: [.macOS("26.0")],
     products: [.executable(name: "AgentHelperApp", targets: ["AgentHelperApp"]), .executable(name: "agent-helperd", targets: ["agent-helperd"]), .executable(name: "agentbar", targets: ["agentbar"])],
     targets: [
+        // Zstandard's compressor, so a masked Codex chat is packed again on a Mac without a zstd program.
+        .target(name: "CZstd", exclude: ["README.md", "LICENSE", "SHA256SUMS"], cSettings: [.define("XXH_NAMESPACE", to: "ZSTD_"), .define("ZSTD_LEGACY_SUPPORT", to: "0"), .define("DEBUGLEVEL", to: "0")]),
         .target(name: "HelperLink", swiftSettings: v5),
         .target(name: "HelperCore", dependencies: ["HelperLink"], swiftSettings: v5, linkerSettings: [.linkedLibrary("sqlite3")]),
         .testTarget(name: "HelperCoreTests", dependencies: ["HelperCore"], swiftSettings: v5),
@@ -28,4 +30,4 @@ let package = Package(
         .target(name: "AppUI", dependencies: ["HelperCore", "HelperFacts", "ReplayKit"], resources: [.process("Languages"), .copy("Settings/Setup/Film/Films")], swiftSettings: v5),
         .testTarget(name: "AppUITests", dependencies: ["AppUI", "HelperCore", "ReplayKit"], resources: [.process("Languages")], swiftSettings: v5),
         .executableTarget(name: "AgentHelperApp", dependencies: ["AppUI", "HelperCore"], swiftSettings: v5),
-    ] + kits.flatMap { kit($0) })
+    ] + kits.flatMap { kit($0, $0 == "BackupKit" ? ["HelperCore", "CZstd"] : ["HelperCore"]) })

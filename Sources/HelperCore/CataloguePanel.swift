@@ -12,7 +12,7 @@ public struct CataloguePanel: Codable, Sendable, Equatable {
     /// `activity` is the three posts. `number` counts agents at work, `usage` shows the fullest limit, `alerts` stays still until something needs doing.
     public enum Icon: String, Codable, Sendable, CaseIterable { case activity, number, usage, alerts }
     public enum Limits: String, Codable, Sendable, CaseIterable { case used, left }
-    /// The lists that can be cut short, put in order, or have items hidden. Their items are account ids, claude|codex|antigravity, and Mac ids.
+    /// The lists that can be cut short, put in order, or have items hidden. Their items are account ids, provider ids, and Mac ids.
     public enum List: String, Codable, Sendable, CaseIterable { case usage, agents, macs }
     public enum Preset: String, Codable, Sendable, CaseIterable { case simple, limits, macs, waiting }
 

@@ -15,14 +15,14 @@ MacAgentHelper history set '{"enabled":true,"to":"PLACE","keep":{"all":["chats",
   To stop saving, turn both off: "enabled" is for the folder, "here" for this Mac.
   to: a place from MacAgentHelper setup history.place, or a full path. Agents also need --owner-said "THEIR WORDS"
   \(LevelWords.levelHelp)
-  keep: all, claude, codex or antigravity, each with chats, subagents, archived, t3, plans, memories, skills, pictures, file-history
+  keep: all, \(Provider.idList), each with chats, subagents, archived, t3, plans, memories, skills, pictures, file-history
     or settings. [] keeps nothing from that provider, null follows all
   hours: 0 and afterEnd: false save only when asked    from: "02:00"    afterEnd: true saves when a tool says its chat has ended
   mains, quiet: true waits for mains power or a quiet Mac    wifi: a network's exact name, or null for any. Saving by hand keeps to these too
   away: "wait" for the drive, or "stage" saves here until it returns    maxGB: number or null
   days: null keeps for ever. Only a person can choose a number, because older versions are then deleted for good. The newest always stays
 MacAgentHelper history undo [CHANGE]    cancel    stops a change of folder    leave    use the new folder now
-MacAgentHelper history ended claude|codex|antigravity    for a tool's own hook when a chat ends
+MacAgentHelper history ended \(Provider.idChoices)    for a tool's own hook when a chat ends
 MacAgentHelper history move PLACE [--plan]    \(KeptWords.helpMove)
 MacAgentHelper history clear --plan [--older-than DAYS] [--tool NAME] [--project NAME] [--chat ID] [--kind chats|tool-output|databases|older|other] [--down-to GB] [--place PLACE] [--last-ones] [--everything] [--words-too] [--now]
   \(KeptWords.helpClear)
@@ -99,7 +99,7 @@ extension Options {
     mutating func savedCommand() throws -> Arguments {
         var a: Arguments = ["saved": true]; a["q"] = pop().map(JSONValue.string)
         for k in ["provider", "mac", "date"] { a[k] = take(k).map(JSONValue.string) }
-        if let p = a["provider"]?.string, Provider(rawValue: p) == nil { throw usage("Unknown provider.", "Choose claude, codex or antigravity.") }
+        if let p = a["provider"]?.string, Provider(rawValue: p) == nil { throw usage("Unknown provider.", "Choose \(Provider.idList).") }
         if let n = take("limit") { a["limit"] = .number(Double(try positive(n))) }
         guard a.keys.contains(where: { !["limit", "saved"].contains($0) }) else { throw usage("Name some words, a provider, a Mac or a date.", "MacAgentHelper history --help") }
         return a

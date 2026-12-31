@@ -193,7 +193,7 @@ struct SetupPicture: Sendable {
         case "accounts.names":
             for a in Provider.allCases where me.accounts.contains(where: { $0.provider == a && $0.signInAgainOn?.contains(me.id) == true }) { out.append(.init(s.id, "person", "Sign in to \(a.title) again on this Mac.", how: "Open \(a.title)")) }
             if !accounts.isEmpty || me.state != .live { break }
-            out.append(.init(s.id, "person", "Sign in to Claude, Codex or Antigravity on this Mac.", how: "Open the tool"))
+            out.append(.init(s.id, "person", "Sign in to any supported AI coding tool on this Mac.", how: "Open the tool"))
         case "macs.others": for q in config.peers where macs.first(where: { $0.id == q.id })?.state ?? .unknown == .unknown { out.append(.init(s.id, "person", "\(Text.safe(q.title, max: 40)) has not replied yet. Turn on Remote Login there and open the app.", how: "System Settings on that Mac")) }
         default: break
         }

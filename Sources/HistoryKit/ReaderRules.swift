@@ -27,6 +27,7 @@ enum ReaderRules {
         .init(name: "claude.tokens", readers: [.tokens], providers: ["claude"]),
         .init(name: "codex.tokens", readers: [.tokens], providers: ["codex"]),
         .init(name: "antigravity.tokens", readers: [.tokens], providers: ["antigravity"]),
+        .init(name: "gemini.tokens", readers: [.tokens], providers: ["gemini"]),
         // The databases hold protocol buffers, so neither line nor JSON limits apply. GravityChat reads the one beside a transcript for both readers.
         .init(name: "antigravity.db", readers: [.tokens], providers: ["antigravity"], plain: false, packed: false, database: true,
               with: ["antigravity.words", "antigravity.tokens"]),

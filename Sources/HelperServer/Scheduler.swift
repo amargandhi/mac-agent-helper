@@ -276,7 +276,7 @@ final class Scheduler: @unchecked Sendable {
         await noteCount()
         await hub.beat()
         guard !Task.isCancelled else { return }
-        await Self.writeFacts(await hub.pictureOfBeat(), links: await router.linkFacts(), to: facts, clean: Hub.forAnyReader); hub.beatEnd.say()
+        await Self.writeFacts(await hub.pictureOfBeat(), links: await router.linkFacts(), to: facts, clean: Router.shownToAgents(await router.ctx.config.value.hiddenProviders)); hub.beatEnd.say()
         await restartIfNeeded()
     }
     /// How far the tokens are counted is only said while the count stands still. In an ordinary beat nobody asks for it.

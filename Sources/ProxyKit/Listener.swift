@@ -12,9 +12,12 @@ final class Listener: @unchecked Sendable {
     static let most = 400
     /// Seconds that a connection waits for a place in the VPN.
     private let patience: Double
+    private let task: Bool
+    private var taskListener: Listener?
 
     /// `only`: a check, for this one site and never counted. With `force` it goes through the VPN whatever was chosen. `mine`: whether the program at the other end belongs to this user.
-    init(port: UInt16, app: VPNApp?, gate: Gate, only: Check? = nil, dial: @escaping Dial = { try Socket.dial($0) }, patience: Double = 30, mine: @escaping @Sendable (Socket) -> Bool = { $0.isFromThisUser }, asker: @escaping @Sendable (Socket) -> String? = { $0.program.flatMap(Asker.bundle) }) throws {
+    init(port: UInt16, app: VPNApp?, gate: Gate, only: Check? = nil, task: Bool = false, dial: @escaping Dial = { try Socket.dial($0) }, patience: Double = 30, mine: @escaping @Sendable (Socket) -> Bool = { $0.isFromThisUser }, asker: @escaping @Sendable (Socket) -> String? = { $0.program.flatMap(Asker.bundle) }) throws {
+        self.task = task
         let (socket, bound) = try Socket.listener(port)
         guard fcntl(socket.fd, F_SETFL, O_NONBLOCK) == 0 else { throw ProxyError.unavailable }
         self.port = bound; self.app = app; self.gate = gate; self.only = only; self.dial = dial; self.patience = patience; self.mine = mine; self.asker = asker
@@ -29,8 +32,19 @@ final class Listener: @unchecked Sendable {
     var route: VPNRoute? { lock.lock(); defer { lock.unlock() }; return went }
 
     func stop() {
-        lock.lock(); let all = Array(clients.values), s = source; stopped = true; source = nil; if full { full = false; s?.resume() }; lock.unlock()
+        lock.lock(); let all = Array(clients.values), s = source, child = taskListener; stopped = true; source = nil; taskListener = nil; if full { full = false; s?.resume() }; lock.unlock()
+        child?.stop()
         all.forEach { $0.interrupt() }; if let s { s.cancel(); closed.wait() }
+    }
+    /// One separate, same-user port per app. A task can never ask the ordinary port to go direct.
+    private func taskPort() throws -> UInt16 {
+        try lock.withLock {
+            guard !stopped, !task, only == nil, let app else { throw ProxyError.unavailable }
+            if let taskListener { return taskListener.port }
+            let child = try Listener(port: 0, app: app, gate: gate, task: true, dial: dial, mine: mine)
+            taskListener = child
+            return child.port
+        }
     }
     private func accept(_ listener: Socket) {
         guard let client = try? Socket(Darwin.accept(listener.fd, nil, nil)), fcntl(client.fd, F_SETFL, 0) == 0 else { return }
@@ -50,27 +64,51 @@ final class Listener: @unchecked Sendable {
         "HTTP/1.1 \(line)\r\nContent-Type: \(type)\r\nX-Content-Type-Options: nosniff\r\nCross-Origin-Resource-Policy: same-origin\r\nCache-Control: no-store\r\nContent-Length: \(body.utf8.count)\r\nConnection: close\r\n\r\n\(body)"
     }
     private func serve(_ client: Socket) {
-        guard mine(client) else { return }
+        let desktop = app == nil && only == nil && !task
+        // CFNetworkAgent fetches the system PAC as root. It first tries TLS on the
+        // HTTP port. Close that probe immediately instead of waiting for HTTP headers.
+        if desktop {
+            var byte: UInt8 = 0
+            guard recv(client.fd, &byte, 1, MSG_PEEK) == 1, byte != 0x16 else { return }
+        }
+        guard desktop || mine(client) else { return }
         let request: HTTPRequest
         do { request = try HTTPRequest(try client.header()) } catch { try? client.send(Self.answer("400 Bad Request")); return }
         let to = request.destination
-        if app == nil, only == nil, !gate.strays.isEmpty { gate.came(.init(nil, asker(client))) }
+        // The only shared resource is the routing list at its literal loopback URL.
+        // Never accept an absolute proxy request or count a system fetch as a browser visit.
+        if desktop, request.asksForThisPort, request.isPAC, to.host == "127.0.0.1", to.port == port, request.bodyLength == 0 {
+            if !gate.strays.isEmpty, mine(client) { gate.came(.init(nil, asker(client))) }
+            try? client.send(Self.answer("200 OK", gate.pac(port), type: "application/x-ns-proxy-autoconfig"))
+            return
+        }
+        guard !desktop || mine(client) else { return }
+        if desktop, !gate.strays.isEmpty { gate.came(.init(nil, asker(client))) }
         if request.asksForThisPort {        // somebody looking at the port itself, not asking it to connect
-            let pac = app == nil && only == nil && request.isPAC && to.isThisMac
-            try? client.send(pac ? Self.answer("200 OK", gate.pac(port), type: "application/x-ns-proxy-autoconfig") : Self.answer("404 Not Found")); return
+            if request.asksForTaskPort, to.host == "127.0.0.1", to.port == port, let p = try? taskPort() {
+                try? client.send(Self.answer("200 OK", "us-task-v1 \(p)")); return
+            }
+            try? client.send(Self.answer("404 Not Found")); return
+        }
+        if task && (!request.connect || to.port != 443 || to.isThisMac || Destination.isIP(to.host)) {
+            try? client.send(Self.answer("403 Forbidden", "Use HTTPS to a chosen site.\n")); return
         }
         // A check is for one site. Nothing may go round in a circle. Any other site is answered on the desktop port too, and goes direct:
         // the Claude app asks the proxy file once and hands this port to Claude Code, and to the commands that it runs, for nearly everything they do.
         guard only.map({ $0.host == to.host }) ?? true, !(to.isThisMac && gate.isOurs(to.port)) else { try? client.send(Self.answer("403 Forbidden", "This port is not for that site.\n")); return }
-        let desktop = app == nil && only == nil, from = Gate.From(app, desktop && gate.tellsApart ? asker(client) : only?.bundle); var found: Gate.Way?, pause = 1.0; let asked = Date()
+        let from = Gate.From(app, desktop && gate.tellsApart ? asker(client) : only?.bundle); var found: Gate.Way?, pause = 1.0; let asked = Date()
         while found == nil { do {
-            let w = try gate.connect(to, from, for: client, check: only, dial: dial)
+            let w = try gate.connect(to, from, for: client, check: only, task: task, dial: dial)
             if gate.keep(w, client: client) { found = w } else if !desktop { return }
         } catch ProxyError.full {
             // It waits for one of the others to end. Never direct, and never at the cost of another connection.
             guard waits(client, 0.2) else { return }; if desktop || Date().timeIntervalSince(asked) < patience { continue }
             record(.stopped); try? client.send(Self.answer("503 Service Unavailable", "Too many connections are open through the VPN, so this one was stopped. Close some, then try again.\n")); return
         } catch {
+            if task {
+                record(.stopped)
+                try? client.send(Self.answer("503 Service Unavailable", "No verified US route for this site. Check MacAgentHelper vpn apps and vpn check.\n")); return
+            }
             let ours = gate.matches(to, from) && gate.state.on; record(ours ? .stopped : .failed)
             if ours, desktop { guard waits(client, pause) else { return }; pause = min(15, pause * 2); continue }
             try? client.send(ours ? Self.answer("503 Service Unavailable", "The VPN is not connected, so this connection was stopped. Run: MacAgentHelper vpn show\n") : Self.answer("502 Bad Gateway", "That site did not answer.\n")); return

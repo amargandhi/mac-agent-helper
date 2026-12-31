@@ -31,9 +31,15 @@ struct ProviderProbeTests {
             calls.append(name)
             return FrozenProbes.Shell.find(name)
         }, google: { GoogleProbe(tools: [], app: false, proxy: $0) })
-        let actual = ProviderProbes.probes(folders, config, tools: tools)
+        let all = ProviderProbes.probes(folders, config, tools: tools)
+        // Grok Build came after the frozen list: one probe, with the command that was found.
+        let grok = all.compactMap { $0 as? GrokProbe }
+        #expect(grok.count == 1 && grok.first?.tools == ["/made-up/grok"] && grok.first?.slot == "grok:default")
+        // The frozen list has the first three providers. Those after them have their own tests (GrokProbeTests, GeminiProbeTests, ToolLimitsProbeTests).
+        let first: Set<Provider> = [.claude, .codex, .antigravity]
+        let actual = all.filter { first.contains($0.provider) }
         let expected = FrozenProbes.make(config, home: home.path)
-        #expect(calls == ["claude", "codex"])
+        #expect(calls == ["claude", "codex", "grok", "muse"])
         #expect(actual.count == expected.probes.count)
         #expect(actual.map(\.slot) == expected.probes.map(\.slot))
         #expect(actual.map(\.provider) == expected.probes.map(\.provider))

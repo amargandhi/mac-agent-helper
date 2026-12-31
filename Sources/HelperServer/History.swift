@@ -236,8 +236,8 @@ extension Router {
                 var w = Set<String>(); if case .array(let a)? = out["history.when"] { w = Set(a.compactMap(\.string)) } else { if now.power { w.insert("power") }; if now.quiet { w.insert("quiet") } }
                 if b { w.insert(word) } else { w.remove(word) }; out["history.when"] = .array(w.sorted().map(JSONValue.string))
             case "keep":
-                guard case .object(let who) = v, !who.isEmpty else { throw Failure(.usage, "keep names all, claude, codex or antigravity, each with a list. Nothing was changed.", fix: #"MacAgentHelper history set '{"keep":{"all":["chats","subagents"]}}'"#) }
-                for (p, list) in who { if p == "all" { guard list != .null else { throw Failure(.usage, "all needs a list. Nothing was changed.") }; try put("history.data", try kinds(list, .array([]))) } else if Provider(rawValue: p) != nil { try put("history.data_" + p, try kinds(list, "none")) } else { throw Failure(.usage, "\(Say.quote(p, max: 20)) is not a provider. Nothing was changed.", fix: "Use all, claude, codex or antigravity.") } }
+                guard case .object(let who) = v, !who.isEmpty else { throw Failure(.usage, "keep names all, \(Provider.idList), each with a list. Nothing was changed.", fix: #"MacAgentHelper history set '{"keep":{"all":["chats","subagents"]}}'"#) }
+                for (p, list) in who { if p == "all" { guard list != .null else { throw Failure(.usage, "all needs a list. Nothing was changed.") }; try put("history.data", try kinds(list, .array([]))) } else if Provider(rawValue: p) != nil { try put("history.data_" + p, try kinds(list, "none")) } else { throw Failure(.usage, "\(Say.quote(p, max: 20)) is not a provider. Nothing was changed.", fix: "Use all, \(Provider.idList).") } }
             case _ where k.hasPrefix("history."): try put(k, v)
             default: throw Failure(.usage, "Changes not saved. Check \(Say.quote(k, max: 30)). Nothing was changed.", fix: "MacAgentHelper history --help")
             }
@@ -256,7 +256,7 @@ extension Router {
     // MARK: A chat ended
     /// From a tool's own hook. Silence is never taken for an end.
     func chatEnded(_ args: Args, _ who: Who) async throws -> Answer {
-        guard let p = Provider(rawValue: try args.text("tool", max: 20) ?? who.agent) else { throw Failure(.usage, "tool must be claude, codex or antigravity. Nothing was done.") }
+        guard let p = Provider(rawValue: try args.text("tool", max: 20) ?? who.agent) else { throw Failure(.usage, "tool must be \(Provider.idList). Nothing was done.") }
         try await ctx.db.set("history.ended." + p.rawValue, "\(Date().timeIntervalSince1970)")
         let plan = try await historyPlan(); return Answer(req: "", text: plan.on && plan.afterChat ? "Noted. The chat will be saved soon." : "Noted.")
     }
@@ -295,7 +295,7 @@ extension Router {
     func historyFind(_ args: Args) async throws -> Answer {
         if let k = args.keys.sorted().first(where: { !["q", "saved", "provider", "mac", "date", "limit"].contains($0) }) { throw Failure(.usage, "\(Say.quote(k, max: 30)) does not go with finding saved chats.", fix: "MacAgentHelper find --help") }
         guard let h = s.history as? CopyIndexing else { throw Self.noCopies }
-        let p = try args.text("provider", max: 20); if let p, Provider(rawValue: p) == nil { throw Failure(.usage, "provider must be claude, codex or antigravity.") }
+        let p = try args.text("provider", max: 20); if let p, Provider(rawValue: p) == nil { throw Failure(.usage, "provider must be \(Provider.idList).") }
         var day: DateInterval?; if let d = try args.text("date", max: 10) {
             let f = DateFormatter(); f.locale = Locale(identifier: "en_US_POSIX"); f.dateFormat = "yyyy-MM-dd"; f.isLenient = false; guard let t = f.date(from: d) else { throw Failure(.usage, "date is a day such as 2026-12-12.") }; day = Calendar.current.dateInterval(of: .day, for: t) }
         let limit = Int(min(100, max(1, try args.num("limit") ?? 20))), find = CopySearch(words: try args.text("q", max: 200), provider: p, mac: try args.text("mac", max: 60), day: day, limit: limit)

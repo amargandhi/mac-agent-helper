@@ -53,6 +53,16 @@ enum PreviewData {
             account("antigravity/a", .antigravity, "Antigravity", on: ["pro"], state: .unknown, nil),
         ]
     }
+    /// The five newer providers as they come before their tools name an account: one set of figures for each Mac, named after the tool, as Antigravity's were at first.
+    /// Some say their limits, some do not yet.
+    static func newerProviders(on mac: String = "pro") -> [AccountUsage] {
+        func one(_ p: Provider, _ w: [LimitWindow]?, rates: [String: Double] = [:]) -> AccountUsage {
+            var a = account("\(p.rawValue)/unnamed-\(mac)", p, p.title, on: [mac], state: w == nil ? .unknown : .live, w, rates: rates); a.email = nil; a.organisation = nil; a.plan = nil; return a
+        }
+        return [one(.grok, [window("week", 64, gone: 45)], rates: ["week": 0.5]), one(.gemini, nil), one(.opencode, nil),
+                one(.copilot, [LimitWindow(id: "monthly", title: "Month", usedPercent: 12, resetsAt: now.addingTimeInterval(20 * 86400), durationSeconds: 30 * 86400)]),
+                one(.muse, [window("5h", 27, gone: 60), window("week", 49, gone: 30)], rates: ["5h": 8, "week": 0.6])]
+    }
     static func drive(_ id: String, _ name: String, _ label: String?, _ k: DriveInfo.Kind, _ total: Double, _ free: Double, keep: Double = 15, _ medium: DriveInfo.Medium? = nil) -> DriveInfo {
         var d = DriveInfo(id: id, name: name, label: label, purpose: nil, labelBy: label == nil ? nil : "owner", kind: k, mountPath: k == .internal ? "/" : "/Volumes/\(name)", totalBytes: Int64(total * 1e9), freeBytes: Int64(free * 1e9), keepFreeBytes: Int64(keep * 1e9))
         d.medium = medium; return d

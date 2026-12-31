@@ -23,7 +23,21 @@ public struct ProviderSpec: Sendable {
             ChatFolder(id: transcripts, path: "~/.gemini/antigravity/brain"),
             ChatFolder(id: transcripts + "-cli", path: "~/.gemini/antigravity-cli/brain"),
             ChatFolder(id: transcripts + "-ide", path: "~/.gemini/antigravity-ide/brain")
-        ])
+        ]),
+        // Grok Build's terminal program keeps one folder per chat: ~/.grok/sessions/<url-encoded cwd>/<uuid>/ (summary.json, usage.json, ...).
+        ProviderSpec(provider: .grok, chatFolders: [ChatFolder(id: "grok-sessions", path: "~/.grok/sessions")]),
+        // One folder for each project under tmp, its chats in `chats`. A run in Gemini CLI's own sandbox keeps them under ~/.cache instead.
+        ProviderSpec(provider: .gemini, chatFolders: [
+            ChatFolder(id: "gemini-tmp", path: "~/.gemini/tmp"),
+            ChatFolder(id: "gemini-sandbox-tmp", path: "~/.cache/.gemini/tmp")
+        ]),
+        // `~/.local/share/opencode/opencode.db`, one database for all chats, which HistoryKit reads for tokens (OpenCodeUsage) and
+        // BackupKit saves. It is not shared between Macs as a folder: a copy of a database in use is torn, and the folder holds its snapshots too.
+        ProviderSpec(provider: .opencode, chatFolders: []),
+        // Copilot CLI: `<id>.jsonl`, or `<id>/events.jsonl` in newer versions (CopilotUsage).
+        ProviderSpec(provider: .copilot, chatFolders: [ChatFolder(id: "copilot-sessions", path: "~/.copilot/session-state")]),
+        // Where Muse Code keeps its chats is not known yet. Its limits are asked for all the same.
+        ProviderSpec(provider: .muse, chatFolders: [])
     ]
 
     /// Older Macs recognise a folder by the start of its id, even without a hyphen.

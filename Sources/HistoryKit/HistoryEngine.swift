@@ -114,6 +114,12 @@ public actor HistoryEngine: HistoryService {
             let folder = brain.hasPrefix(home + "/.t3/") ? "antigravity:" + base : "antigravity:default"
             out += [(brain, folder), (base + "/conversations", folder)]
         }
+        // Grok Build's terminal program, under the folder its probe signs in as (GrokProbe.slot).
+        out.append((home + "/.grok/sessions", "grok:default"))
+        // Gemini CLI's chats, in its own folder and in the one its sandbox uses. Both are made with the sign-in GeminiProbe reads.
+        for f in ProviderSpec.all.first(where: { $0.provider == .gemini })?.chatFolders ?? [] where f.path.hasPrefix("~/") { out.append((home + f.path.dropFirst(1), "gemini:default")) }
+        // OpenCode's database, and Copilot CLI's chats. Neither says whose account it ran on, so their tokens stay with no sign-in.
+        out += [(home + "/.local/share/opencode", UsageRoot.openCode + "default"), (home + "/.copilot/session-state", UsageRoot.copilot + "default")]
         // Folders whose sign-in is known, such as T3 Code's extra accounts, which can be anywhere.
         for r in (try? await context.db.run("SELECT DISTINCT folder FROM usage_signin")) ?? [] {
             guard let n = r["folder"]?.string, let c = n.firstIndex(of: ":"), n[n.index(after: c)...].hasPrefix("/"), !out.contains(where: { $0.1 == n }) else { continue }
@@ -141,7 +147,8 @@ public actor HistoryEngine: HistoryService {
         if let roots {
             folders = roots.map { url in usageRoots?.first { $0.url == url } ?? UsageRoot(url: url, folder: "") }
         } else {
-            folders = await countedRoots().filter { !$0.stuck && !$0.gravityDatabases && $0.folder != UsageRoot.sampleFolder }
+            // Grok Build's, Gemini CLI's, OpenCode's and Copilot CLI's chats are counted, and not yet searched (docs/PROVIDERS.md).
+            folders = await countedRoots().filter { !$0.stuck && !$0.countsOnly && $0.folder != UsageRoot.sampleFolder }
         }
         // Tokens first: they take a fraction of the time and are what is looked at most.
         let more = count ? await countUsage(deadline: end - ProcessInfo.processInfo.systemUptime, rest: rest, past: false) : false

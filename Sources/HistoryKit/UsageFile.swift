@@ -31,6 +31,17 @@ struct UsageRoot: Sendable, Equatable {
     }
 
     var gravityDatabases: Bool { folder.hasPrefix("antigravity:") && url.lastPathComponent == "conversations" }
+    /// Grok Build's sessions: one folder per chat, of which only `usage.json` is read, whole, by GrokUsage. Not followed as lines of a transcript.
+    var grokSessions: Bool { folder.hasPrefix("grok:") }
+    /// Gemini CLI's tmp folder holds logs and tool output beside the chats, and only the chats are looked at.
+    var gemini: Bool { folder.hasPrefix("gemini:") }
+    /// OpenCode's folder, of which only its databases are read.
+    var openCodeDatabases: Bool { folder.hasPrefix(Self.openCode) }
+    /// Chats kept in databases: their folder is not gone through like one of files, and they are not watched.
+    var databases: Bool { gravityDatabases || openCodeDatabases }
+    /// Counted for tokens and not read for search: their chats are in a shape the search does not know yet.
+    var countsOnly: Bool { databases || grokSessions || gemini || folder.hasPrefix(Self.copilot) }
+    static let openCode = "opencode:", copilot = "copilot:"
 
     static func isAudit(_ name: String) -> Bool { CoworkPlace.isAudit(name) }
 
@@ -38,6 +49,7 @@ struct UsageRoot: Sendable, Equatable {
     func allows(_ relative: String, directory: Bool) -> Bool {
         let parts = relative.split(separator: "/")
         guard !Self.isAudit((relative as NSString).lastPathComponent) else { return false }
+        if gemini { return GeminiChats.allows(url.path + "/" + relative, directory: directory) }
         if folder == Self.sampleFolder {
             guard !directory, parts.count == 1, let name = parts.first, name.hasSuffix(".jsonl") else { return false }
             return Clean.id(String(name.dropLast(6))) != nil && !["settings.jsonl", "credentials.jsonl", "auth.jsonl"].contains(name.lowercased())
@@ -71,7 +83,7 @@ enum UsageFiles {
                 guard Clean.mayOpen(part), !isLink(parent) else { return nil }
             }
         }
-        guard let name = parts.last, name.hasSuffix(".jsonl") || name.hasSuffix(".jsonl.zst"), parts.allSatisfy(Clean.mayOpen), !parts.dropLast().contains("chunks"), lstat(path, &s) == 0, s.st_mode & S_IFMT == S_IFREG else { return nil }
+        guard let name = parts.last, name.hasSuffix(".jsonl") || name.hasSuffix(".jsonl.zst") || root.gemini && name.hasSuffix(".json"), parts.allSatisfy(Clean.mayOpen), !parts.dropLast().contains("chunks"), lstat(path, &s) == 0, s.st_mode & S_IFMT == S_IFREG else { return nil }
         if name == "transcript.jsonl", TranscriptDiscovery.hasFull((path as NSString).deletingLastPathComponent) { return nil }
         return (TranscriptFile(path, s), root.folder)
     }
@@ -89,6 +101,7 @@ struct UsageMark: Codable, Sendable {
     var offset: Int64 = 0, tail: String?, skipping = false, state = UsageState()
     var size: Int64?, modified: Double?   // of the file it was read from
     var gravity: GravityUsage.Cursor?
+    var opencode: OpenCodeUsage.Cursor?
     var repairing: Bool?
     var cleared: Bool?
     var gone: Double?, goneLimits: Double?, goneChats: Double?      // what is not newer than this was cleared by a person, and this file is read from its beginning again
@@ -113,15 +126,18 @@ final class UsageFileReader {
     var parser: UsageParser
     private let input: TranscriptReader
     private var held = 0, end: Double
+    /// A chat of an older Gemini CLI, one JSON object written again whole as it grew: read whole, or not at all.
+    private let whole: Bool
 
     init(_ file: TranscriptFile, last: UsageMark?, gone: (tokens: Double?, limits: Double?, chats: Double?) = (nil, nil, nil), buffer: UsageBuffer, places: UsagePlaces, until: Double, pass: PackedPass? = nil) throws {
         self.file = file; self.buffer = buffer; end = until
         input = try TranscriptReader(file, end: until, pass: pass)
+        whole = GeminiChats.isWhole(file.url.path)
         var m = UsageMark()
         // The same file goes on where it stopped. So does one that has grown and whose bytes before this point are still the
         // same, even when sync has put a new copy of it in place. A rewritten or shortened one is read again from the start;
         // its requests keep their keys, so none is counted twice. A compressed file is only ever the same or another one.
-        if let last, last.isSound, last.isOf(file) || !file.compressed && file.size > last.size ?? 0, file.compressed || last.offset <= file.size, try input.fingerprint(at: last.offset) == last.tail { m = last }
+        if let last, last.isSound, last.isOf(file) || !whole && !file.compressed && file.size > last.size ?? 0, file.compressed || last.offset <= file.size, try input.fingerprint(at: last.offset) == last.tail { m = last }
         m.repairing = last?.repairing
         if m.offset == 0 { m.gone = gone.tokens; m.goneLimits = gone.limits; m.goneChats = gone.chats }
         let past = m.offset == 0 || m.cleared == true ? m.goneChats : nil
@@ -134,6 +150,7 @@ final class UsageFileReader {
     /// Reads and searches one block, and says how many bytes that was. It can stop after any call: `mark` is always at the start of a line.
     func step() throws -> Int {
         guard !done else { return 0 }
+        if whole { return try readWhole() }
         if held == buffer.size {
             if buffer.size < UsageBuffer.most { buffer.resize(UsageBuffer.most, keep: held) }
             else { mark.skipping = true; mark.inLong = parser.usageSigns(buffer.p, held, front: true); mark.offset += Int64(held); held = 0 }
@@ -165,6 +182,24 @@ final class UsageFileReader {
         }
         var i = held; while i > from, p[i - 1] != 10 { i -= 1 }
         return i
+    }
+    /// The whole file at once, as the lines a JSONL chat would have. Its replies keep their keys, so reading it again counts nothing twice.
+    private func readWhole() throws -> Int {
+        done = true; guard mark.offset == 0 else { return 0 }
+        var data = Data(), n = 0
+        while true {
+            let k = try input.read(into: buffer.p, max: buffer.size, end: end); if k == 0 { break }
+            n += k; data.append(buffer.p, count: k)
+            guard data.count <= GeminiChats.mostWhole else { mark.long = (mark.long ?? 0) + 1; mark.offset += Int64(n); return n }
+        }
+        mark.offset = Int64(n)
+        // Half written, or not a chat after all: its replies are missing, and it is read again when it changes.
+        guard let lines = GeminiChats.lines(data) else { if n > 0 { mark.long = (mark.long ?? 0) + 1 }; return n }
+        for line in lines {
+            var bytes = [UInt8](line)
+            bytes.withUnsafeMutableBufferPointer { p in if let base = p.baseAddress, let b = UsageBytes.scrub(base, p.count) { parser.line(b) } }
+        }
+        return n
     }
     /// The last line may have no line break. It counts only when it is whole; a half-written one is read again later.
     private func finish() {

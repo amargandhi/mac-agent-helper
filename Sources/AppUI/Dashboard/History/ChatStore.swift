@@ -307,7 +307,8 @@ import HelperCore
         let s = (reads.sums[query.whole] ?? reads.sums[query])?.value
         put(\.menus, ChatField.allCases.map { f in
             let rows: [RunFactSummary.Row] = switch f { case .account: s?.accounts ?? []; case .model: s?.models ?? []; case .app: s?.apps ?? []; case .project: s?.projects ?? []; case .mac: s?.macs ?? []; case .stop: s?.stops ?? [] }
-            var c = rows.filter { $0.chats > 0 || f == .model && $0.requests ?? 0 > 0 }.prefix(40).map { r in Choice(id: r.id.isEmpty ? ChatQuery.unknown : r.id, title: ChatWords.choice(r.title.map { Text.safe($0, max: 40) } ?? choiceTitle(f, r.id), r.chats)) }
+            // An account of a provider that is hidden is not offered (accounts.shown).
+            var c = rows.filter { ($0.chats > 0 || f == .model && $0.requests ?? 0 > 0) && (f != .account || dash.model.shown.shows(id: $0.id)) }.prefix(40).map { r in Choice(id: r.id.isEmpty ? ChatQuery.unknown : r.id, title: ChatWords.choice(r.title.map { Text.safe($0, max: 40) } ?? choiceTitle(f, r.id), r.chats)) }
             let v = query.only[f]; if let v, !c.contains(where: { $0.id == v }) { c.append(.init(id: v, title: choiceTitle(f, v))) }
             return Menu(id: f, choices: c, chosen: v, title: v.map { choiceTitle(f, $0) })
         })

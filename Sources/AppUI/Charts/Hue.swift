@@ -7,7 +7,7 @@ import os
 struct Hue: Hashable { var family: Family, step = 0, own: UInt32? = nil        // own: a colour for this account alone
     /// The product: the id of its brand, which for a provider with accounts is `Provider.rawValue`. "mac" and "plain" are the two that are nobody's.
     struct Family: RawRepresentable, Hashable, Sendable { var rawValue: String; init(rawValue: String) { self.rawValue = rawValue }
-        static let claude = Family(rawValue: "claude"), codex = Family(rawValue: "codex"), google = Family(rawValue: "antigravity"), grok = Family(rawValue: "grok"), mac = Family(rawValue: "mac"), plain = Family(rawValue: "plain") }
+        static let claude = Family(rawValue: "claude"), codex = Family(rawValue: "codex"), google = Family(rawValue: "antigravity"), grok = Family(rawValue: "grok"), opencode = Family(rawValue: "opencode"), gemini = Family(rawValue: "gemini"), mac = Family(rawValue: "mac"), plain = Family(rawValue: "plain") }
     static let claude = Hue(family: .claude), codex = Hue(family: .codex), google = Hue(family: .google), grok = Hue(family: .grok), mac = Hue(family: .mac), plain = Hue(family: .plain)
     static func of(_ p: Provider, _ step: Int = 0) -> Hue { .init(family: .init(rawValue: p.rawValue), step: step) }
     /// By the id of a brand, for products without an account here: Grok, Gemini and all others. No id is nobody's.
@@ -22,9 +22,9 @@ struct Hue: Hashable { var family: Family, step = 0, own: UInt32? = nil        /
 enum Colours {
     /// Source: what the provider uses. Light and dark: what is drawn.
     static let shipped: [Hue.Family: (source: UInt32, light: UInt32, dark: UInt32)] = [
-        .claude: (0xD97757, 0xC6613F, 0xD97757), .codex: (0x505DF7, 0x4B3FE4, 0x8B7DFF), .google: (0x5CC6FC, 0x1B8FC6, 0x5CC6FC), .grok: (0x000000, 0x26272B, 0xE6E7EB), .mac: (0x7C8794, 0x64707D, 0x9AA4B0), .plain: (0x555E6B, 0x555E6B, 0xBBC3CE)]
-    /// The main colour of products that have no account here yet. Any other product gets a quiet colour made from its id, the same on every Mac.
-    static let products: [String: UInt32] = ["openai": 0x10A37F, "gemini": 0x4285F4, "copilot": 0x8534F3, "mistral": 0xFA520F, "deepseek": 0x4D6BFE, "qwen": 0x615CED, "perplexity": 0x20808D]
+        .claude: (0xD97757, 0xC6613F, 0xD97757), .codex: (0x505DF7, 0x4B3FE4, 0x8B7DFF), .google: (0x5CC6FC, 0x1B8FC6, 0x5CC6FC), .grok: (0x000000, 0x26272B, 0xE6E7EB), .opencode: (0x211E1E, 0x4B4646, 0xCFC7C7), .gemini: (0x4285F4, 0x4285F4, 0x8AB4F8), .mac: (0x7C8794, 0x64707D, 0x9AA4B0), .plain: (0x555E6B, 0x555E6B, 0xBBC3CE)]     // OpenCode's own marks are black and white only, like Grok's: its grey is a warmer one, so the two are apart. Gemini's blue on a dark ground is Google's own for dark pages, as its usual blue there is a Mac's
+    /// The main colour of products that have no account here, and of GitHub Copilot and Muse Code, whose makers' colours are these. Any other product gets a quiet colour made from its id, the same on every Mac.
+    static let products: [String: UInt32] = ["openai": 0x10A37F, "copilot": 0x8534F3, "muse": 0x0866FF, "meta": 0x0866FF, "mistral": 0xFA520F, "deepseek": 0x4D6BFE, "qwen": 0x615CED, "perplexity": 0x20808D]
     private static func base(_ f: Hue.Family) -> (light: Lab, dark: Lab) {
         if let s = shipped[f] { return (Lab(s.light), Lab(s.dark)) }
         if let hex = products[f.rawValue] { return (Lab(hex).readable(dark: false), Lab(hex).readable(dark: true)) }

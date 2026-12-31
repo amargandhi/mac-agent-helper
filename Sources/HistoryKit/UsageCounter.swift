@@ -197,6 +197,48 @@ actor UsageCounter {
                 guard isNew(file) else { left -= 1; continue }      // read already, when it was written to
                 overtaken.remove(path)
                 let (mark, gone) = try await mark(of: path)
+                if file.url.lastPathComponent == GrokUsage.fileName {
+                    // Small, and written whole after each turn: read whole again. Each turn keeps its key, so nothing counts twice.
+                    var checkpoint = mark ?? UsageMark()
+                    checkpoint.state.tool = .grok; checkpoint.repairing = nil; checkpoint.gone = gone.tokens
+                    let read = try await steady.run { [places] in try GrokUsage.read(file, places, after: gone.tokens) }
+                    bytes += file.size
+                    if !read.items.isEmpty { take(.init(items: read.items, folder: folder)) }
+                    checkpoint.long = read.unreadable > 0 ? read.unreadable : nil
+                    if checkpoint.long != mark?.long { long = nil }
+                    keep(.init(file: file, mark: checkpoint, finished: true)); left -= 1
+                    if full() { try await save(sum: false) }
+                    try await breathe(&pace)
+                    continue
+                }
+                if file.url.pathExtension == "db", folder.hasPrefix(UsageRoot.openCode) {
+                    // OpenCode: one database for all chats, read in the order its messages were last written to.
+                    var checkpoint = mark ?? UsageMark()
+                    checkpoint.state.tool = .opencode
+                    checkpoint.repairing = nil
+                    checkpoint.gone = gone.tokens
+                    repeat {
+                        let prior = checkpoint.opencode, cleared = gone.tokens
+                        let page = try await steady.run { [places] in
+                            try OpenCodeUsage.read(file, places, after: cleared, previous: prior, until: end)
+                        }
+                        let cursor = page.cursor
+                        bytes += page.bytes
+                        checkpoint.opencode = cursor
+                        if !page.items.isEmpty { take(.init(items: page.items, folder: folder)) }
+                        checkpoint.long = cursor.missing > 0 ? cursor.missing : nil
+                        if checkpoint.long != mark?.long { long = nil }
+                        let changed = cursor.size != file.size || cursor.modified != file.modified
+                        let finished = page.finished && !changed
+                        keep(.init(file: file, mark: checkpoint, finished: finished))
+                        if finished { left -= 1 }
+                        if !finished || full() { try await save(sum: false) }
+                        try await breathe(&pace)
+                        if page.finished { break }
+                    } while !expired()
+                    if expired() { break }
+                    continue
+                }
                 if file.url.pathExtension == "db" {
                     let cleared = try await gravityCutoff(file.url, gone.tokens)
                     var checkpoint = mark ?? UsageMark()
@@ -465,7 +507,7 @@ actor UsageCounter {
                 if Task.isCancelled || ProcessInfo.processInfo.systemUptime >= end { return true }
                 tried.insert(path); var s = stat()
                 // One that is gone, or on a drive that is away, keeps what is known. Its place in the list goes when the counter forgets it too.
-                guard let root = roots.first(where: { path.hasPrefix($0.url.path + "/") && !$0.stuck }),
+                guard let root = roots.first(where: { path.hasPrefix($0.url.path + "/") && !$0.stuck }), !root.grokSessions,
                       root.allows(String(path.dropFirst(root.url.path.count + 1)), directory: false),
                       lstat(path, &s) == 0, s.st_mode & S_IFMT == S_IFREG else { continue }
                 let file = TranscriptFile(path, s), from = half?.path == path ? half?.mark : nil

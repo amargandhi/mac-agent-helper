@@ -46,6 +46,7 @@ private struct DashFeed: View {
         WindowSight(title: store.part.windowTitle) { store.seen($0) }
             .onChange(of: store.model.readAt) { store.draw() }
             .onChange(of: store.model.panel.colours) { store.draw() }
+            .onChange(of: store.model.shown) { store.providersChanged() }
             .onChange(of: store.model.tones.turn) { store.draw() }
             .onChange(of: store.model.connection) { store.draw() }
             .onChange(of: store.actions.busy) { store.draw() }

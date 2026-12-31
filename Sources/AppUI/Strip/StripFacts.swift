@@ -42,7 +42,8 @@ struct StripPicture: Equatable {
         hues = needsNames && strip.coloured == true ? ChartColours.hues(m.fleet?.accounts ?? [], own: Colours.accounts) : [:]
     }
     var picture: StripPicture {
-        let all = strip.items, items = all.isEmpty ? [StripItem(.face)] : all
+        // A limit of a provider that is hidden takes no room in the menu bar (accounts.shown). It stays chosen, for when it is shown again.
+        let all = strip.items.filter { $0.kind.about != .limit || model.shown.shows(id: $0.of) }, items = all.isEmpty ? [StripItem(.face)] : all
         return StripPicture(cells: items.map { cell($0, among: items) }, twoLines: strip.twoLines == true, coloured: strip.coloured == true)
     }
     private func cell(_ i: StripItem, among all: [StripItem]) -> StripCell {
@@ -86,7 +87,7 @@ struct StripPicture: Equatable {
     }
     private func limit(_ i: StripItem, _ r: StripReading, _ c: inout StripCell, among all: [StripItem]) -> [String?] {
         let provider = r.provider.flatMap(Provider.init)
-        if let provider { let b = Brand.of(provider); c.sign = .brand(b.id, hasPicture: StripMark.has(b)) } else { c.sign = .symbol(Part.limits.name) }
+        if let provider { let b = Brand.icon(of: provider); c.sign = .brand(b.id, hasPicture: StripMark.has(b)) } else { c.sign = .symbol(Part.limits.name) }
         if strip.coloured == true { c.hue = r.account.flatMap { hues[$0] } ?? provider.map { Hue.of($0) } }
         // Two accounts of one provider in the row need a name each, and two limits of one account need theirs.
         func isBeside(_ o: StripItem) -> Bool { o.kind.about == .limit && o.of != i.of && o.of.contains("/") && model.fleet?.accounts.first { $0.id == o.of }?.provider == provider }

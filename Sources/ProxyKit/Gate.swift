@@ -44,7 +44,11 @@ final class Gate: @unchecked Sendable {
     private var plan = Plan(), exit: (any VPNExit)?, health = Health.connecting, round = 0, ours: Set<UInt16> = []
     private var seats: [ObjectIdentifier: VPNApp?] = [:]      // who holds a place in the VPN, from before it is asked for until the connection has ended
     private var seen: [Key: VPNReport.Seen] = [:], back: VPNReport.Seen?
-    private var open: [ObjectIdentifier: (socket: Socket, route: VPNRoute, matched: Bool)] = [:]
+    private var open: [ObjectIdentifier: (socket: Socket, route: VPNRoute, matched: Bool, task: Bool)] = [:]
+    private var verifiedAt: Date?, proof = 0, lastTask = Date.distantPast
+    private var us: Bool { verifiedAt.map { (0...120).contains(Date().timeIntervalSince($0)) } == true }
+    private var busy: Bool { Date().timeIntervalSince(lastTask) < 120 || open.values.contains { $0.task } }
+    var checkingTasks: Bool { locked { busy } }
     /// Called when a connection through the VPN fails. Never called with the lock held.
     var changed: @Sendable () -> Void = {}
     private func locked<T>(_ f: () -> T) -> T { lock.lock(); defer { lock.unlock() }; return f() }
@@ -53,7 +57,7 @@ final class Gate: @unchecked Sendable {
     func start(_ p: Plan) {
         let cut: [Socket] = locked {
             let same = plan.apps == p.apps && plan.sites.domains == p.sites.domains && plan.chosen == p.chosen
-            defer { plan = p; exit = nil; health = .connecting; round += 1; seen = [:]; back = nil }
+            defer { plan = p; exit = nil; health = .connecting; round += 1; seen = [:]; back = nil; verifiedAt = nil; proof += 1 }
             // Off: only what used the VPN. On: also what went direct and should not have. A new list: everything on it.
             return open.values.filter { $0.route == .vpn || p.on && ($0.matched || !same) }.map(\.socket)
         }
@@ -63,10 +67,14 @@ final class Gate: @unchecked Sendable {
     func know(browsers: Set<String>, others: Set<String>) { locked { plan.chosen?.browsers = browsers; plan.chosen?.others = others } }
     func use(_ e: (any VPNExit)?) { locked { exit = e } }
     var state: (health: Health, on: Bool) { locked { (health, plan.on) } }
-    func set(_ h: Health) {
+    func set(_ h: Health, verifiedUS: Bool = false) {
         let cut: [Socket] = locked {
-            defer { health = h }
-            return plan.on && h == .up && health == .down ? open.values.filter { $0.route == .direct && $0.matched }.map(\.socket) : []    // back to the VPN
+            let recovered = plan.on && h == .up && health == .down
+            health = h
+            let verified = h == .up && verifiedUS
+            verifiedAt = verified ? Date() : nil
+            if !verified { proof += 1 }
+            return open.values.filter { $0.task && !verified || recovered && $0.route == .direct && $0.matched }.map(\.socket)
         }
         cut.forEach { $0.interrupt() }
     }
@@ -82,15 +90,25 @@ final class Gate: @unchecked Sendable {
     /// Gives its place back.
     func rise(_ client: Socket) { locked { _ = seats.removeValue(forKey: ObjectIdentifier(client)) } }
 
-    struct Way { let socket: Socket, route: VPNRoute, matched: Bool, round: Int }
-    func connect(_ t: Destination, _ from: From, for client: Socket, check: Listener.Check?, dial: Dial) throws -> Way {
+    struct Way { let socket: Socket, route: VPNRoute, matched: Bool, round: Int; var taskProof: Int? }
+    func connect(_ t: Destination, _ from: From, for client: Socket, check: Listener.Check?, task: Bool = false, dial: Dial) throws -> Way {
         rise(client); let app = from.app
-        let force = check?.force == true, (matched, plan, exit, health, round) = locked { (matching(t, from) || force, self.plan, self.exit, self.health, self.round) }
-        guard matched, plan.on, force || !(plan.direct && health == .down) else { return Way(socket: try dial(t), route: .direct, matched: matched, round: round) }
+        let force = check?.force == true
+        let (matched, plan, exit, health, round, ticket, wake) = locked {
+            let wake = task && !busy
+            if task { lastTask = Date() }
+            return (matching(t, from) || force, self.plan, self.exit, self.health, self.round, task && us ? proof : nil, wake)
+        }
+        if wake { changed() }
+        if task {
+            guard matched, plan.on, ticket != nil, check == nil else { throw ProxyError.unavailable }
+        } else if !matched || !plan.on || !force && plan.direct && health == .down {
+            return Way(socket: try dial(t), route: .direct, matched: matched, round: round)
+        }
         do {
             guard t.port == 443, let exit else { throw ProxyError.unavailable }
             if check == nil { try sit(client, app, exit.places) }
-            return Way(socket: try exit.connect(t), route: .vpn, matched: true, round: round)
+            return Way(socket: try exit.connect(t), route: .vpn, matched: true, round: round, taskProof: ticket)
         } catch ProxyError.full { throw ProxyError.full } catch {
             rise(client)                                        // while a desktop app's connection is kept waiting, others may use the place
             if check == nil { note(from, t, .stopped, bytes: 0, first: true, round: round); if t.port == 443 { changed() } }
@@ -101,7 +119,8 @@ final class Gate: @unchecked Sendable {
     func keep(_ w: Way, client: Socket) -> Bool {
         locked {
             guard w.round == round, !(w.matched && w.route == .direct && plan.on && !(plan.direct && health == .down)) else { return false }
-            open[ObjectIdentifier(client)] = (client, w.route, w.matched); return true
+            if let ticket = w.taskProof, !us || ticket != proof { return false }
+            open[ObjectIdentifier(client)] = (client, w.route, w.matched, w.taskProof != nil); return true
         }
     }
     func drop(_ client: Socket) { rise(client); locked { open[ObjectIdentifier(client)] = nil } }

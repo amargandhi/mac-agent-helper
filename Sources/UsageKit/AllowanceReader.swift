@@ -37,7 +37,7 @@ struct AllowanceReader: Sendable {
                   $0.split(maxSplits: 1, whereSeparator: \.isWhitespace).first == "usage"
               }),
               let data = run(tool, ["usage", "--json"], timeout: 10) else { return nil }
-        return product == "grok" ? AllowanceParser.grok(data, now: now) : AllowanceParser.muse(data, now: now)
+        return AllowanceParser.muse(data, now: now)
     }
 
     func read(now: Date) async -> [ProviderAllowance] {
@@ -47,18 +47,22 @@ struct AllowanceReader: Sendable {
                   let json = run(t3, ["usage", "limits"], timeout: 5) else { return [ProviderAllowance]() }
             return AllowanceParser.t3(json, now: now)
         }
-        let tools = [("grok", "Grok Build"), ("muse", "Muse Code"), ("opencode", "OpenCode"), ("copilot", "GitHub Copilot")]
+        // Muse Code, OpenCode and GitHub Copilot have probes of their own (ToolLimitsProbe), so they are not shown here as well.
+        let tools = [("grok", "Grok Build")]
         return await withTaskGroup(of: [ProviderAllowance].self) { group in
             for (product, app) in tools {
                 let rows = cached.filter { $0.product == product }
                 group.addTask {
+                    // Grok Build has its own probe (GrokProbe), which reads `grok usage` with the account it is for. Only T3's readings
+                    // of an account it names stay here, so the same figures are never shown twice.
+                    if product == "grok" { return rows }
                     // Keep distinct accounts separate. An anonymous CLI result
                     // must never overwrite a particular T3 account's windows.
                     if rows.count > 1 || rows.contains(where: { row in
                         row.windows.contains { row.isCurrent($0, at: now) }
                     }) { return rows }
                     let tool = executable(product)
-                    if let tool, product == "grok" || product == "muse",
+                    if let tool, product == "muse",
                        let reading = await Blocking.run({ command(product, tool: tool, now: now) }) {
                         return [reading]
                     }

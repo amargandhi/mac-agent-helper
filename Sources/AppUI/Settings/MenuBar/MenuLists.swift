@@ -30,7 +30,7 @@ private struct ListLines: View {
     private var items: [MenuItemRow] {
         switch list {
         case .usage: MenuLayout.accounts(store.facts, panel)
-        case .agents: MenuLayout.sorted(Provider.allCases.map { .init(id: $0.rawValue, title: $0.title, provider: $0) }, by: panel.order[list.rawValue] ?? [])
+        case .agents: MenuLayout.sorted(store.model.shown.all.map { .init(id: $0.rawValue, title: $0.title, provider: $0) }, by: panel.order[list.rawValue] ?? [])
         case .macs: MenuLayout.sorted((store.model.fleet?.macs ?? []).map(MenuItemRow.mac), by: panel.order[list.rawValue] ?? [])
         }
     }

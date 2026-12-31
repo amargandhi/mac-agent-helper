@@ -101,7 +101,7 @@ One row for each account that is signed in somewhere.
 | Field | Type | Unit or values | Source | Empty means |
 | --- | --- | --- | --- | --- |
 | account | text | account ID | a short hash, never an address | never empty |
-| provider | text | claude, codex or antigravity | the tool that signed in | never empty |
+| provider | text | claude, codex, antigravity, grok, gemini, opencode, copilot or muse | the tool that signed in | never empty |
 | name | text | name | the person's name for it, or the provider and the end of the ID | never empty |
 
 ## run
@@ -118,7 +118,7 @@ One row for each run of an agent, sub-agents too.
 | started_by | text | MAC/RUN | the chat that started this one through T3 Code, on any Mac and with any AI agent | none known |
 | started_how | text | task, thread or unknown | task means it works for that chat; thread means that chat only opened it | none known |
 | started_others | integer | count | chats it started through T3 Code | none known |
-| provider | text | claude, codex or antigravity | whose record it is | never empty |
+| provider | text | claude, codex, antigravity, grok, gemini, opencode, copilot or muse | whose record it is | never empty |
 | title | text | words of the chat | the tool's title. Included only with --with titles, and only for chats on this Mac | not requested, on another Mac, or contains a path, login or address |
 | app | text | name | program used at the run's last request | not known |
 | app_word | text | the tool's word | the tool's own record | not known |

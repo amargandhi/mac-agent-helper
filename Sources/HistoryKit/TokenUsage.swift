@@ -9,6 +9,14 @@ enum UsageTold {
         case .claude: [.newInput, .cacheRead, .cacheWrite5m, .cacheWrite1h, .output, .thinking]
         case .codex: [.newInput, .cacheRead, .cacheWrite, .output, .thinking]
         case .antigravity: [.newInput, .cacheRead, .output]
+        // Grok Build's usage.json: input, output, cache writes and reasoning per turn; cache reads per model, or as the rest of the turn's total.
+        case .grok: [.newInput, .cacheRead, .cacheWrite, .output, .thinking]
+        // Gemini CLI writes prompt, cached, output, thoughts and tool-use prompt tokens for each reply. Nothing says what was written to a cache.
+        case .gemini: [.newInput, .cacheRead, .output, .thinking]
+        // Each newer provider's reader narrows this to what its chats really say (docs/PROVIDERS.md).
+        // OpenCode's messages and Copilot CLI's session ends both say cache writes, without how long for.
+        case .opencode, .copilot: [.newInput, .cacheRead, .cacheWrite, .output, .thinking]
+        case .muse: [.newInput, .cacheRead, .output, .thinking]
         }
     }
 }

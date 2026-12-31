@@ -12382,6 +12382,26 @@
     }
    }
   },
+  "Field.accounts.shown": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "表示するプロバイダ"
+     }
+    }
+   }
+  },
+  "Field.accounts.shown.what": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "オフにするとアプリ内やエージェントへの応答で非表示になります。上限の確認は続き、チャットも残るため、何も失われません。"
+     }
+    }
+   }
+  },
   "Field.accounts.status": {
    "localizations": {
     "ja": {
@@ -38278,6 +38298,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "セットアップ"
+     }
+    }
+   }
+  },
+  "Acknowledgements.theSavedCodexChats": {
+   "localizations": {
+    "ja": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "ログイン情報を隠したCodexのチャットを再圧縮して保存するために使用しています。"
      }
     }
    }

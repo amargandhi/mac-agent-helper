@@ -142,7 +142,7 @@ enum RunTables {
         if had == "2" || had == "3" { try db.set("run_facts", "4"); return }
         try db.run("INSERT INTO run_dirty SELECT DISTINCT run,1 FROM usage_request WHERE true ON CONFLICT DO NOTHING")
         try db.run("INSERT INTO run_dirty SELECT n.id,1 FROM history_runs h JOIN usage_name n ON n.text=h.id WHERE true ON CONFLICT DO NOTHING")
-        try db.run("INSERT INTO run_again SELECT path,modified FROM usage_file WHERE size>=0 AND path NOT LIKE '%.db' ON CONFLICT DO NOTHING")
+        try db.run("INSERT INTO run_again SELECT path,modified FROM usage_file WHERE size>=0 AND path NOT LIKE '%.db' AND path NOT LIKE '%/usage.json' ON CONFLICT DO NOTHING")
         try db.set("run_facts", "4")
     }
     /// Words saved before their form was checked. What was sent to another Mac is sent again without them.

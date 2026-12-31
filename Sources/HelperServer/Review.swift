@@ -151,14 +151,16 @@ enum AdviceLimits {
 }
 
 extension Router {
-    func review(_ args: Args) async throws -> Answer { try await within(38, ends: true) { [self] in try await reviewed(args) } }
-    private func reviewed(_ args: Args) async throws -> Answer {
+    /// `shown`: the providers a person or agent here sees (Shown.swift). Their chats, tokens and limits only; the Macs stay whole.
+    func review(_ args: Args, shown: Shown = .all) async throws -> Answer { try await within(38, ends: true) { [self] in try await reviewed(args, shown) } }
+    private func reviewed(_ args: Args, _ shown: Shown) async throws -> Answer {
         let p = try period(args), now = Date(), cfg = await ctx.config.value, project = try args.text("project", max: 80)
         var mac: String?; if let m = try Self.macName(args, "mac") { mac = m == "me" ? cfg.macID : try await resolveMac(m) }
-        let accounts = await hub.mergedAccounts(), names = Dictionary(accounts.map { ($0.id, Plain.account($0)) }) { a, _ in a }
+        let all = await hub.mergedAccounts(), accounts = shown.accounts(all), names = Dictionary(all.map { ($0.id, Plain.account($0)) }) { a, _ in a }
+        let hiddenAccounts = Set(all.filter { !shown.shows($0.provider) }.map(\.id))
         var q = RunQuery(from: p.from, to: p.to, subagents: true, limit: 500); q.project = project; q.mac = mac
         var tally = ReviewTally(), cover: FactCoverage?, notes: [String] = []
-        try await eachRun(q) { page in if cover == nil { cover = page.coverage }; for r in page.runs { tally.add(r) } }
+        try await eachRun(q) { page in if cover == nil { cover = page.coverage }; for r in page.runs where shown.shows(r.provider) { tally.add(r) } }
         var c = await whole(cover ?? .init()); if let mac { c.macs.removeAll { $0.mac != mac } }
         func share(_ n: Int) -> Double? { tally.total == 0 ? nil : (Double(n) / Double(tally.total) * 100).rounded(.down) / 100 }      // 1 means all of them
         let end = min(p.to, now)
@@ -170,6 +172,7 @@ extension Router {
         do {
             var a: Args = ["range": "custom", "from": Wire.value(p.from), "to": Wire.value(p.to), "zone": .string(p.zone), "compare": false]
             if let project { a["project"] = .string(project) }; if let mac { a["mac"] = .string(mac) }
+            if let only = shown.only { a["provider"] = .string(only.rawValue) } else if let list = shown.providers { a["providers"] = .array(list.map { .string($0.rawValue) }) }
             count = try await usageReport(a)
         } catch { notes.append("Tokens inside the period could not be counted now, so they are left out.") }
         let blank = count.map { $0.total.tokens.total == 0 && !$0.coverage.covers($0.from, $0.to, now: now) } ?? true, u = blank ? nil : count?.total
@@ -179,7 +182,7 @@ extension Router {
 
         if tally.total == 0, let unknown = await noProject(project) { notes.insert(unknown, at: 0) }
         // Limits belong to accounts, not to one project or Mac, so they stay whole.
-        var periods: [LimitPeriod]?; do { periods = try await source.periods(from: p.from, to: p.to) } catch { notes.append("Past limits could not be read now.") }
+        var periods: [LimitPeriod]?; do { periods = try await source.periods(from: p.from, to: p.to)?.filter { !hiddenAccounts.contains($0.account) && ($0.account != LimitLog.nobody || shown.shows(.codex)) } } catch { notes.append("Past limits could not be read now.") }
         let limits = Self.limits(periods ?? [], names), have = Set(limits.map(\.account)), unread = accounts.filter { !Accounts.isBlank($0) && !have.contains($0.id) }.map(Plain.account).sorted()
         var macs: [ReviewSummary.Mac] = [], specs: [MacSpec]?; do { specs = try await source.specs() } catch { notes.append("What each Mac was could not be read now.") }
         for m in await hub.fleet().macs where mac == nil || m.id == mac { macs.append(try await capacity(m, specs?.filter { $0.mac == m.id }.max { $0.from < $1.from }, p.from, end)) }

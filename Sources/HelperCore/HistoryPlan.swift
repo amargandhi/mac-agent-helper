@@ -15,7 +15,9 @@ public enum HistoryKind: String, Codable, Sendable, CaseIterable, Comparable {
     public static func kept(by p: Provider) -> Set<HistoryKind> { switch p {
         case .claude: Set(allCases).subtracting([.archived])
         case .codex: Set(allCases).subtracting([.fileHistory])
-        case .antigravity: Set(allCases).subtracting([.archived, .fileHistory]) } }
+        case .antigravity: Set(allCases).subtracting([.archived, .fileHistory])
+        // Newer providers: their chats, and what T3 Code ran with them. Nothing else is known to be kept by them yet.
+        case .grok, .gemini, .opencode, .copilot, .muse: [.chats, .t3] } }
     /// The short names an agent may use in `MacAgentHelper history set`.
     public static func named(_ s: String) -> HistoryKind? { HistoryKind(rawValue: s) ?? ["children": .subagents, "files": .fileHistory, "archive": .archived, "t3code": .t3][s] }
 }

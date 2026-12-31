@@ -73,7 +73,7 @@ struct OriginalsRun: Sendable {
         let scan = OriginalsScan(home: home, claude: config.extraClaudeConfigDirs, plan: plan); var known = try await ledger.files(), r = Result(status: OriginalsStatus(level: plan.level)); r.status.tools = scan.tools
         let items = pick?(scan.items) ?? scan.items, began = now()
         let notes = try await KeptLedger(db: ledger.db).notes(ledger.place, "tree")
-        let packedRule = MaskedZstd.tool == nil ? 3 : 4          // raised when files that were left out before can be saved. Each of them is then tried again, once
+        let packedRule = 5          // raised when files that were left out before can be saved. Each of them is then tried again, once. 5: Zstandard built in, and text that is not UTF-8
         func isOld(_ why: String?, _ k: SavedOriginal) -> Bool { plan.level == .core && ["opaque", "too_big"].contains(why) && k.packedRule != packedRule }
         func isDone(_ i: OriginalItem) -> Bool {
             guard let k = known[i.path] else { return notes[plan.level.rawValue + "/" + i.path]?.mark == i.mark }
@@ -299,9 +299,16 @@ struct OriginalsRun: Sendable {
                 return try whole(i, checked, old, folder)
             }
         }
-        guard i.stamp.size <= 64 << 20 else { throw ArchiveError.tooLong }; let d = try readFile(i.url); guard let s = String(data: d, encoding: .utf8) else { throw ArchiveError.missingDecoder }; let m = Redact.couldBe(d) ? Data(Redact.text(s).utf8) : d
+        guard i.stamp.size <= 64 << 20 else { throw ArchiveError.tooLong }; let d = try readFile(i.url); let m = try Self.masked(d)
         guard try Stamp(i.url) == i.stamp else { throw ArchiveError.changed }
         return try finished(i, digest(d), Int64(d.count), old, folder) { put in try m.withUnsafeBytes { try put($0) } } sum: { digest(m) }
+    }
+    /// A text with its logins masked. One that is not UTF-8 (a tool's output with stray bytes) is read a byte to a letter, so every byte but a masked one stays as it was.
+    static func masked(_ d: Data) throws -> Data {
+        guard Redact.couldBe(d) else { return d }
+        if let s = String(data: d, encoding: .utf8) { return Data(Redact.text(s).utf8) }
+        guard let s = String(data: d, encoding: .isoLatin1), let m = Redact.text(s).data(using: .isoLatin1) else { throw ArchiveError.missingDecoder }
+        return m
     }
     private func database(_ i: OriginalItem, _ old: SavedOriginal?, _ folder: OriginalsFolderOnDrive) throws -> Outcome {
         // The passing copy lies on this Mac. A small one may, even where little is free, because it is gone again at once.
@@ -339,39 +346,18 @@ enum OriginalsScratch {
 }
 
 /// Only the private scratch file inspected or written here can be published.
+/// The chat is read with the app's own decoder, masked line by line and packed again with Zstandard's own compressor, built into the app: no Mac needs a zstd program.
 enum MaskedZstd {
     /// A few pictures sent at once make one line of ten million letters and more. Longer than this no line is held in memory.
     static let lineLimit = 64 << 20
-    static var tool: String? { ["/usr/bin/zstd", "/opt/homebrew/bin/zstd", "/usr/local/bin/zstd"].first(where: FileManager.default.isExecutableFile) }
-    @discardableResult static func write(_ from: URL, to: URL, using tool: String? = MaskedZstd.tool, stops: () throws -> Void) throws -> FileHandle {
+    @discardableResult static func write(_ from: URL, to: URL, stops: () throws -> Void) throws -> FileHandle {
         let input = try openReader(from)
         defer { try? input.close() }
         let fd = Darwin.open(to.path, O_RDWR | O_CREAT | O_EXCL | O_CLOEXEC, 0o600)
         guard fd >= 0 else { throw ArchiveError.scratchFull }
         let target = FileHandle(fileDescriptor: fd, closeOnDealloc: true)
-        let encoder = Process(), ended = DispatchSemaphore(value: 0)
-        var writer: FileHandle?
-        if let tool {
-            guard let pipe = Pipe.whole() else { throw POSIXError(.EMFILE) }
-            encoder.executableURL = URL(fileURLWithPath: tool); encoder.arguments = ["-qc"]; encoder.environment = [:]
-            encoder.standardError = FileHandle.nullDevice; encoder.qualityOfService = .utility
-            encoder.terminationHandler = { _ in ended.signal() }
-            encoder.standardInput = pipe; encoder.standardOutput = target
-            try encoder.run()
-            writer = pipe.fileHandleForWriting
-            _ = fcntl(pipe.fileHandleForWriting.fileDescriptor, F_SETNOSIGPIPE, 1)
-        } else {
-            // Inspect the exact bytes to be copied, never a second open of the source.
-            var room = 1100 << 20
-            while let d = try autoreleasepool(invoking: { try input.read(upToCount: 128 << 10) }), !d.isEmpty {
-                try stops()
-                guard d.count <= room else { throw ArchiveError.missingDecoder }
-                room -= d.count
-                do { try target.write(contentsOf: d) } catch { throw ArchiveError.scratchFull }
-            }
-            try target.seek(toOffset: 0)
-        }
-        let reader = ZstdReader(writer == nil ? target : input)
+        let packer = try ZstdPacker(target)
+        let reader = ZstdReader(input)
         var line = Data()
         func append(_ chunk: Data) throws {
             guard chunk.count <= lineLimit - line.count else { throw ArchiveError.tooLong }
@@ -380,8 +366,7 @@ enum MaskedZstd {
         func give(_ d: Data, _ end: Bool) throws {
             var m = MaskedLine.mask(end ? d.dropLast() : d)
             if end { m.append(10) }
-            if writer == nil, m != d { throw ArchiveError.missingDecoder }
-            try writer?.write(contentsOf: m)
+            try packer.write(m)
         }
         do {
             while let d = try reader.read(upToCount: 128 << 10) {
@@ -389,19 +374,13 @@ enum MaskedZstd {
                 while let e = d[from...].firstIndex(of: 10) { try append(d[from...e]); try autoreleasepool { try give(line, true) }; line = Data(); from = e + 1 }
                 try append(d[from...])
             }
-            if writer == nil, reader.skipped { throw ArchiveError.missingDecoder }
             if !line.isEmpty { try give(line, false) }
-            if let writer {
-                try writer.close()
-                guard ended.wait(timeout: .now() + 60) == .success else { throw ArchiveError.stuckDecoder }
-                guard encoder.terminationStatus == 0 else { throw ArchiveError.scratchFull }
-            }
+            try packer.finish()
         } catch {
-            if encoder.isRunning { encoder.terminate() }
-            try? writer?.close()
             if let fault = error as? ZstdReader.Fault, fault != .timeout { throw ArchiveError.missingDecoder }
             throw error
         }
+        try target.seek(toOffset: 0)
         return target
     }
 }

@@ -74,10 +74,10 @@ final class World {
     let folder: URL, direct: Place, far: Place, desktop = FakeDesktop(), net = FakeNet(), keys = FakeKeys(), context: HelperContext, base: Int
     private(set) var vpn: ProxyEngine
     var parts: ProxyEngine.Parts
-    init(engine: EngineBuild = EngineBuild(folder: URL(fileURLWithPath: "/nowhere"), engineSum: nil, rulesSum: nil, codeSum: nil, tested: true), _ change: (inout ProxyConfig) -> Void = { _ in }) async throws {
+    init(country: String = "NL", engine: EngineBuild = EngineBuild(folder: URL(fileURLWithPath: "/nowhere"), engineSum: nil, rulesSum: nil, codeSum: nil, tested: true), _ change: (inout ProxyConfig) -> Void = { _ in }) async throws {
         folder = FileManager.default.temporaryDirectory.appending(path: "vpn-test-" + UUID().uuidString.prefix(8))
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true, attributes: [.posixPermissions: 0o700])
-        direct = try Place("198.51.100.1", "GB"); far = try Place("203.0.113.9", "NL"); base = try Self.ports()
+        direct = try Place("198.51.100.1", "GB"); far = try Place("203.0.113.9", country); base = try Self.ports()
         let d = direct, sites = CheckSites(exit: ["api.openai.com", "api.anthropic.com"].map { URL(string: "http://\($0):443/close")! }, own: URL(string: "http://127.0.0.1:\(d.port)/close")!, vendor: { v in URL(string: "http://\(v.sites[0]):443/close")! })
         let store = try ConfigStore(url: folder.appending(path: "config.json"))
         try await store.update { [base, far] in $0.proxy.kind = "http"; $0.proxy.endpoint = "127.0.0.1:\(far.port)"; $0.proxy.localPort = base; $0.proxy.by = "apps"; $0.proxy.apps = ["codex", "claude"]; $0.proxy.domains = VPNVendor.openai.sites + VPNVendor.anthropic.sites; change(&$0.proxy) }

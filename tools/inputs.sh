@@ -36,7 +36,7 @@ list_inputs() {
     check_agent_files || return 1
     links=({Sources,Tests}(N@) {Sources,Tests}/**/*(DN@))
     (( ! $#links )) || { print -ru2 -- "$links[1] is a link. Builds take ordinary files only."; return 1; }
-    inputs=(Package.swift packaging/agent/$^agentFiles {Sources,Tests}/**/*.(swift|xcstrings|mahfilm)(DN.))
+    inputs=(Package.swift packaging/agent/$^agentFiles {Sources,Tests}/**/*.(swift|xcstrings|mahfilm)(DN.) Sources/CZstd/**/*.(c|h)(DN.) Sources/CZstd/(LICENSE|README.md|SHA256SUMS)(N.))      # CZstd: Zstandard's compressor, in C
     for item in $testInputs; do
         if [[ -d $item && ! -L $item ]]; then
             others=($item/**/*(N.))
@@ -58,6 +58,6 @@ list_inputs() {
     done
     others=({Sources,Tests}/**/*(DN.))
     for item in ${others:|inputs}; do
-        [[ ${item:t} == .DS_Store ]] || print -ru2 -- "Left out $item. Only Swift files and languages are sent."
+        [[ ${item:t} == .DS_Store ]] || print -ru2 -- "Left out $item. Only Swift files, languages and the C of Sources/CZstd are sent."
     done
 }

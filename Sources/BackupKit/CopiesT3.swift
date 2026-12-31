@@ -49,7 +49,13 @@ final class T3Store {
         }
         return out
     }
-    static func provider(_ s: String) -> Provider { let s = s.lowercased(); return s.contains("claude") || s.contains("anthropic") ? .claude : ["antigravity", "gemini", "google"].contains(where: s.contains) ? .antigravity : .codex }
+    /// `s`: T3 Code's driver ("claudeAgent", "codex", "cursor", "opencode", "githubCopilot", "muse"), or in its first file the model. A newer driver is matched only
+    /// whole, because it can run another maker's model and a model name may contain its word. These are the names AllowanceParser.t3Accounts reads too.
+    static func provider(_ s: String) -> Provider {
+        let s = s.lowercased()
+        switch s { case "cursor", "grok": return .grok; case "opencode": return .opencode; case "githubcopilot", "copilot": return .copilot; case "muse": return .muse; default: break }
+        return s.contains("claude") || s.contains("anthropic") ? .claude : ["antigravity", "gemini", "google"].contains(where: s.contains) ? .antigravity : .codex
+    }
     /// All of it is as it was at one moment, and T3 Code can go on writing meanwhile. Only the IDs are put in order: sorting the messages themselves would
     /// write a long chat to a temporary file, with nothing removed from it.
     func said(in thread: String) throws -> [Said] {

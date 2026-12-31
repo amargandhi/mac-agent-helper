@@ -10,7 +10,7 @@ struct ColoursTab: View {
         SettingsPage {
             if let failure = store.problems[MenuBarTab.key] { ProblemNote(failure) }
             ColourPage(
-                choices: ColourChoices(known: store.model.fleet?.accounts ?? [], seen: seen, colours: Colours.store.value),
+                choices: ColourChoices(known: store.model.fleet?.accounts ?? [], seen: seen, colours: Colours.store.value, providers: store.model.shown.all),
                 pick: { change($0.id, $1) },
                 pickAccount: { change("account:" + $0, $1) },
                 reset: { asks = true }
@@ -41,9 +41,9 @@ extension CataloguePanel {
 
 extension ColourChoices {
     /// Those with an account first, then the makers of the models that were used, then any that already has a colour of its own. Before there is anything to see, the ones an account can be added for.
-    init(known: [AccountUsage], seen: [Brand] = [], colours: ChartColours) {
-        let mine = Provider.allCases.filter { p in known.contains { $0.provider == p } }.map(Brand.of), chosen = colours.picked.keys.map(\.rawValue).sorted().compactMap { Brand[$0] }
-        for b in mine + seen + chosen + (mine.isEmpty && seen.isEmpty ? Provider.allCases.map(Brand.of) : []) where CatalogueRules.colourProducts.contains(b.id) && !products.contains(b) { products.append(b) }
+    init(known: [AccountUsage], seen: [Brand] = [], colours: ChartColours, providers: [Provider] = Provider.allCases) {
+        let mine = providers.filter { p in known.contains { $0.provider == p } }.map(Brand.of), chosen = colours.picked.keys.map(\.rawValue).sorted().compactMap { Brand[$0] }
+        for b in mine + seen + chosen + (mine.isEmpty && seen.isEmpty ? providers.map(Brand.of) : []) where CatalogueRules.colourProducts.contains(b.id) && !products.contains(b) { products.append(b) }
         for (f, hex) in colours.picked { picked[f.rawValue] = hex }
         let hues = ChartColours.hues(known, own: colours.accounts)
         for account in known {

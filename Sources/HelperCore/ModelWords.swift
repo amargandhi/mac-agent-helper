@@ -15,7 +15,7 @@ public enum CapacityWords {
     /// By the name of the choice that is wrong.
     public static func wrong(_ name: String) -> String {
         switch name {
-        case "provider": "--provider must be claude, codex or antigravity"
+        case "provider": "--provider must be \(Provider.idList)"
         case "kind": "--kind must be chat or agent"
         case "effort": "--effort must be low, medium, high, xhigh or max"
         case "speed": "--speed must be standard or fast"

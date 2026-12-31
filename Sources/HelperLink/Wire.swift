@@ -32,7 +32,8 @@ public enum JSONValue: Codable, Sendable, Hashable, ExpressibleByStringLiteral, 
 public enum Wire {
     public static let schema = "agentbar/1"
     public static func encoder(pretty: Bool = false) -> JSONEncoder { let e = JSONEncoder(); e.dateEncodingStrategy = .iso8601; e.outputFormatting = pretty ? [.prettyPrinted, .sortedKeys, .withoutEscapingSlashes] : [.sortedKeys, .withoutEscapingSlashes]; return e }
-    public static func decoder() -> JSONDecoder { let d = JSONDecoder(); d.dateDecodingStrategy = .iso8601; return d }
+    /// A row with a word from a newer version in it (`NewerWord`) is left out, and the rest is read.
+    public static func decoder() -> JSONDecoder { let d = WireDecoder(); d.dateDecodingStrategy = .iso8601; return d }
     /// Any Codable as a JSONValue, and back.
     public static func value<T: Encodable>(_ v: T) -> JSONValue { guard let d = try? encoder().encode(v) else { return .null }; return value(json: d) ?? .null }
     /// The bytes of one value for `Answer(raw:)`. Something that cannot be written is null, as in `value`.

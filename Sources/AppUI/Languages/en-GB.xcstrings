@@ -12731,6 +12731,28 @@
     }
    }
   },
+  "Field.accounts.shown": {
+   "comment": "Settings. Heading of the card with one switch for each provider (Claude, Codex, Grok Build and so on) in Accounts. Name of the setting accounts.shown.",
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Show providers"
+     }
+    }
+   }
+  },
+  "Field.accounts.shown.what": {
+   "comment": "Settings. Small text under the heading “Providers shown”: a hidden provider is not drawn, but its limits and chats are still read and kept.",
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Turn one off to hide it from the app and answers to agents. We still check limits and keep chats."
+     }
+    }
+   }
+  },
   "Field.accounts.status": {
    "comment": "Providers, switch under the list of status pages",
    "localizations": {
@@ -39953,6 +39975,16 @@
      "stringUnit": {
       "state": "translated",
       "value": "Set-up"
+     }
+    }
+   }
+  },
+  "Acknowledgements.theSavedCodexChats": {
+   "localizations": {
+    "en-GB": {
+     "stringUnit": {
+      "state": "translated",
+      "value": "Compresses Codex chats again when saving them after hiding logins."
      }
     }
    }

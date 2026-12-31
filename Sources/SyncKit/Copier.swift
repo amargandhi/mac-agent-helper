@@ -102,8 +102,8 @@ struct Copier: Sendable {
         try walk(""); return (o, t)
     }
     /// A listing is one name per line, so names with line breaks or tabs cannot be carried. No tool here makes such names.
-    /// Antigravity keeps pictures and web pages beside its transcripts. Only the transcripts are chats. The rules are PeerScripts.kept, which
-    /// the gate on the other Mac keeps to as well.
+    /// Antigravity keeps pictures and web pages beside its transcripts, and Gemini CLI logs, tool output and checkpoints beside its chats.
+    /// Only those are chats. The rules are PeerScripts.kept, which the gate on the other Mac keeps to as well.
     static func usable(_ rel: String, _ left: inout Left, _ store: String = "") -> Bool {
         switch PeerScripts.kept(rel, store: store) { case nil: return true; case .notChat?: break; case .name?: left.names += 1; case .database?: left.databases += 1; case .login?: left.logins += 1; case .ours?: break }
         return false

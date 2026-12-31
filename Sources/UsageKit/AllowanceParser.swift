@@ -57,6 +57,12 @@ enum AllowanceParser {
         return .init(product: "muse", source: "cli", plan: plan(a["tier"]), checkedAt: min(checked ?? now, now), windows: windows)
     }
 
+    /// One plain address and nothing else.
+    static func email(_ value: Any?) -> String? {
+        guard let s = value as? String, s.utf8.count <= 254 else { return nil }
+        return s.wholeMatch(of: #/[a-zA-Z0-9._%+\-]{1,100}@[a-zA-Z0-9\-]+(?:\.[a-zA-Z0-9\-]+)+/#) != nil ? s.lowercased() : nil
+    }
+
     private static func t3Window(_ w: Object) -> LimitWindow? {
         let kind: String
         switch w["id"] as? String {
@@ -72,9 +78,15 @@ enum AllowanceParser {
         return window(w, kind, reset: ClaudeLimits.date(w["resetsAt"]))
     }
 
-    static func t3(_ data: Data, now: Date) -> [ProviderAllowance] {
+    static func t3(_ data: Data, now: Date) -> [ProviderAllowance] { t3Accounts(data, now: now).map(\.allowance) }
+
+    /// One of T3 Code's accounts. `email`: the address T3 itself shows for it, only for a probe on this Mac (as ClaudeProbe reads Claude's).
+    /// T3's own key for the account is never kept.
+    struct T3Account: Sendable { var allowance: ProviderAllowance, email: String? }
+
+    static func t3Accounts(_ data: Data, now: Date) -> [T3Account] {
         guard let obj = object(data), obj["cached"] as? Bool == true else { return [] }
-        var rows: [ProviderAllowance] = [], seen = Set<String>()
+        var rows: [T3Account] = [], seen = Set<String>()
         func append(_ a: Object, limits: Object, time: Any?) {
             let product: String
             switch a["driver"] as? String {
@@ -84,15 +96,17 @@ enum AllowanceParser {
             case "githubCopilot", "copilot": product = "copilot"
             default: return
             }
+            // Grok Build's own probe reads this Mac's sign-in. T3's reading stays beside it only for an account T3 names.
+            if product == "grok", (a["id"] as? String)?.isEmpty != false { return }
             guard let checked = ClaudeLimits.date(time), checked <= now.addingTimeInterval(60),
                   let items = limits["windows"] as? [Object] else { return }
             var kinds = Set<String>()
             let windows = items.compactMap(t3Window).filter { kinds.insert($0.id).inserted }
-            let slot = rows.filter { $0.product == product }.count + 1
+            let slot = rows.filter { $0.allowance.product == product }.count + 1
             guard !windows.isEmpty, slot <= 8 else { return }
             if let id = a["id"] as? String, !seen.insert(product + "/" + id).inserted { return }
-            rows.append(.init(product: product, slot: slot, source: "t3", plan: plan(a["plan"]),
-                              checkedAt: min(now, checked), windows: windows))
+            rows.append(.init(allowance: .init(product: product, slot: slot, source: "t3", plan: plan(a["plan"]),
+                                               checkedAt: min(now, checked), windows: windows), email: email(a["email"])))
         }
         for a in obj["accounts"] as? [Object] ?? [] {
             if let limits = a["limits"] as? Object { append(a, limits: limits, time: limits["checkedAt"]) }

@@ -7,18 +7,23 @@ struct AllowanceRow: Identifiable, Equatable {
     let macID: String, mac: String, reading: ProviderAllowance, live: Bool
     let current: [LimitWindow], reset: Set<String>
     var id: String { macID + "/" + reading.id }
-    var brand: Brand { Brand[reading.product == "muse" ? "meta" : reading.product] ?? .unknown(reading.title) }
-    var icon: Brand { reading.product == "grok" ? Brand["grok-build"] ?? brand : brand }
+    var brand: Brand { Self.provider(of: reading.product).map(Brand.of) ?? Brand[reading.product] ?? .unknown(reading.title) }
+    var icon: Brand { Self.provider(of: reading.product).map(Brand.icon(of:)) ?? brand }
     var title: String {
         let name = reading.title + (reading.slot > 1 ? " · \(reading.slot)" : "")
         return PanelWords.join([name, reading.plan.map { HelperCore.Text.safe($0, max: 32) }])
     }
     var leading: LimitWindow? { current.first { $0.id == "overall" } ?? current.max { ($0.usedPercent ?? 0) < ($1.usedPercent ?? 0) } }
+    /// The provider whose own allowance this is. Every product read so far is one now: this second-class row is only for one that is not.
+    static func provider(of product: String) -> Provider? { Provider(rawValue: product) }
+    /// Not for a provider that is drawn first-class: once it has accounts, its allowance is in them, with bars and graphs, and is never shown twice.
+    /// Hidden providers have no rows: `ProvidersShown.fleet` has taken them out already.
     static func rows(_ fleet: FleetSnapshot?, down: Bool, now: Date) -> [Self] {
         guard let fleet else { return [] }
+        let drawn = Set(fleet.accounts.map(\.provider))
         return fleet.macs.flatMap { m in
             let live = !down && m.state == .live
-            return (m.allowances ?? []).map { row in
+            return (m.allowances ?? []).filter { provider(of: $0.product).map { !drawn.contains($0) } ?? true }.map { row in
                 Self(macID: m.id, mac: HelperCore.Text.safe(m.title), reading: row, live: live,
                      current: live ? row.windows.filter { row.isCurrent($0, at: now) } : [],
                      reset: Set(row.windows.filter { $0.resetPassed(at: now) }.map(\.id)))

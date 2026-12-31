@@ -69,8 +69,8 @@ let verbHelp: [String: String] = [
       The sensors are only read while somebody asks. What a Mac does not tell is left out, and ? in words. No fan is an empty list.
     """,
     "show": """
-    MacAgentHelper show [TOPIC] [ID] [--on MAC]
-    MacAgentHelper show capacity [--provider claude|codex|antigravity] [--speed standard|fast] [--account NAME] [--model ID] [--effort low|medium|high|xhigh|max] [--kind chat|agent] [--jobs N] [--json]
+    MacAgentHelper show [TOPIC] [ID] [--on MAC] [--provider NAME]
+    MacAgentHelper show capacity [--provider \(Provider.idChoices)] [--speed standard|fast] [--account NAME] [--model ID] [--effort low|medium|high|xhigh|max] [--kind chat|agent] [--jobs N] [--json]
       Estimate what a 5-hour window holds, what is left, how many typical jobs fit (with a range), and how --jobs N could be shared
       across accounts and time. Advice only; it starts nothing.
     MacAgentHelper show change --model NAME [--from-model NAME] [--since 7d] [--against 7d] [--json]
@@ -78,7 +78,7 @@ let verbHelp: [String: String] = [
       enough data). Without --from-model, compares the model with itself earlier.
       fleet has every Mac and account in one answer: room, who works, the tightest limit, space, versions, and who did not reply.
       limits (also usage), macs, drives, holds, needs and history take an ID or a name of their own.
-      storage takes a store ID, or claude, codex or antigravity. network, state, sync, backup and vpn are one for each Mac.
+      storage takes a store ID, or \(Provider.idList). network, state, sync, backup and vpn are one for each Mac.
       apps compares the versions of agent apps, commands and Xcode on every Mac, differences first. MacAgentHelper changes says when they changed.
       blocked shows what is in the way now. setup shows this Mac's settings.
       request ID checks an action on the Mac that sent it. Records are kept for 24 hours; unconfirmed ones for 7 days. A missing record proves nothing.
@@ -165,7 +165,7 @@ let verbHelp: [String: String] = [
     "runs": """
     MacAgentHelper runs [--days 7] [--after CURSOR] [--no-titles] [--json]
       Past chats on this Mac and how they ended, newest first, with the totals for the whole time. The next page is in the answer.
-    MacAgentHelper runs --all-macs [--range today|7d|30d|90d|month] [--on MAC] [--account NAME] [--provider claude|codex|antigravity] [--model ID] [--app NAME]
+    MacAgentHelper runs --all-macs [--range today|7d|30d|90d|month] [--on MAC] [--account NAME] [--provider \(Provider.idChoices)] [--model ID] [--app NAME]
         [--project NAME] [--stop finished|limit|error|interrupted|open|unknown] [--parent RUN] [--started-by RUN] [--subagents] [--limit N]
       One row for each chat with its account, Mac, app, model, tokens and end. A filter alone does the same. Titles are only of this Mac's chats.
       --parent finds a chat's own sub-agents. --started-by finds the chats it started through T3 Code, on any Mac and with any AI agent.

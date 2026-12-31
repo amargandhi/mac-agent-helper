@@ -15,6 +15,8 @@ import HelperCore
     case graphRings = "graph-rings", graphJapanese = "graph-japanese", graphCPU = "graph-cpu", graphDefault = "graph-default"
     case graphTokens = "graph-tokens", graphTotal = "graph-total", graphCost = "graph-cost", graphToday = "graph-today", graphProjects = "graph-projects", graphAccounts = "graph-accounts", graphNew = "graph-new", graphEmpty = "graph-empty", graphLate = "graph-late", graphMonth = "graph-month"
     case limitDue = "limit-due", limitDueByMac = "limit-due-by-mac", limitKept = "limit-kept", limitBehind = "limit-behind", limitBehindByMac = "limit-behind-by-mac", antigravity
+    /// All eight providers, the five newer ones as Antigravity's figures were at first. Then with Codex, Grok Build and GitHub Copilot hidden.
+    case everyProvider = "every-provider", providersHidden = "providers-hidden"
     static var links = PanelLinks.none
     private var chart: PanelChart? {
         switch self {
@@ -54,9 +56,10 @@ import HelperCore
         case .limit: m.panel.hidden = ["usage": ["claude/b"]]
         case .everything: m.panel = .init(sections: CataloguePanel.Section.allCases, rows: ["agents": 3], group: .account)
         case .limits, .macs, .waiting: m.panel = .init(CataloguePanel.Preset(rawValue: rawValue)!)
-        case .byAccount, .longByAccount, .gap, .nine, .usedUp, .openAccount, .openShort, .rowPointed, .renaming, .badSave, .narrow, .wide, .graph, .graphLeft, .graphNine, .graphAway, .graphNarrow, .graphHours, .graphHere, .limitDue, .limitKept, .limitBehind, .antigravity: m.panel.group = .account
+        case .byAccount, .longByAccount, .gap, .nine, .usedUp, .openAccount, .openShort, .rowPointed, .renaming, .badSave, .narrow, .wide, .graph, .graphLeft, .graphNine, .graphAway, .graphNarrow, .graphHours, .graphHere, .limitDue, .limitKept, .limitBehind, .antigravity, .everyProvider, .providersHidden: m.panel.group = .account
         default: break
         }
+        if self == .providersHidden { m.previewHides([.codex, .grok, .copilot]) }
         // Non-graph fixtures keep their original, explicitly graph-free layout.
         if chart == nil { m.panel.charts = [] }
         // `graph-default` is the whole panel as a new or restored one has it.
@@ -206,6 +209,11 @@ import HelperCore
             var other = [LimitWindow(id: "5h-claude", title: "5 hours, Claude and GPT", usedPercent: self == .antigravity ? 92 : 0, resetsAt: self == .antigravity ? ago(-2.2) : nil, durationSeconds: 18000), LimitWindow(id: "week-claude", title: "Week, Claude and GPT", usedPercent: 0, resetsAt: nil, durationSeconds: 604800)]
             for i in other.indices { other[i].extra = true }
             accounts[5] = account("antigravity/a", .antigravity, "sam@example.com", on: ["pro"], [window("5h", 0, gone: 10), window("week", 0, gone: 30)] + other, plan: nil)
+        }
+        if self == .everyProvider || self == .providersHidden {
+            accounts += PreviewData.newerProviders()
+            // Grok Build's own reading as well: it is in its account now, so it is not drawn a second time.
+            pro.allowances = [.init(product: "grok", source: "cli", plan: "Super", checkedAt: now, windows: [LimitWindow(id: "weekly", title: "weekly", usedPercent: 64, resetsAt: now.addingTimeInterval(39 * 3600), durationSeconds: nil)])]
         }
         var macs = [pro, mini, air]
         if isNine {

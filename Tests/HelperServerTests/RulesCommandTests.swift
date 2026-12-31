@@ -31,12 +31,14 @@ import Testing
         let r = try await Rig(); defer { r.done() }; let seen = Counter(), from = Date().addingTimeInterval(-7200).ISO8601Format()
         let x = router(r, Pages { u in seen.add(); #expect(u.path == "/api/v2/incidents.json"); return Data(#"{"incidents":[{"id":"a1","name":"Slow \"answers\"","status":"monitoring","impact":"minor","started_at":"\#(from)"}]}"#.utf8) })
         #expect(await ask(x, "outages").text == "No status page was read yet.")
-        await x.checkOutagesIfDue(); await x.checkOutagesIfDue(); #expect(seen.count == 2, "one for each provider")
-        let a = await ask(x, "outages"), all = try Wire.decode([ProviderOutage].self, from: #require(a.data?["outages"])); #expect(all.map(\.id).sorted() == ["claude/a1", "codex/a1"] && a.text.contains("not over") && a.text.contains("minor"), "\(a.text)")
+        // One for each provider whose page has a list of incidents: GitHub Copilot's has one too. Antigravity's, Gemini CLI's, Grok Build's and OpenCode's have none.
+        let read = Outages.pages.map(\.id); #expect(read == ["claude", "codex", "copilot"])
+        await x.checkOutagesIfDue(); await x.checkOutagesIfDue(); #expect(seen.count == read.count, "one for each provider")
+        let a = await ask(x, "outages"), all = try Wire.decode([ProviderOutage].self, from: #require(a.data?["outages"])); #expect(all.map(\.id).sorted() == read.map { $0 + "/a1" } && a.text.contains("not over") && a.text.contains("minor"), "\(a.text)")
         let own = await ask(x, "outages", ["provider": "codex"]); #expect(try Wire.decode([ProviderOutage].self, from: #require(own.data?["outages"])).count == 1); #expect(await ask(x, "outages", ["provider": "antigravity"]).error?.code == .notFound); #expect(await ask(x, "outages", ["days": 0]).error?.code == .usage)
         // Off, by either of the two switches.
         for f in ["history.outages", "accounts.status"] {
-            #expect(await r.ask("setup-set", ["action": "set", "values": .object([.init(f): false])], as: Rig.app).error == nil); await x.checkOutagesIfDue(now: Date().addingTimeInterval(9e4)); #expect(seen.count == 2, "\(f)")
+            #expect(await r.ask("setup-set", ["action": "set", "values": .object([.init(f): false])], as: Rig.app).error == nil); await x.checkOutagesIfDue(now: Date().addingTimeInterval(9e4)); #expect(seen.count == read.count, "\(f)")
             #expect(await r.ask("setup-set", ["action": "set", "values": .object([.init(f): true])], as: Rig.app).error == nil)
         }
     }

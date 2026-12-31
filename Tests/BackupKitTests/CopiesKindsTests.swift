@@ -47,11 +47,22 @@ import Testing
         let r = try await CopyRig(); try seed(r); try await r.on(["history.data": .array(HistoryKind.allCases.map { .string($0.rawValue) })])
         // Files that must not be opened cannot be: any try would be counted as unreadable.
         for p in [".claude/.credentials.json", ".codex/auth.json", ".codex/state_5.sqlite", ".gemini/antigravity/conversations/b1.db", ".gemini/antigravity/brain/b1/token.pem"] { chmod(r.home.appending(path: p).path, 0) }
-        let t = try await T3(r); for (i, w) in ["claudeAgent", "codex", "antigravity"].enumerated() { try await t.thread("t\(i)", "Said there", w); try await t.say("m\(i)", "x", "Asked in T3 with \(w), key \(CopyRig.secrets[0])", in: "t\(i)") }
+        // T3 Code's drivers, the newer ones as AllowanceParser.t3Accounts reads them.
+        let t = try await T3(r); for (i, w) in ["claudeAgent", "codex", "antigravity", "cursor", "opencode", "githubCopilot", "muse"].enumerated() { try await t.thread("t\(i)", "Said there", w); try await t.say("m\(i)", "x", "Asked in T3 with \(w), key \(CopyRig.secrets[0])", in: "t\(i)") }
         let s = await r.engine().run("asked"); #expect(quiet(s), "\(s.problems) \(String(describing: s.waitingFor))"); #expect(!s.leftOut.contains { $0.why == "unreadable" }, "\(s.leftOut)")
         let all = try await r.copies(), got = Set(all.map { "\($0.provider.rawValue)/\($0.kind.rawValue)" })
-        for p in Provider.allCases { for k in HistoryKind.kept(by: p) { #expect(got.contains("\(p.rawValue)/\(k.rawValue)"), "\(p) \(k)") } }
-        #expect(got.count == 26)
+        // The first three, as 1.0.1 copied them.
+        for p in Provider.first { for k in HistoryKind.kept(by: p) { #expect(got.contains("\(p.rawValue)/\(k.rawValue)"), "\(p) \(k)") } }
+        #expect(got.filter { g in Provider.first.contains { g.hasPrefix($0.rawValue + "/") } }.count == 26)
+        // A chat run in T3 Code with a newer provider is that provider's, not Codex's.
+        let newer = Provider.allCases.filter { !Provider.first.contains($0) }, t3 = Set(newer.filter { $0 != .gemini })
+        for p in t3 { #expect(got.contains("\(p.rawValue)/t3"), "\(p)") }
+        #expect(got.count == 26 + t3.count)
+        // Kept by them, and not copied yet: CopyScan has no reader for their own chat folders, and no T3 Code driver is known for Gemini CLI.
+        // When one is added, this fails and wants moving up.
+        withKnownIssue("Newer providers' own chats are not copied yet") {
+            for p in newer { for k in HistoryKind.kept(by: p) where k != .t3 || !t3.contains(p) { #expect(got.contains("\(p.rawValue)/\(k.rawValue)"), "\(p) \(k)") } }
+        }
         let text = try await r.everything()
         for x in CopyRig.secrets + ["TOOLSAID", "NEVEROPEN", "not json"] { #expect(!text.contains(x), "\(x.prefix(6))… is in a copy") }
         for x in ["Repair audio drift", "Look for the clip", "Prefers short cuts", "let a = 1", "1. Cut", "Cut tight", "Grade the sunset", "Child looks", "Old grade", "1. Grade", "Likes teal", "Look twice", "Shared skill", "Plan the shoot", "Child scouts", "Go early", "Bring lights", "Scout first", "Asked in T3 with codex", #""model":"opus""#] { #expect(text.contains(x), "\(x) is missing") }

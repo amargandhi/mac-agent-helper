@@ -159,7 +159,9 @@ private func date(_ s: String, _ zone: String) -> Date { let f = DateFormatter()
     }
     @Test func conditionsReadBackTheSame() throws {
         for c in ["agent:codex", "app:com.apple.TextEdit", "front:com.apple.TextEdit", "pid:123", "job:t_1", "drive:net:unas/share", "screen:external", "screen:mirror", "screens:2", "net:wifi", "net:ethernet", "net:Studio 5G", "vpn:AB-1", "power:ac", "power:battery", "power:charging", "above:40", "days:Mon,Fri@22:00-08:00"] { #expect(try AwakeCondition(c).id == c) }
-        for bad in ["", "drive", "drive:", "agent:gemini", "pid:1", "pid:x", "screens:0", "power:solar", "above:0", "above:100", "moon:full"] { #expect(throws: Failure.self) { _ = try AwakeCondition(bad) } }
+        // agent: takes only the agents MacKit sees running. A rule on one it cannot see, such as Gemini CLI, would never hold, so it is refused.
+        for p in Provider.allCases { if Provider.first.contains(p) { #expect(try AwakeCondition("agent:" + p.rawValue).id == "agent:" + p.rawValue) } else { #expect(throws: Failure.self) { _ = try AwakeCondition("agent:" + p.rawValue) } } }
+        for bad in ["", "drive", "drive:", "agent:nobody", "pid:1", "pid:x", "screens:0", "power:solar", "above:0", "above:100", "moon:full"] { #expect(throws: Failure.self) { _ = try AwakeCondition(bad) } }
     }
     @Test func shortcutsNeedAModifier() throws {
         #expect(try AwakeShortcut("Option+Control+K").text == "ctrl+opt+k"); #expect(try AwakeShortcut("cmd+shift+f5").text == "shift+cmd+f5"); for bad in ["k", "shift+k", "ctrl+", "ctrl+ctrl+k", "hyper+k", "ctrl+f99"] { #expect(throws: Failure.self) { _ = try AwakeShortcut(bad) } }

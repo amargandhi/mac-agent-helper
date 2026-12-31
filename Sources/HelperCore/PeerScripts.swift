@@ -189,7 +189,20 @@ public enum PeerScripts {
 
     /// The stores of Antigravity's own logs. Only the transcripts in them are chats.
     public static let transcriptStores = ProviderSpec.transcripts
-    /// Why a file is not shared. `notChat`: another kind of file in a store of transcripts.
+    /// The stores of Gemini CLI's tmp folders, which hold its logs, tool output, checkpoints and programs beside the chats.
+    public static let geminiStores = Provider.gemini.rawValue
+    /// Of a Gemini CLI tmp folder, only the chats and the marker that names their project: `<project>/chats/session-*.jsonl` (or the older
+    /// `.json`), a helper's chat `<project>/chats/<parent>/<id>.jsonl`, and `<project>/.project_root`. `bin` holds Gemini CLI's programs.
+    /// The same chats HistoryKit's GeminiChats reads.
+    public static func isGeminiChat(_ rel: String) -> Bool {
+        let p = parts(rel)
+        guard p.count >= 2, p[0] != "bin" else { return false }
+        if p.count == 2 { return p[1] == ".project_root" }
+        guard p[1] == "chats", let n = p.last else { return false }
+        if p.count == 3 { return n.hasPrefix("session-") && (n.hasSuffix(".jsonl") || n.hasSuffix(".json")) }
+        return p.count == 4 && n.hasSuffix(".jsonl")
+    }
+    /// Why a file is not shared. `notChat`: another kind of file in a store of transcripts or of Gemini CLI's chats.
     public enum Kept: Equatable, Sendable { case notChat, name, database, login, ours }
     /// Folders that hold logins. Nothing below one is listed, read or copied, however its name is written.
     public static func isShut(_ folder: String) -> Bool { let n = folder.lowercased(); return n == "secrets" || n.hasPrefix(".credentials") || n == "auth.json" }
@@ -207,6 +220,7 @@ public enum PeerScripts {
     /// and the gate on the Mac that has the files lets nothing else be read. A name must be plain: relative, one line, no tab, and no part
     /// that is empty, "." or "..". A listing is one name per line, so names with line breaks or tabs cannot be carried.
     public static func kept(_ rel: String, store: String) -> Kept? {
+        if store.hasPrefix(geminiStores), !isGeminiChat(rel) { return .notChat }
         if store.hasPrefix(transcriptStores) { let p = parts(rel); guard p.count == 4, p[1] == ".system_generated", p[2] == "logs", ["transcript.jsonl", "transcript_full.jsonl"].contains(p[3]) else { return .notChat } }
         let whole = rel.utf8.split(separator: 47, omittingEmptySubsequences: false)
         guard !rel.isEmpty, rel.utf8.first != 47, !whole.contains(where: { $0.isEmpty || $0.elementsEqual(".".utf8) || $0.elementsEqual("..".utf8) }), !parts(rel).contains(".."),

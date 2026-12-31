@@ -32,13 +32,12 @@ import Testing
         for l in s.split(separator: "\n").prefix(2) { #expect((try? JSONSerialization.jsonObject(with: Data(l.utf8))) != nil) }
         #expect(String(decoding: try #require(bytes(t.appending(path: "claude/projects/-work-film/s1/tool-results/a.txt"))), as: UTF8.self) == "fine\npassword: [removed]\nend\n"); #expect(names(t).filter { $0.hasPrefix("claude") && ($0.hasSuffix(".png") || $0.hasSuffix("history.jsonl")) }.isEmpty)
     }
-    /// Many at once, because each needs two other programs and the end of one must never be missed.
-    @Test(.enabled(if: MaskedZstd.tool != nil), .timeLimit(.minutes(2))) func packedChatsAreMaskedAndPackedAgain() async throws {
-        let r = try await rig("core"), tool = try #require(MaskedZstd.tool)
-        func zstd(_ args: [String]) throws { let p = Process(), end = DispatchSemaphore(value: 0); p.executableURL = URL(fileURLWithPath: tool); p.arguments = ["-q"] + args; p.terminationHandler = { _ in end.signal() }; try p.run(); #expect(end.wait(timeout: .now() + 20) == .success && p.terminationStatus == 0) }
-        for n in 0..<40 { let f = ".codex/sessions/2026/12/20/rollout-\(n).jsonl"; try r.write(f, CopyRig.codex("c\(n)", "hello") + result); try zstd(["--rm", r.home.appending(path: f).path]) }
+    /// Many at once. They are packed and read back with the app's own Zstandard code, so no zstd program is needed, here or on any Mac.
+    @Test(.timeLimit(.minutes(2))) func packedChatsAreMaskedAndPackedAgain() async throws {
+        let r = try await rig("core")
+        for n in 0..<40 { let f = ".codex/sessions/2026/12/20/rollout-\(n).jsonl.zst"; let to = r.home.appending(path: f); try FileManager.default.createDirectory(at: to.deletingLastPathComponent(), withIntermediateDirectories: true); try PackedBackupTests.pack(CopyRig.codex("c\(n)", "hello") + result).write(to: to) }
         let st = await r.engine().run("asked"), t = tree(r, "core").appending(path: "codex/sessions/2026/12/20"); #expect(quiet(st)); #expect(names(t).count == 40 && names(t).allSatisfy { $0.hasSuffix(".jsonl.zst") })
-        let out = r.top.appending(path: "one.jsonl"); try zstd(["-d", t.appending(path: "rollout-7.jsonl.zst").path, "-o", out.path]); let s = String(decoding: try Data(contentsOf: out), as: UTF8.self); #expect(s.contains("hello") && s.contains("last line") && !s.contains("hunter2"))
+        let s = String(decoding: try PackedBackupTests.unpack(t.appending(path: "rollout-7.jsonl.zst")), as: UTF8.self); #expect(s.contains("hello") && s.contains("last line") && !s.contains("hunter2"))
     }
     @Test(arguments: ["all", "core"]) func aChatThatGrewGetsOnlyItsNewBytes(_ level: String) async throws {
         let r = try await rig(level); try r.write(r.chat, String(repeating: result, count: 4000)); let e = r.engine(); _ = await e.run("asked"); let u = tree(r, level).appending(path: "claude/projects/-work-film/s1.jsonl"); var a = stat(), b = stat(); #expect(lstat(u.path, &a) == 0)

@@ -48,3 +48,84 @@ struct VPNCommandTests {
         #expect(throws: Failure.self) { try vpnStart(["vpn", "run", "claude", "--if-on"], ask: said(report(.failed, [.claude], listening: false)), start: start) }; #expect(throws: Failure.self) { try vpnStart(["vpn", "run", "claude", "--if-on"], ask: { _ in throw Failure(.appDown, "No helper.") }, start: start) }; #expect(started.count == 2)
     }
 }
+
+extension VPNCommandTests {
+    @Test func taskLaunchChecksTheExitAndKeepsCommandArgumentsLocal() throws {
+        var r = report(.on, [.codex])
+        r.exit = .init(address: "203.0.113.8", code: "US", at: Date(), same: false)
+        let args = ["vpn", "task", "codex", "--", "codex", "exec", "one argument", "--help"]
+        var ran = 0
+        let answer = try vpnStart(args, ask: { q in
+            #expect(q.verb == "vpn")
+            #expect(q.args == ["action": "check", "timeout_s": 30])
+            return Answer(req: q.id, text: "", data: Wire.value(r))
+        }, portFor: { regular in
+            #expect(regular == 48732)
+            return 57111
+        }, start: { words, env in
+            ran += 1
+            #expect(words == ["/usr/bin/sandbox-exec", "-p", VPNTask.profile(57111)] + args.dropFirst(4))
+            for k in ["HTTPS_PROXY", "https_proxy", "HTTP_PROXY", "http_proxy", "ALL_PROXY", "all_proxy"] {
+                #expect(env[k] == "http://127.0.0.1:57111")
+            }
+            #expect(env["NO_PROXY"] == "" && env["no_proxy"] == "" && env["NODE_USE_ENV_PROXY"] == "1")
+        })
+        #expect(answer == "" && ran == 1)
+    }
+
+    @Test func taskNeverFallsBackToRun() throws {
+        let args = ["vpn", "task", "claude", "--", "claude"]
+        func refused(_ r: VPNReport, _ port: UInt16 = 57111, _ a: [String]? = nil) {
+            #expect(throws: Failure.self) {
+                try vpnStart(a ?? args, ask: { Answer(req: $0.id, text: "", data: Wire.value(r)) },
+                             portFor: { _ in port }, start: { _, _ in Issue.record("Unexpected task launch") })
+            }
+        }
+        let us = VPNReport.Exit(address: "203.0.113.8", code: "US", at: Date(), same: false)
+        var r = report(.on, [.claude])
+        refused(r)
+        for bad in ["GB", "NL", nil] { r.exit = us; r.exit?.code = bad; refused(r) }
+        for same in [true, nil] { r.exit = us; r.exit?.same = same; refused(r) }
+        r.exit = us; r.exit?.at = Date() - 120; refused(r)
+        r.exit = us; refused(r, 48732); refused(r, 0)
+        r.checks = [.init(app: "claude", vendor: .anthropic, route: .vpn, through: true, address: us.address, code: "GB", at: Date(), seenBy: "vendor")]
+        refused(r)
+        r.checks = []
+        for a in [["vpn", "task", "claude"], ["vpn", "task", "claude", "--"], ["vpn", "task", "claude", "--", "-p"],
+                  ["vpn", "task", "codex", "--", "codex"], ["vpn", "task", "claude", "--if-on", "--", "claude"]] {
+            refused(r, 57111, a)
+        }
+        r.listening = false; refused(r)
+        r.listening = true; r.on = false; refused(r)
+    }
+
+    /// A real macOS process and child, with both test ports listening only on loopback.
+    @Test func taskProfileAllowsOnlyTheChosenPort() throws {
+        func listener() throws -> (Int32, UInt16) {
+            let fd = socket(AF_INET, SOCK_STREAM, 0)
+            var a = sockaddr_in()
+            a.sin_len = UInt8(MemoryLayout<sockaddr_in>.size)
+            a.sin_family = sa_family_t(AF_INET)
+            a.sin_addr.s_addr = inet_addr("127.0.0.1")
+            var n = socklen_t(a.sin_len)
+            let ok = withUnsafeMutablePointer(to: &a) { ptr in
+                ptr.withMemoryRebound(to: sockaddr.self, capacity: 1) {
+                    bind(fd, $0, n) == 0 && listen(fd, 2) == 0 && getsockname(fd, $0, &n) == 0
+                }
+            }
+            guard ok else { close(fd); throw Failure(.failed, "Could not bind test port.") }
+            return (fd, UInt16(bigEndian: a.sin_port))
+        }
+        let (one, allowed) = try listener()
+        defer { close(one) }
+        let (two, blocked) = try listener()
+        defer { close(two) }
+        func connect(_ port: UInt16) -> Abandon.Result {
+            Abandon.run("/usr/bin/sandbox-exec", ["-p", VPNTask.profile(allowed), "/bin/sh", "-c",
+                "/usr/bin/nc -z -w 1 127.0.0.1 \(port) && echo connected"], limit: 5)
+        }
+        let yes = connect(allowed), no = connect(blocked)
+        #expect(yes.ok && yes.out.contains("connected"), "\(yes.out)")
+        #expect(!no.ok && !no.timedOut && no.status == 1, "\(no.out)")
+    }
+}

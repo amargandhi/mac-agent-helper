@@ -9,7 +9,7 @@ struct UsagePage: View {
         if p.phase == .down {
             VStack {
                 if !store.place.filters.isEmpty || store.place.day != nil { UsagePath(store: store) }
-                if store.visibleProviders.count != Provider.allCases.count { UsageProviderButton(store: store) }
+                if store.visibleProviders.count != store.allProviders.count { UsageProviderButton(store: store) }
                 PageNote(title: DashWords.usageFailed, detail: p.problem, button: DashWords.retry) { store.retry() }
             }.padding()
         }

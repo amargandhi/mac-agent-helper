@@ -6,7 +6,13 @@ import HelperCore
 /// The product's own icon, so an account is recognised before its name is read.
 struct ProviderIcon: View {
     let provider: Provider; var size: CGFloat = 18
-    var body: some View { BrandIcon(brand: .of(provider), size: size) }
+    var body: some View { BrandIcon(brand: .icon(of: provider), size: size) }
+}
+extension Brand {
+    /// The picture and name that stand for a provider's accounts. Grok Build and Gemini CLI are the tools, whose makers' brands are wider than them.
+    static func icon(of p: Provider) -> Brand {
+        switch p { case .grok: Brand["grok-build"] ?? .of(p); case .gemini: Brand["gemini-cli"] ?? .of(p); default: .of(p) }
+    }
 }
 
 /// One product at any size. Its own icon where one of the Macs has it, or else its first letter in the same frame, which is never meant to look like a logo.

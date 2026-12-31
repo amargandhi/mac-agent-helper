@@ -61,6 +61,7 @@ struct AllowanceTests {
         {"id":"apiPercentUsed","kind":"monthly","usedPercent":32}]}},
         {"id":"private","driver":"cursor","limits":{"checkedAt":"\(at)","windows":[{"kind":"weekly","usedPercent":7}]}},
         {"id":"second","driver":"grok","limits":{"checkedAt":"\(at)","windows":[{"kind":"weekly","usedPercent":0}]}},
+        {"driver":"grok","limits":{"checkedAt":"\(at)","windows":[{"kind":"weekly","usedPercent":55}]}},
         {"driver":"codex","limits":{"checkedAt":"\(at)","windows":[{"kind":"weekly","usedPercent":6}]}},
         {"driver":"muse","limits":{"windows":[{"kind":"weekly","usedPercent":38}]}},
         {"driver":"opencode","limits":{"checkedAt":"\(at)","windows":[{"kind":"session","usedPercent":4}]}}],
@@ -86,7 +87,9 @@ struct AllowanceTests {
     }
 
     @Test func realProcessesUseOnlyReadOnlyCommands() async throws {
+        // Grok Build is read by its own probe now, never here.
         let reader = try fixture(["grok": """
+            touch "$HOME/grok-ran"
             if [ "$*" = "--help" ]; then echo '  usage   Show plan'; exit 0; fi
             [ "$*" = "usage --json" ]
             echo '{"status":"ok","usedPercent":33.4,"partialFailure":null}'
@@ -101,8 +104,9 @@ struct AllowanceTests {
             """])
         defer { try? FileManager.default.removeItem(atPath: reader.home) }
         let rows = await reader.read(now: now)
-        #expect(rows.map(\.product) == ["copilot", "grok", "muse"])
-        #expect(rows.map { $0.windows.first?.usedPercent } == [67,33.4,90])
+        // Grok Build, Copilot and Muse Code have probes of their own now (GrokProbeTests, ToolLimitsProbeTests). T3 named no Grok Build account, so nothing is a row here.
+        #expect(rows.isEmpty)
+        #expect(!FileManager.default.fileExists(atPath: reader.home + "/grok-ran"))
     }
 
     @Test func olderCLIAndFailedResponsesCannotSendPromptsOrFakeData() async throws {
@@ -116,13 +120,13 @@ struct AllowanceTests {
             """])
         defer { try? FileManager.default.removeItem(atPath: reader.home) }
         let rows = await reader.read(now: now)
-        #expect(rows.count == 2 && rows.allSatisfy { $0.windows.isEmpty })
+        #expect(rows.isEmpty)
         #expect(!FileManager.default.fileExists(atPath: reader.home + "/unsafe"))
     }
 
     @Test func currentCachePreventsASecondProviderRequest() async throws {
         let reader = try fixture(["grok": #"touch "$HOME/extra""#, ".t3/bin/t3": """
-            echo '{"cached":true,"accounts":[{"driver":"cursor","limits":{"checkedAt":"\(at)","windows":[{"id":"totalPercentUsed","kind":"monthly","usedPercent":27}]}}]}'
+            echo '{"cached":true,"accounts":[{"id":"a","driver":"cursor","limits":{"checkedAt":"\(at)","windows":[{"id":"totalPercentUsed","kind":"monthly","usedPercent":27}]}}]}'
             """])
         defer { try? FileManager.default.removeItem(atPath: reader.home) }
         let rows = await reader.read(now: now)

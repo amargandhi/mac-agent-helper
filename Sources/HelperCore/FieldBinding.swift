@@ -53,6 +53,14 @@ public struct FieldBinding: Sendable {
             .absent { $0[keyPath: path] == nil }
     }
 
+    /// accounts.shown: the providers shown, kept as the ones hidden. Every provider not named stays shown, new ones too.
+    static func shownProviders(_ path: Path<Config, [String]?>) -> Self {
+        plain(path, read: { hidden in .array(Provider.allCases.map(\.rawValue).filter { !(hidden ?? []).contains($0) }.map { JSONValue.string($0) }) }) { current, value in
+            guard case .array(let list)? = value else { current = nil; return }; let shown = list.compactMap(\.string)
+            let hidden = Provider.allCases.map(\.rawValue).filter { !shown.contains($0) }; current = hidden.isEmpty ? nil : hidden
+        }.absent { $0[keyPath: path] == nil }
+    }
+
     static func whole(_ path: Path<Config, Int>) -> Self {
         plain(path, read: { .number(Double($0)) }) { current, value in
             if let number = value?.double { current = Int(number) }

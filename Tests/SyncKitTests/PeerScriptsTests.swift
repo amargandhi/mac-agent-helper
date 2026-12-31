@@ -144,10 +144,18 @@ private enum Before {
         let names = ["a.jsonl", "p q/it's é.jsonl", "settings.json", "x/auth.json", "secrets/a.jsonl", "Secrets/x", ".env.local", "k.pem", "my-token.txt", "a.sqlite", "a.db-wal",
                      ".DS_Store", "._a", ".agenthelper-part-1", "../x", "a/../x", "/etc/passwd", "./a.jsonl", "a//b", "a/", "", "a\nb", "a\tb", "a\u{0}b", "..\u{301}/x",
                      "c1/.system_generated/logs/transcript.jsonl", "c1/.system_generated/logs/transcript_full.jsonl", "c1/picture.png", "c1/.system_generated/logs/other.jsonl"]
-        for store in ["claude-projects", "x", ChatStore.transcripts, ChatStore.transcripts + "-ide"] {
-            for n in names { var l = Left(); #expect(Copier.usable(n, &l, store) == (PeerScripts.kept(n, store: store) == nil), "\(store) \(n.debugDescription)") }
+        let gemini = ["p/chats/session-2026-12-30T10-00-a1b2c3d4.jsonl", "p/chats/session-1.json", "p/chats/session-p1/h1.jsonl", "p/.project_root", "p/logs.json", "p/checkpoint-tag.json",
+                      "p/tool-outputs/s/out.json", "p/shell_history", "p/chats/notes.json", "p/chats/session-p1/deeper/h2.jsonl", "p/chats/session-p1/h1.json", "bin/rg", "bin/chats/session-x.jsonl", "top.json", "p/chats/session-secrets.jsonl"]
+        for store in ["claude-projects", "x", ChatStore.transcripts, ChatStore.transcripts + "-ide", "gemini-tmp", "gemini-sandbox-tmp"] {
+            for n in names + gemini { var l = Left(); #expect(Copier.usable(n, &l, store) == (PeerScripts.kept(n, store: store) == nil), "\(store) \(n.debugDescription)") }
         }
         #expect(PeerScripts.kept("c1/picture.png", store: ChatStore.transcripts) == .notChat && PeerScripts.kept("settings.json", store: "x") == .login && PeerScripts.kept("../x", store: "x") == .name)
+        // Of Gemini CLI's folders, only its chats and the marker naming their project. Logs, tool output, checkpoints and its programs stay.
+        for store in ChatStore.usual.filter({ $0.kind == Provider.gemini.rawValue }).map(\.id) {
+            #expect(gemini.filter { PeerScripts.kept($0, store: store) == nil } == Array(gemini.prefix(4)), "\(store)")
+            #expect(PeerScripts.kept("p/logs.json", store: store) == .notChat && PeerScripts.kept("p/chats/session-token.jsonl", store: store) == .login)
+        }
+        #expect(Set(ChatStore.usual.filter { $0.kind == Provider.gemini.rawValue }.map(\.id)) == ["gemini-tmp", "gemini-sandbox-tmp"])
         #expect(ChatStore.transcripts == PeerScripts.transcriptStores && FileCopy.skip("a.sqlite") == .database && FileCopy.skip("a/.netrc") == .login && FileCopy.isShut(".Credentials-x"))
     }
     /// The hash's input is written once, in PeerScripts, and read back there by the gate.

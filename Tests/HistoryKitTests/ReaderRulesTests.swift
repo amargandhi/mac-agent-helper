@@ -245,7 +245,12 @@ struct ReaderRulesTests {
 
     @Test func coverageAndMasking() async throws {
         let all = ReaderRules.builtIn, mask = try #require(all.first { $0.name == "mask" })
-        #expect(mask.providers == ["claude", "codex", "antigravity", "t3"] && mask.plain && mask.packed && mask.copies)
+        // Clean.masked decides for every provider's words, saved copies too. A provider that another rule knows and mask does not
+        // would be passed over when mask is raised, and its copies would keep what the older rule left in.
+        #expect(Set(["claude", "codex", "antigravity", "t3"]).isSubset(of: mask.providers))
+        let known = Set(all.filter { $0.uses(.search) || $0.uses(.copies) }.flatMap(\.providers))
+        #expect(mask.providers == known && known == Set(Provider.allCases.map(\.rawValue) + ["t3"]))
+        #expect(mask.plain && mask.packed && mask.copies)
         #expect(mask.readers == [.search])
         for reader in RuleQueue.allCases {
             for tool in Provider.allCases.map(\.rawValue) + (reader == .copies ? ["t3"] : []) {

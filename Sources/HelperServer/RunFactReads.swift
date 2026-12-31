@@ -17,7 +17,7 @@ extension Router {
         guard q.from < q.to else { throw Failure(.usage, "The end must be after the start.") }
         q.model = try args.text("model"); q.app = try args.text("app"); q.project = try args.text("project"); q.parent = try args.text("parent"); q.startedBy = try args.text("started_by"); q.after = try args.text("after"); q.runs = try args.list("runs")
         q.branch = try args.flag("branch")
-        if let p = try args.text("provider") { guard Provider(rawValue: p) != nil else { throw Failure(.usage, "provider must be claude, codex or antigravity.") }; q.provider = p }
+        if let p = try args.text("provider") { guard Provider(rawValue: p) != nil else { throw Failure(.usage, "provider must be \(Provider.idList).") }; q.provider = p }
         if let t = try args.text("stop") { guard ["finished", "limit", "error", "interrupted", "open", "unknown"].contains(t) else { throw Failure(.usage, "stop must be finished, limit, error, interrupted, open or unknown.") }; q.stop = t }
         if let m = try args.text("mac"), m != "all" { q.mac = m == "unknown" ? "" : m == "me" ? c.macID : try await resolveMac(m) }
         if let a = try args.text("account") { q.account = a == "unknown" ? "" : try Self.account(a, in: accounts).id }

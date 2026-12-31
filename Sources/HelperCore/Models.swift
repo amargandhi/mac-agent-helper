@@ -31,8 +31,30 @@ public struct Reading<Value: Codable & Sendable>: Codable, Sendable {
 
 // MARK: Usage
 extension Reading: Equatable where Value: Equatable {}
-public enum Provider: String, Codable, Sendable, CaseIterable { case claude, codex, antigravity
-    public var title: String { switch self { case .claude: "Claude"; case .codex: "Codex"; case .antigravity: "Antigravity" } } }
+/// Every provider is first-class: an account where it can name one, token history from its chats, limits and graphs.
+/// The first three came first. The others are newer than 1.0.1, so a Mac on 1.0.1 or older never gets them (`isKnownTo`).
+/// Every provider id, for messages that list them, so the list never falls behind: "claude, codex, … or muse" and "claude|codex|…|muse".
+extension Provider {
+    public static let idList: String = { let a = allCases.map(\.rawValue); return a.dropLast().joined(separator: ", ") + " or " + a.last! }()
+    public static let idChoices: String = allCases.map(\.rawValue).joined(separator: "|")
+}
+
+public enum Provider: String, Codable, Sendable, CaseIterable { case claude, codex, antigravity, grok, gemini, opencode, copilot, muse
+    public var title: String { switch self { case .claude: "Claude"; case .codex: "Codex"; case .antigravity: "Antigravity"; case .grok: "Grok Build"; case .gemini: "Gemini CLI"; case .opencode: "OpenCode"; case .copilot: "GitHub Copilot"; case .muse: "Muse Code" } }
+    /// One this version does not know comes from a newer Mac. It costs only the row it is in (`NewerWord`, `Wire.decoder()`).
+    public init(from d: Decoder) throws {
+        let word = try d.singleValueContainer().decode(String.self)
+        guard let p = Self(rawValue: word) else { throw DecodingError.dataCorrupted(.init(codingPath: d.codingPath, debugDescription: "Provider \(word) is newer than this version.", underlyingError: NewerWord(word))) }
+        self = p
+    }
+    /// The providers a helper of 1.0.1 or older can decode. Anything it cannot decode would make it drop a whole answer.
+    public static let first: Set<Provider> = [.claude, .codex, .antigravity]
+    /// A helper of `version` (as it reports it, "1.0.1") can read this provider. An unknown version is taken as old.
+    public func isKnownTo(version: String?) -> Bool { Self.first.contains(self) || Self.newerThanFirst(version) }
+    public static func newerThanFirst(_ version: String?) -> Bool {
+        guard let v = version?.split(separator: ".").map({ Int($0) ?? 0 }), !v.isEmpty else { return false }
+        let p = v + [0, 0, 0]; return (p[0], p[1], p[2]) > (1, 0, 1)
+    } }
 public struct LimitWindow: Codable, Sendable, Identifiable, Hashable {
     public var id: String                 // "5h", "week", "week-opus", or the provider's own meter name
     public var title: String              // "5 hours", "Week"

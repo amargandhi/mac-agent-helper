@@ -89,6 +89,7 @@ final class SettingsStore {
                     guard !Task.isCancelled else { return }
                     config = try Self.config(from: answer.data)
                     configProblem = nil
+                    model.show(ProvidersShown(config))
                 } catch {
                     guard !Task.isCancelled else { return }
                     configProblem = Self.failure(error)
@@ -197,6 +198,7 @@ final class SettingsStore {
         guard let a = await run(k, "setup-set", ["action": "set", "values": .object(values)].merging(only) { $1 }) else { return false }
         if a.outcome == .partial { fail(k, Failure(.failed, HelperCore.Text.safe(a.text, max: 300))) }      // saved, but something in it does not work
         if values.keys.contains(where: { $0.hasPrefix("menubar.") }) { await model.loadPanelLayout() }
+        if let v = values["accounts.shown"] { model.show(ProvidersShown(shownValue: v)) }      // drawn everywhere at once, not at the next look at the settings
         return true
     }
 

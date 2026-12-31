@@ -124,7 +124,7 @@ struct LanguageTests {
         for s in SetupFields.all {
             #expect(l.text("Field.\(s.id)", []) != nil && l.text("Field.\(s.id).what", []) != nil, "\(s.id)")
             if let u = s.unit, u != "GB" { #expect(l.text("Field.unit.\(u)", []) != nil, "\(u)") }
-            guard !["history.providers", "vpn.vendors", "vpn.apps", "vpn.through", "vpn.browsers_off", "vpn.sites", "menubar.sections"].contains(s.id) else { continue }     // names of products and websites, and sections named elsewhere
+            guard !["history.providers", "accounts.shown", "vpn.vendors", "vpn.apps", "vpn.through", "vpn.browsers_off", "vpn.sites", "menubar.sections"].contains(s.id) else { continue }     // names of products and websites, and sections named elsewhere
             for c in s.choices ?? [] { let v = c.value.string ?? ""; #expect(l.text("Field.\(s.id).\(v)", []) != nil || l.text("Field.kind.\(v)", []) != nil, "\(s.id) \(v)") }
         }
         #expect(l.text("Field.later", []) != nil)

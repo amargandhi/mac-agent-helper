@@ -12,6 +12,7 @@ struct AccountsTab: View {
             SettingsCard { UsualMeasure() }
             WaitingPrices()
             StatusCard()
+            ShownProviders()
             Deeper {
             SettingsCard(SettingsWords.usage) {
                 FieldLine("accounts.check_every_min", symbol: "gauge.with.dots.needle.33percent", title: SettingsWords.readLimits)

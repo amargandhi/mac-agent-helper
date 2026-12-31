@@ -6,6 +6,8 @@ struct SignInFolders {
     var claude: [String?] = [nil]
     var codex: [String?] = [nil]
     var samples = ""
+    /// The home whose Gemini CLI has left its own files: settings, its list of accounts or chats. Antigravity shares ~/.gemini, so the folder alone says nothing.
+    var gemini: String?
 
     init(home: String = NSHomeDirectory(), extraClaude: [String]) {
         let fm = FileManager.default
@@ -21,6 +23,8 @@ struct SignInFolders {
         // Claude Code writes .claude.json inside a folder it was pointed at; other apps' folders do not have one.
         let guesses = names.filter { $0.hasPrefix(".claude-") }.map { "\(home)/\($0)" } + config.filter { $0.hasPrefix("claude") }.map { "\(home)/.config/\($0)" } + t3.claude.map(expand)
         for p in guesses where fm.fileExists(atPath: p + "/.claude.json") && seen.insert(real(p)).inserted { claude.append(p) }
+
+        if ["settings.json", "google_accounts.json", "projects.json", "tmp"].contains(where: { fm.fileExists(atPath: home + "/.gemini/" + $0) }) || fm.fileExists(atPath: home + "/.cache/.gemini/tmp") { gemini = home }
 
         seen = [real(home + "/.codex")]
         for p in names.filter({ $0.hasPrefix(".codex-") }).map({ "\(home)/\($0)" }) + t3.codex.map(expand) where fm.fileExists(atPath: p + "/auth.json") && seen.insert(real(p)).inserted { codex.append(p) }

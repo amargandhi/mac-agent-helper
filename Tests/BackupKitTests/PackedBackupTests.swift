@@ -31,26 +31,65 @@ import Testing
         #expect(try folder.list() == before)
     }
 
-    @Test func withoutAnEncoderOnlyAnInspectedSnapshotCanBeSaved() throws {
+    @Test func theOpenedSnapshotIsWhatIsPackedAgainWithNoZstdProgram() throws {
         let f = try Fixture(); defer { f.clean() }
         let url = f.base.appending(path: "a.jsonl.zst"), out = f.base.appending(path: "masked")
         try safe.write(to: url)
         var replaced = false
-        try MaskedZstd.write(url, to: out, using: nil) {
-            if !replaced { try (safe + skip).write(to: url, options: .atomic); replaced = true }
+        try MaskedZstd.write(url, to: out) {
+            if !replaced { try (Self.pack("{\"text\":\"token=Bearer Elm7 end\"}\n")).write(to: url, options: .atomic); replaced = true }
         }
-        #expect(try Data(contentsOf: out) == safe)
-        #expect(throws: ArchiveError.missingDecoder) {
-            try MaskedZstd.write(url, to: f.base.appending(path: "skipped"), using: nil) {}
-        }
+        #expect(try Self.unpack(out) == Data("{}\n".utf8))
         // One line of 64 MiB and its line break.
         var oversized = Data([0x28,0xb5,0x2f,0xfd,0,56])
         for _ in 0..<512 { oversized.append(contentsOf: [2,0,16,97]) }
         oversized.append(contentsOf: [9,0,0,10])
         try oversized.write(to: url)
         #expect(throws: ArchiveError.tooLong) {
-            try MaskedZstd.write(url, to: f.base.appending(path: "long"), using: nil) {}
+            try MaskedZstd.write(url, to: f.base.appending(path: "long"), stops: {})
         }
+    }
+
+    /// Codex packs its chats. A chat with a login in it used to be left out on a Mac without a zstd program; now it is masked and packed with the compressor built in.
+    @Test func aPackedChatWithALoginIsMaskedAndPackedAgain() throws {
+        let f = try Fixture(); defer { f.clean() }
+        let url = f.base.appending(path: "a.jsonl.zst"), out = f.base.appending(path: "masked")
+        let words = (0..<20_000).map { "{\"n\":\($0),\"text\":\"some words for line \($0), über café \u{2019}\"}\n" }.joined()
+        let chat = words + "{\"text\":\"token=Bearer Elm7 end\"}\n" + words + "last line without its end"
+        try Self.pack(chat).write(to: url)
+        try MaskedZstd.write(url, to: out) {}
+        let back = try Self.unpack(out)
+        #expect(back == Data(chat.replacingOccurrences(of: "token=Bearer Elm7 end", with: "token=[removed] end").utf8))
+        #expect(try Data(contentsOf: out).count < back.count / 4)
+        // The zstd program, where there is one, reads it too, checksum and all.
+        if let tool = ["/opt/homebrew/bin/zstd", "/usr/local/bin/zstd", "/usr/bin/zstd"].first(where: FileManager.default.isExecutableFile) {
+            let p = Process(), pipe = Pipe(); p.executableURL = URL(fileURLWithPath: tool); p.arguments = ["-dcq", out.path]; p.standardOutput = pipe
+            try p.run(); let d = pipe.fileHandleForReading.readDataToEndOfFile(); p.waitUntilExit()
+            #expect(p.terminationStatus == 0); #expect(d == back)
+        }
+    }
+
+    /// A tool's output with stray bytes that are not UTF-8 is saved, its logins masked and every other byte as it was.
+    @Test func textThatIsNotUTF8IsMaskedByteForByte() throws {
+        let stray = Data([0xff, 0xfe, 0x80, 0x41, 0xc3])
+        let d = Data("head ".utf8) + stray + Data(" token=Bearer Elm7 end ".utf8) + stray + Data("tail".utf8)
+        #expect(String(data: d, encoding: .utf8) == nil)
+        #expect(try OriginalsRun.masked(d) == Data("head ".utf8) + stray + Data(" token=[removed] end ".utf8) + stray + Data("tail".utf8))
+        let clean = Data("plain ".utf8) + stray
+        #expect(try OriginalsRun.masked(clean) == clean)
+    }
+
+    static func pack(_ s: String) throws -> Data {
+        let f = FileManager.default.temporaryDirectory.appending(path: UUID().uuidString); defer { try? FileManager.default.removeItem(at: f) }
+        guard FileManager.default.createFile(atPath: f.path, contents: nil) else { throw ArchiveError.scratchFull }
+        let h = try FileHandle(forWritingTo: f); let p = try ZstdPacker(h); try p.write(Data(s.utf8)); try p.finish(); try h.close()
+        return try Data(contentsOf: f)
+    }
+    static func unpack(_ url: URL) throws -> Data {
+        let input = try openReader(url); defer { try? input.close() }
+        let reader = ZstdReader(input); var out = Data()
+        while let d = try reader.read(upToCount: 1 << 20) { out += d }
+        return out
     }
 
     @Test func anOlderDecoderExclusionGetsAnotherAttemptWithTheSameStamp() async throws {
@@ -71,7 +110,7 @@ import Testing
         #expect(saved.count == 1)
     }
 
-    @Test(.enabled(if: MaskedZstd.tool != nil)) func repackingDropsSkippedBytesEvenWhenTextWasClean() throws {
+    @Test func repackingDropsSkippedBytesEvenWhenTextWasClean() throws {
         let f = try Fixture(); defer { f.clean() }
         let url = f.base.appending(path: "a.jsonl.zst"), out = f.base.appending(path: "masked")
         try (safe + skip).write(to: url)

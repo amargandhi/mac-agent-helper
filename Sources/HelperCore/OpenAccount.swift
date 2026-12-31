@@ -34,22 +34,22 @@ public struct OpenChoice: Codable, Sendable, Equatable {
 
 extension Provider {
     /// The variable each maker documents for a second settings folder. Antigravity's command has none.
-    public var folderVariable: String? { switch self { case .claude: "CLAUDE_CONFIG_DIR"; case .codex: "CODEX_HOME"; case .antigravity: nil } }
-    public var command: String { switch self { case .claude: "claude"; case .codex: "codex"; case .antigravity: "agy" } }
+    public var folderVariable: String? { switch self { case .claude: "CLAUDE_CONFIG_DIR"; case .codex: "CODEX_HOME"; default: nil } }
+    public var command: String { switch self { case .claude: "claude"; case .codex: "codex"; case .antigravity: "agy"; case .grok: "grok"; case .gemini: "gemini"; case .opencode: "opencode"; case .copilot: "copilot"; case .muse: "muse" } }
     /// Every copy of the command on this Mac, the owner's own first. The Gemini app brings Antigravity's with it, signed in as the app is.
     public func commands(home: String = NSHomeDirectory()) -> [String] {
         let more = self == .antigravity ? ["/Applications", home + "/Applications"].map { $0 + "/Gemini.app/Contents/Helpers/agy" } : []
         return ([Shell.find(command)].compactMap { $0 } + more).filter { FileManager.default.isExecutableFile(atPath: $0) }
     }
-    public var commandTitle: String { switch self { case .claude: "Claude Code"; case .codex: "Codex"; case .antigravity: "Antigravity" } }
+    public var commandTitle: String { switch self { case .claude: "Claude Code"; case .codex: "Codex"; default: title } }
     /// The tool's own way to go on with the last chat in the folder it is started in.
-    public var carryOn: [String] { switch self { case .claude, .antigravity: ["--continue"]; case .codex: ["resume", "--last"] } }
+    public var carryOn: [String] { switch self { case .claude, .antigravity: ["--continue"]; case .codex: ["resume", "--last"]; default: [] } }      // newer tools: not known, so nothing is guessed
     /// Variables that make the tool use something other than the account in its folder. Looked for by name, never read.
-    public var overrides: [String] { switch self { case .claude: ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"]; case .codex: ["CODEX_ACCESS_TOKEN"]; case .antigravity: [] } }
+    public var overrides: [String] { switch self { case .claude: ["ANTHROPIC_API_KEY", "ANTHROPIC_AUTH_TOKEN", "CLAUDE_CODE_OAUTH_TOKEN"]; case .codex: ["CODEX_ACCESS_TOKEN"]; case .antigravity: []; default: [] } }
     /// The maker's own way to sign in. This app only starts it, and only when the person asks. Over SSH there is no browser of its own, so Codex gives a code to type in on any Mac.
-    public func signIn(far: Bool) -> [String]? { switch self { case .claude: ["auth", "login"]; case .codex: far ? ["login", "--device-auth"] : ["login"]; case .antigravity: nil } }
+    public func signIn(far: Bool) -> [String]? { switch self { case .claude: ["auth", "login"]; case .codex: far ? ["login", "--device-auth"] : ["login"]; case .antigravity: nil; default: nil } }
     /// Asks the tool itself whether it can see a sign-in: 0 is yes, 1 is no.
-    public var signInCheck: [String]? { switch self { case .claude: ["auth", "status", "--json"]; case .codex: ["login", "status"]; case .antigravity: nil } }
+    public var signInCheck: [String]? { switch self { case .claude: ["auth", "status", "--json"]; case .codex: ["login", "status"]; default: nil } }
 }
 
 /// Put the hybrids ahead of macOS's system preference. The caret keeps OpenSSH's fallback list.

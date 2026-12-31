@@ -25,7 +25,10 @@ final class Router: Sendable {
     func answer(_ r: Request, peer: PeerInfo) async -> Answer {
         // A forwarded request keeps the id its owner knows, so repeating it from there still acts once.
         // The reply always carries the id the asker sent, or its client takes it for somebody else's.
-        var a = await handled(r, peer: peer); a.req = r.id; return a
+        var a = await handled(r, peer: peer); a.req = r.id
+        // Another Mac's helper: what its version cannot read is left out (OlderMacs.swift). The same test as `Who` makes.
+        if let via = r.caller.viaPeer, peer.agent == nil, !peer.isApp { a = await forMac(Text.safe(via, max: 128), a) }
+        return a
     }
     /// What one helper tells another about a request. It is no part of what was asked, so it never makes the same request look different.
     static let between = ["owner", "request_id", "timeout_s", "require_live", "attempt", "holder"]

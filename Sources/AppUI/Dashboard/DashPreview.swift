@@ -15,6 +15,8 @@ import HelperCore
     /// The chat of `run` with its agents listed, with their flow beside the list, and with the flow over the whole page.
     case runSplit = "history-run-breakdown", runFlow = "history-run-flow", runWide = "history-run-flow-wide"
     case allowances = "accounts-allowances"
+    /// All eight providers on Limits, then with Codex, Grok Build and GitHub Copilot hidden.
+    case everyProvider = "accounts-every-provider", providersHidden = "accounts-providers-hidden"
     case elsewhere = "accounts-elsewhere", elsewhereOpen = "accounts-elsewhere-open", elsewhereUnknown = "accounts-elsewhere-unknown"
 
     var part: DashPart {
@@ -24,7 +26,7 @@ import HelperCore
         case .agents, .moved, .renamed, .crowd, .crowdOpen, .closed, .manyProjects, .allProjects, .newProject, .chatRename, .hitOpen, .run, .runSplit, .runFlow, .runWide, .several, .limitStop, .mixed, .partly, .narrowed, .oneDay, .months, .noChats, .noMatch, .messages, .saved, .copiesOff: .chats; case .history, .copiesPaused: .saved
         case .look, .lookTokens, .lookModel, .lookFew, .lookAgain, .lookCircles, .lookSmooth, .lookBefore, .lookFirst, .lookReading, .lookEmpty, .lookDown, .lookOlder: .look
         case .reviews, .noReviews: .findings; case .blocked, .fewStops: .stopped; case .models, .keep: .changed; case .macsLive, .macLive, .macs, .mac, .alone, .two, .five, .nineMacs, .nineOpen, .well, .busyAll, .heard, .memoryAll, .fit, .noReply, .driveOpen, .versions, .works, .github, .githubStopped, .memory, .mail: .compare
-        case .accounts, .allowances, .elsewhere, .elsewhereOpen, .elsewhereUnknown, .accountsLeft, .accountHours, .weeks, .partWeeks, .noPast, .one, .nine, .full: .limits; case .usage, .byApp, .counting, .uncounted, .hours, .oneProject, .oneChat, .byModel, .modelYear, .cost, .costPart, .days, .allOfIt: .tokens; case .activity: .activity
+        case .accounts, .allowances, .everyProvider, .providersHidden, .elsewhere, .elsewhereOpen, .elsewhereUnknown, .accountsLeft, .accountHours, .weeks, .partWeeks, .noPast, .one, .nine, .full: .limits; case .usage, .byApp, .counting, .uncounted, .hours, .oneProject, .oneChat, .byModel, .modelYear, .cost, .costPart, .days, .allOfIt: .tokens; case .activity: .activity
         case .overviewLive, .overview, .overviewOne, .nowLeft, .trouble, .review, .agent, .week, .chatDay, .down, .reading, .empty: .now
         }
     }
@@ -53,6 +55,10 @@ import HelperCore
                 .init(product: "copilot", source: "t3", plan: "Pro", checkedAt: now, windows: [meter("monthly", 12, 120)]),
                 .init(product: "opencode", source: "app")
             ]
+        }
+        if self == .everyProvider || self == .providersHidden {
+            m.fleet!.accounts += PreviewData.newerProviders(on: m.fleet!.me)
+            if self == .providersHidden { m.previewHides([.codex, .grok, .copilot]) }
         }
         if self == .overviewOne, var fleet = m.fleet {
             let me = fleet.me

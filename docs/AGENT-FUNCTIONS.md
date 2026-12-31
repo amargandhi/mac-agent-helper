@@ -74,10 +74,36 @@ Every row was checked against the verbs the app sends and the table in `Sources/
 | Add a rule, or change or remove your own | `MacAgentHelper awake rule add`, `awake rule …` | Run tasks |
 | Mode, battery, screen, pausing all rules, and rules someone else made | `MacAgentHelper awake …`, `setup set awake.…` | Manage |
 | Turn the VPN on or off, choose its kind and server | `MacAgentHelper vpn on`, `off`, `configure` | Existing permissions |
+| Check the exit and restrict one local command to its US task proxy | `MacAgentHelper vpn task APP -- COMMAND [ARGUMENTS]` | Read only for the VPN check |
+| Switch a provider for all chosen apps | `MacAgentHelper vpn provider openai on`, `vpn provider claude off` | Run tasks |
 | Choose individual apps, websites and browsers for the VPN | `MacAgentHelper vpn app`, `vpn site`, `vpn only`, `setup set vpn.through`, `vpn.sites`, `vpn.browsers_off` | Run tasks |
 | Choose by group of apps or by provider | `MacAgentHelper setup set vpn.apps`, `vpn.vendors` | Existing permissions |
 | Add a VPN file, or let traffic go direct when it drops | none | Person |
 | What the menu shows, its order, size, colours, icon and graph | `MacAgentHelper setup set menubar.…`, `catalogue set` with `panel` | Existing permissions |
+
+### One task through the US
+
+Use `MacAgentHelper vpn apps` to see which apps, providers and sites are selected. A task uses the existing VPN and those choices. Launching it leaves the settings alone.
+
+```sh
+MacAgentHelper vpn task claude -- claude
+MacAgentHelper vpn task codex -- codex
+MacAgentHelper vpn task codex -- curl -qfsS https://api.openai.com/cdn-cgi/trace
+```
+
+The first argument selects the rules for `claude`, `codex` or `t3`. The command after `--` and its arguments stay on this Mac. The helper checks the exit against this Mac's direct address before launch. OpenAI, Anthropic and Cloudflare receive the normal VPN checks. While tasks are active, the helper checks the exit about once a minute. A failed check or a change away from the US closes task connections.
+
+macOS limits new outbound sockets for the command and its children to the task proxy. It accepts CONNECT to chosen names on port 443. Other destinations, direct connections and UDP are blocked. A client that ignores the proxy can fail. Separate apps such as Safari, Docker containers, system services such as DNS and existing connections are outside this restriction. Finish the command and its children to end the restriction. Start a new command normally for ordinary split routing.
+
+### What Safari can read
+
+macOS fetches the browser routing list as a system service. Other accounts on this Mac can read the selected domain names from the loopback proxy file. Only processes belonging to the helper's user can ask it to open connections or obtain a task port.
+
+### Changing the shared choices
+
+These changes persist and can interrupt other sessions on this Mac. Use `MacAgentHelper vpn app claude on` or `MacAgentHelper vpn app codex on` to include an app. Use `MacAgentHelper vpn provider claude on` or `MacAgentHelper vpn provider openai on` for the provider. Use `MacAgentHelper vpn site example.org on` to add a site and its subdomains. Replace `on` with `off` to remove a choice. For chosen apps the provider switch takes priority over overlapping sites.
+
+`MacAgentHelper vpn on` and `MacAgentHelper vpn off` control the helper's shared VPN. Turning it off stops task traffic. Ordinary proxy clients can go direct. Use `MacAgentHelper vpn check` to see the exit, and check the destination in the actual client if the route matters.
 
 ## Requests, reviews and settings
 

@@ -24,6 +24,7 @@ private let allowed: [Exception] = {
         .init("agentbar/Install.swift", "Process", 1, "Starts the installer for the person who typed it."),
         .init("agentbar/Awake.swift", "Process", 1, "Opens the app’s own link."),
         .init("agentbar/VPN.swift", "execvp", 1, window),
+        .init("agentbar/VPNTask.swift", "Abandon.run", 1, "vpn task asks the helper’s own VPN port on 127.0.0.1, with curl and no proxy, for that very listener’s task port, the way ProxyKit’s TaskRoutingTests do. The helper link has no question for it yet: that needs a call on ProxyService in HelperCore."),
         .init("agentbar/Open.swift", "execv", 1, window),
         .init("agentbar/Open.swift", "posix_spawn", 1, window),
         .init("agentbar/PeerGate.swift", "Paths.base", 1, "The peer gate runs as the SSH forced command, before any helper link exists."),

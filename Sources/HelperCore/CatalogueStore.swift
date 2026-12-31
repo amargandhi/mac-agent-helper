@@ -169,7 +169,7 @@ public actor CatalogueStore {
             case .rate(let s): e.rate = s; new["rate:" + s.id] = e
             case .model(let id, let provider, let name, let prices):
                 let i = next.models.firstIndex { $0.id == id }, known = next.model(id.hasSuffix("*") ? String(id.dropLast()) : id)
-                guard let whose = provider ?? known?.provider else { throw CatalogueRules.no("A new model needs its provider: claude, codex or antigravity.") }
+                guard let whose = provider ?? known?.provider else { throw CatalogueRules.no("A new model needs its provider: \(Provider.idList).") }
                 guard known == nil || known?.provider == whose else { throw CatalogueRules.no("That model is already on another provider's list.") }
                 guard let name = name ?? i.map({ next.models[$0].name }) else { throw CatalogueRules.no("A new model needs a name.") }
                 var m = i.map { next.models[$0] } ?? CatalogueModel(id: id, provider: whose, name: name, prices: []); m.name = name

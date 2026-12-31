@@ -28,6 +28,8 @@ import HelperCore
         let new = Prices(checkedAt: Date().addingTimeInterval(-20000), changed: 0, waiting: [.init(id: "p1", provider: .claude, name: "Claude Example 9", now: PriceSaid.words(ModelPrice(from: Day("2026-10-01")!, rates: TokenRates(4, 20), source: "", checked: Day("2026-10-01")!)), new: PriceSaid.words(ModelPrice(from: Day("2026-12-20")!, rates: TokenRates(14, 70), source: "", checked: Day("2026-12-20")!)), source: "Two public price lists", from: PriceSaid.day(ModelPrice(from: Day("2026-12-20")!, rates: TokenRates(14, 70), source: "", checked: Day("2026-12-20")!)), hasBegun: true), .init(id: "p2", provider: .codex, name: "Codex Example 9", now: PriceSaid.words(ModelPrice(from: Day("2026-10-01")!, rates: TokenRates(4, 20), source: "", checked: Day("2026-10-01")!)), new: PriceSaid.words(ModelPrice(from: Day("2027-01-15")!, rates: TokenRates(14, 70), source: "", checked: Day("2027-01-15")!)), source: "Two public price lists", from: PriceSaid.day(ModelPrice(from: Day("2027-01-15")!, rates: TokenRates(14, 70), source: "", checked: Day("2027-01-15")!)))])
         return SettingsPreview(taught: Taught(madeUp: pieces(first: false), copies: true), config: c, report: report(c, level: .today, changes: [change, undone]), prices: new, live: ["history": history, "history/cleared": cleared([]), "history/clear": Wire.value(clearing()), "history/move": Wire.value(moving()), "awake": awake, "vpn-state": vpn, "mailbox": mailbox(.ready), "carry": carry(.sending)].merging(fleetReports) { $1 })
     }
+    /// Codex, Grok Build and GitHub Copilot hidden (accounts.shown).
+    static var hiding: SettingsPreview { var p = ready; p.config?.hiddenProviders = ["codex", "grok", "copilot"]; p.report = report(p.config!, level: .today); return p }
     static var first: SettingsPreview {
         let c = Config(macID: "pro", macTitle: "Pro")
         return SettingsPreview(taught: Taught(madeUp: pieces(first: true)), login: .off, alerts: .notAsked, config: c, report: report(c, level: .tasks), found: [mini, air], live: ["vpn-state": noVPN, "mailbox": mailbox(.off, macs: false), "carry": carry(.off, macs: false)])
@@ -98,6 +100,7 @@ import HelperCore
             case "vpn.file": c.proxy.secretFile.map(JSONValue.string)
             case "access.level": .string(level.rawValue)
             case "notify.on": .bool(used)
+            case "accounts.shown": .array(Provider.allCases.filter { !(c.hiddenProviders ?? []).contains($0.rawValue) }.map { .string($0.rawValue) })
             default: s.fallback
             }
         }

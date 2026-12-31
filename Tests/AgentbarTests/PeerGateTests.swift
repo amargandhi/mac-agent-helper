@@ -177,6 +177,10 @@ import HelperCore
         }
         #expect(PeerGate.check(["c1/picture.png"], root: brain, store: "antigravity-transcripts") == nil)
         #expect(PeerGate.check(["c1/.system_generated/logs/transcript.jsonl"], root: brain, store: "antigravity-transcripts") == ["c1/.system_generated/logs/transcript.jsonl"])
+        // Gemini CLI's logs, tool output and checkpoints are never read for another Mac, whatever it asks.
+        for store in ["gemini-tmp", "gemini-sandbox-tmp"] {
+            for bad in ["p/logs.json", "p/checkpoint-tag.json", "p/tool-outputs/s/out.json", "bin/rg", "p/chats/notes.json"] { #expect(PeerGate.check(["p/chats/session-a.jsonl", bad], root: far, store: store) == nil, "\(store) \(bad)") }
+        }
         // Names it may ask for that are not a plain file here now: a link, through a linked folder, a folder, or gone. Left out, the rest still read.
         #expect(PeerGate.check(["lx.jsonl", "lnk/f.jsonl", "sub", "gone.jsonl", "a b.jsonl"], root: far, store: "x") == ["a b.jsonl"])
         // The hash's own input, as the helper writes it.

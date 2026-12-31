@@ -289,6 +289,8 @@ enum RunDays: Int, CaseIterable, Identifiable { case day = 1, week = 7, month = 
     // MARK: Tokens
 
     private(set) var usageVersion = 0
+    /// The providers shown when the reports here were asked for.
+    private var usageShown = ProvidersShown()
     private var pendingUsage: [UsageQuery: Int] = [:], nextUsage = 0
 
     /// These two queries move at local midnight, even when no fresh reply arrives.
@@ -321,8 +323,11 @@ enum RunDays: Int, CaseIterable, Identifiable { case day = 1, week = 7, month = 
         let wanted = period(q)
         return order.last { reports[$0] != nil && period($0) == wanted }.flatMap { reports[$0] }
     }
-    func loadUsage(_ q: UsageQuery) async {
+    func loadUsage(_ asked: UsageQuery) async {
         guard !Task.isCancelled else { return }
+        // Kept by the question as the page asks it. The helper is asked it without the providers that are hidden.
+        if model.shown != usageShown { forgetUsage(); usageShown = model.shown }
+        let q = asked, wire = model.shown.usage(asked)
         nextUsage += 1
         let ticket = nextUsage
         pendingUsage[q] = ticket
@@ -331,12 +336,13 @@ enum RunDays: Int, CaseIterable, Identifiable { case day = 1, week = 7, month = 
         if let g = q.by { a["by"] = .string(g.rawValue) }; if let z = q.zone { a["zone"] = .string(z) }
         if q.range == .custom { if let f = q.from { a["from"] = Wire.value(f) }; if let t = q.to { a["to"] = Wire.value(t) } }
         if q.lines == true { a["lines"] = true }
-        if let providers = q.providers { a["providers"] = .array(providers.map { .string($0.rawValue) }) }
-        for (k, v) in [("account", q.account), ("mac", q.mac), ("model", q.model), ("app", q.app), ("project", q.project), ("chat", q.chat), ("provider", q.provider?.rawValue)] { if let v { a[k] = .string(v.isEmpty ? "unknown" : v) } }
+        if let providers = wire.providers { a["providers"] = .array(providers.map { .string($0.rawValue) }) }
+        for (k, v) in [("account", q.account), ("mac", q.mac), ("model", q.model), ("app", q.app), ("project", q.project), ("chat", q.chat), ("provider", wire.provider?.rawValue)] { if let v { a[k] = .string(v.isEmpty ? "unknown" : v) } }
         do {
             let (answer, got) = try await ask(UsageReport.self, "usage", a)
             guard pendingUsage[q] == ticket else { return }
-            guard let got, got.query.providers == q.providers else { throw Failure(.failed, say("DashReads.theHelperSentNo")) }
+            guard usageShown == model.shown else { return }      // asked about other providers than are shown now
+            guard let got, got.query.providers == wire.providers else { throw Failure(.failed, say("DashReads.theHelperSentNo")) }
             keep(Self.whole(got, answer: answer), for: q)
         } catch { if !Task.isCancelled, pendingUsage[q] == ticket { failedUsage(q, problem: AppModel.words(error)) } }
     }

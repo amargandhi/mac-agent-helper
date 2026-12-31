@@ -136,7 +136,7 @@ actor CarryTaker {
             var g = (try? guest()) ?? Guest(id: mac, hello: h); g.id = mac; g.hello = h; g.hello.held = []; try save(g)
             // Something nobody went on with for three days starts again from the beginning.
             for n in (try? FileManager.default.contentsOfDirectory(atPath: inbox.path)) ?? [] where CarryTalk.isName(n.hasSuffix(".all") ? String(n.dropLast(4)) : n) { let u = inbox.appending(path: n); if let s = try? Stamp(u), now().timeIntervalSince(s.modified) > 3 * 86400 { unlink(u.path) } }
-            var w = CarryTalk.Welcome(ready: true); w.here = here; w.title = Text.safe(root.title, max: 40)
+            var w = CarryTalk.Welcome(ready: true); w.here = here; w.title = Text.safe(root.title, max: 40); w.providers = Provider.allCases.map(\.rawValue)
             w.isSame = CarryTalk.isOne(root, drive: h.drive, path: h.path, mount: Self.mount(root.path))
             guard here else { let waits = try waiting(); w.held = h.held.filter { waits[$0] != nil }; return w }
             _ = try? deliver()

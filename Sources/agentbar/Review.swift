@@ -2,7 +2,7 @@ import Foundation
 import HelperCore
 
 let reviewHelp = """
-MacAgentHelper review [--range today|7d|30d|90d|month] [--project NAME] [--on MAC] [--json]
+MacAgentHelper review [--range today|7d|30d|90d|month] [--project NAME] [--on MAC] [--provider NAME] [--json]
   What agents did on every Mac: tokens, limits reached, stopped chats, who used which model, and how full each Mac was.
   It gives facts and gaps, under 8 KB. Read coverage first. What is left out is not known, and is never 0.
   Keep to advice_limits: they follow from this person's own limits and Macs. earlier_answers says what the person thought of older advice.
@@ -25,7 +25,12 @@ extension Options {
     }
     mutating func reviewCommand(_ input: () throws -> Data) throws -> (verb: String, args: Arguments) {
         var a = Arguments()
-        guard let word = pop() else { try rangeArguments(&a, otherwise: "30d"); a["mac"] = take("on").map(JSONValue.string); return ("review", a) }
+        guard let word = pop() else {
+            try rangeArguments(&a, otherwise: "30d"); a["mac"] = take("on").map(JSONValue.string)
+            // One provider asked for by name: only that one, shown even when it is hidden (accounts.shown).
+            if let p = take("provider") { guard Provider(rawValue: p) != nil else { throw usage("Unknown provider.", "Choose \(Provider.idList).") }; a["provider"] = .string(p) }
+            return ("review", a)
+        }
         func id(_ o: inout Options) throws -> JSONValue { let s = try o.required("review ID", positional: true); guard safeID(s) else { throw usage("Invalid review ID.", "MacAgentHelper review list") }; return .string(s) }
         if let q = LookQuestion(rawValue: word) { return try lookArguments(q) }
         switch word {
@@ -51,7 +56,7 @@ extension Options {
         var all = try flag("all-macs") || has("limit"); if try flag("subagents") { a["subagents"] = true; all = true }
         for k in ["account", "provider", "model", "app", "project", "stop", "parent"] { if let v = take(k) { a[k] = .string(v); all = true } }
         if let v = take("started-by") { a["started_by"] = .string(v); all = true }
-        if let p = a["provider"]?.string, Provider(rawValue: p) == nil { throw usage("Unknown provider.", "Choose claude, codex or antigravity.") }
+        if let p = a["provider"]?.string, Provider(rawValue: p) == nil { throw usage("Unknown provider.", "Choose \(Provider.idList).") }
         if let s = a["stop"]?.string, !["finished", "limit", "error", "interrupted", "open", "unknown"].contains(s) { throw usage("Unknown --stop.", "Choose finished, limit, error, interrupted, open or unknown.") }
         if has("range") { all = true; let project = a["project"]; try rangeArguments(&a); a["project"] = project }
         guard all else { return }

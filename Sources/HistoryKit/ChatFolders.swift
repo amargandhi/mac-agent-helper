@@ -93,7 +93,7 @@ struct ChatLooks: Sendable {
     func newest(_ n: Int) -> [TranscriptFile] {
         var best: [(at: Double, look: Int, chat: Int)] = [], least = -Double.infinity
         func tidy() { best.sort { $0.at > $1.at }; if best.count >= n { best.removeLast(best.count - n); least = best.last?.at ?? least } }
-        for i in each.indices where !each[i].root.gravityDatabases && each[i].root.folder != UsageRoot.sampleFolder {
+        for i in each.indices where !each[i].root.databases && !each[i].root.grokSessions && each[i].root.folder != UsageRoot.sampleFolder {
             for (k, c) in each[i].chats.enumerated() where c.modified > least { best.append((c.modified, i, k)); if best.count >= 4 * n { tidy() } }
         }
         tidy(); let looked = best.map { each[$0.look].file(each[$0.look].chats[$0.chat]) }
@@ -145,7 +145,8 @@ struct ChatWalk {
     /// APFS keeps times to a billionth of a second, HFS+ to a second. A folder that changed so shortly before it was read may change again within the same tick.
     static let settles = 2.0
 
-    private let root: UsageRoot, follows: Bool, isLimited: Bool, isGravity: Bool, last: ChatFolders, before: Double
+    /// isGravity: a folder of databases, whose names are all it holds; isOpenCode: OpenCode's, whose names are not Antigravity's. isGrok: Grok Build's sessions.
+    private let root: UsageRoot, follows: Bool, isLimited: Bool, isGravity: Bool, isOpenCode: Bool, isGrok: Bool, last: ChatFolders, before: Double
     private var out: ChatLook, held: Set<UsageFiles.ID> = [], steps: [Step] = [], drives: [dev_t: Bool] = [:], top = 0
     private let path = ChatPath()
     private struct Step { let folder: Int, end: Int, id: UsageFiles.ID, last: Int, isSame: Bool, first: Int, count: Int; var next = 0, place = 0 }
@@ -153,8 +154,8 @@ struct ChatWalk {
     /// `now`: another time than the clock's, for the tests.
     static func look(_ root: UsageRoot, _ last: ChatFolders = .init(), now: Double = Date().timeIntervalSince1970) -> ChatLook { var w = ChatWalk(root, last, now); w.go(); return w.out }
     private init(_ root: UsageRoot, _ last: ChatFolders, _ now: Double) {
-        self.root = root; self.last = last; before = now - Self.settles; out = ChatLook(root); isGravity = root.gravityDatabases
-        isLimited = root.cowork || root.folder == UsageRoot.sampleFolder; follows = !isLimited
+        self.root = root; self.last = last; before = now - Self.settles; out = ChatLook(root); isGravity = root.databases; isOpenCode = root.openCodeDatabases; isGrok = root.grokSessions
+        isLimited = root.cowork || root.folder == UsageRoot.sampleFolder || root.gemini; follows = !isLimited
         out.folders.folders.reserveCapacity(last.folders.count + 8); out.folders.entries.reserveCapacity(last.entries.count + 16); out.folders.names.reserveCapacity(last.names.count + 512)
         held.reserveCapacity(last.folders.count)
     }
@@ -211,7 +212,7 @@ struct ChatWalk {
     private mutating func take(_ p: UnsafePointer<CChar>, _ n: Int, _ type: Int32, _ me: Int, _ end: Int, _ isClosed: Bool) {
         if n == 0 || p[0] == 46 && (n == 1 || n == 2 && p[1] == 46) { return }
         if isGravity {
-            guard Self.ends(p, n, ".db"), GravityUsage.isChat(String(cString: p)) else { return }
+            guard Self.ends(p, n, ".db"), isOpenCode ? OpenCodeUsage.isChat(String(cString: p)) : GravityUsage.isChat(String(cString: p)) else { return }
             out.folders.entries.append(.init(name: keep(p, n), what: 0)); return
         }
         if isClosed {
@@ -223,7 +224,9 @@ struct ChatWalk {
             path.put(p, n, at: end); var s = stat(); guard ask(&s, link: true) else { return }
             type = switch s.st_mode & S_IFMT { case S_IFDIR: DT_DIR; case S_IFLNK: DT_LNK; case S_IFREG: DT_REG; default: DT_UNKNOWN }
         }
-        guard type == DT_DIR || type == DT_LNK && follows || type == DT_REG && (Self.ends(p, n, ".jsonl") || Self.ends(p, n, ".jsonl.zst")) else { return }
+        // In Grok Build's sessions only each chat's usage.json holds tokens; its .jsonl files are its conversation, not counted here. Gemini CLI's older chats are whole .json files.
+        let isChat = isGrok ? n == 10 && Self.ends(p, n, "usage.json") : Self.ends(p, n, ".jsonl") || Self.ends(p, n, ".jsonl.zst") || root.gemini && Self.ends(p, n, ".json")
+        guard type == DT_DIR || type == DT_LNK && follows || type == DT_REG && isChat else { return }
         let name = String(cString: p); if UsageRoot.isAudit(name) { return }
         if isLimited { path.put(p, n, at: end); guard root.allows(relative, directory: type == DT_DIR) else { return } }
         if type != DT_LNK {

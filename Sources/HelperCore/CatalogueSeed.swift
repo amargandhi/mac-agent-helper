@@ -39,7 +39,7 @@ public extension Catalogue {
 
     /// The page an agent should look at for each provider.
     static func pricePage(_ p: Provider) -> String {
-        switch p { case .claude: "https://platform.claude.com/docs/en/about-claude/pricing"; case .codex: "https://developers.openai.com/api/docs/pricing"; case .antigravity: "https://aistudio.google.com/docs/pricing" }
+        switch p { case .claude: "https://platform.claude.com/docs/en/about-claude/pricing"; case .codex: "https://developers.openai.com/api/docs/pricing"; case .antigravity, .gemini: "https://aistudio.google.com/docs/pricing"; case .grok: "https://docs.x.ai/docs/models"; case .opencode: "https://opencode.ai/docs/zen"; case .copilot: "https://docs.github.com/en/copilot/concepts/billing/copilot-requests"; case .muse: "https://ai.meta.com" }
     }
     private static func price(_ p: Provider, _ from: String, _ r: TokenRates, above: Int? = nil, _ long: TokenRates? = nil, page: String? = nil) -> ModelPrice {
         ModelPrice(from: Day(from)!, rates: r, above: above.flatMap { n in long.map { LongRates(tokens: n, rates: $0) } }, source: page ?? pricePage(p), checked: seeded)

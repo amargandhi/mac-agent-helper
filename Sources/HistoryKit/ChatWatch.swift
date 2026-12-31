@@ -111,7 +111,7 @@ final class ChatWatch: @unchecked Sendable {
         var real: [Place] = [], roots = roots
         // Cowork also writes personal files here. File events would wake us for every write.
         // Keep the full list for root comparisons, but leave Cowork to the regular count.
-        for (i, r) in roots.enumerated() where !r.stuck && !r.cowork && !r.gravityDatabases && r.folder != UsageRoot.sampleFolder {
+        for (i, r) in roots.enumerated() where !r.stuck && !r.cowork && !r.databases && !r.grokSessions && r.folder != UsageRoot.sampleFolder {
             let path = r.url.path
             // A drive elsewhere reports only what this Mac writes to it.
             let at = await work.askQuickly(path) { () -> (path: String, id: UsageFiles.ID)? in

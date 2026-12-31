@@ -8,6 +8,7 @@ struct HTTPRequest {
     private let path: String
     private let headers: [String]
     var connect: Bool { method == "CONNECT" }
+    var asksForTaskPort: Bool { asksForThisPort && method == "GET" && path == "/us-task-port" }
     var isPAC: Bool { method == "GET" && path.prefix { $0 != "?" } == "/proxy.pac" }
     private(set) var asksForThisPort = false
     private(set) var bodyLength = 0

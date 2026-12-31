@@ -59,11 +59,11 @@ extension Router {
         var q = UsageQuery(.days30)
         if let t = try args.text("range") { guard let r = UsageRange(rawValue: t) else { throw Failure(.usage, "\(Say.quote(t, max: 20)) is not a range.", fix: "MacAgentHelper usage --help") }; q.range = r }
         if let t = try args.text("by") { guard let g = UsageGroup(rawValue: t) else { throw Failure(.usage, "Usage cannot be listed by \(Say.quote(t, max: 20)).", fix: "MacAgentHelper usage --help") }; q.by = g }
-        if let t = try args.text("provider") { guard let p = Provider(rawValue: t) else { throw Failure(.usage, "provider must be claude, codex or antigravity.") }; q.provider = p }
+        if let t = try args.text("provider") { guard let p = Provider(rawValue: t) else { throw Failure(.usage, "provider must be \(Provider.idList).") }; q.provider = p }
         if let value = args["providers"], value != .null {
             guard case .array(let list) = value else { throw Failure(.usage, "Enter providers as a list.") }
             q.providers = try list.map {
-                guard let name = $0.string, let p = Provider(rawValue: name) else { throw Failure(.usage, "Each provider must be claude, codex or antigravity.") }
+                guard let name = $0.string, let p = Provider(rawValue: name) else { throw Failure(.usage, "Each provider must be \(Provider.idList).") }
                 return p
             }
             try q.normaliseProviders()

@@ -169,6 +169,11 @@ struct Command {
                 verb = "now"
                 if let t = opts.take("at") { args["at"] = .string(try isoTime(t, now: now)) }
             }
+            // One provider asked for by name: only that one, shown even when it is hidden (accounts.shown).
+            if ["now", "usage", "fleet"].contains(args["topic"]?.string ?? "now"), let p = opts.take("provider") {
+                guard Provider(rawValue: p) != nil else { throw usage("Unknown provider.", "Choose \(Provider.idList).") }
+                args["provider"] = .string(p)
+            }
         } else if ownerVerbs.contains(verb) {
             let words = owner ? nil : opts.take("owner-said")
             if let words { try refuseSecrets(words); args["owner_said"] = .string(words) }

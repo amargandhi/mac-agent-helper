@@ -31,7 +31,7 @@ struct PackagingTests {
         #expect(info["CFBundleExecutable"] as? String == "AgentHelperApp")
         #expect(info["CFBundleName"] as? String == "Mac Agent Helper")
         #expect(info["CFBundleDisplayName"] as? String == "Mac Agent Helper")
-        #expect(info["CFBundleShortVersionString"] as? String == "1.0.1")
+        #expect(info["CFBundleShortVersionString"] as? String == "1.0.2")
         #expect(info["LSMinimumSystemVersion"] as? String == "26.0")
         #expect(info["LSUIElement"] as? Bool == true)
         #expect(info["LSEnvironment"] as? [String: String] == ["MallocSpaceEfficient": "1"])
